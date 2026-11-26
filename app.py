@@ -1,0 +1,631 @@
+﻿"""app.py — 个人书库 Flask 应用（入口：双击 start.bat，或 python app.py）"""
+import os
+import re
+import sys
+import time
+import json
+import uuid
+import threading
+import mimetypes
+import webbrowser
+from pathlib import Path
+
+import requests
+from flask import Flask, request, jsonify, render_template, abort, send_file, send_from_directory, Response
+
+import db
+import books
+import links
+import weread
+import agent
+import fanqie
+from problems import ocr_available, ocr_latex
+
+# 打包（PyInstaller）后：模板/静态在 _MEIPASS 临时目录（只读），数据放在 exe 同目录（可写）
+if getattr(sys, "frozen", False):
+    APP_DIR = Path(getattr(sys, "_MEIPASS"))
+    DATA_DIR = Path(sys.executable).parent
+else:
+    APP_DIR = Path(__file__).parent
+    DATA_DIR = APP_DIR
+
+UPLOAD_BOOKS = DATA_DIR / "data" / "books"
+UPLOAD_PROBLEMS = DATA_DIR / "data" / "problems"
+COVERS = DATA_DIR / "data" / "covers"
+
+app = Flask(__name__,
+            template_folder=str(APP_DIR / "templates"),
+            static_folder=str(APP_DIR / "static"))
+db.init_db()
+UPLOAD_BOOKS.mkdir(parents=True, exist_ok=True)
+UPLOAD_PROBLEMS.mkdir(parents=True, exist_ok=True)
+COVERS.mkdir(parents=True, exist_ok=True)
+
+
+def cover_path(iid):
+    """返回已有封面文件路径（None=无封面）"""
+    for ext in (".png", ".jpg", ".jpeg"):
+        p = COVERS / f"{iid}{ext}"
+        if p.exists():
+            return p
+    return None
+
+
+def ensure_cover(iid):
+    """为 PDF/EPUB 生成封面（幂等）"""
+    item = db.get_item(iid)
+    if not item or cover_path(iid):
+        return cover_path(iid)
+    if item.get("fmt") == "pdf":
+        p = books.extract_pdf_cover(item["path"], COVERS)
+        if p:
+            target = COVERS / f"{iid}.png"
+            if p != target:
+                p.replace(target)
+            return target
+    elif item.get("fmt") == "epub":
+        data = books.epub_cover(item["path"])
+        if data:
+            target = COVERS / f"{iid}.jpg"
+            target.write_bytes(data)
+            return target
+    return None
+
+
+def ensure_missing_covers():
+    """为所有缺封面的 PDF/EPUB 补封面（启动/手动调用）"""
+    c = db.conn()
+    rows = c.execute(
+        "SELECT id FROM items WHERE type='book' AND fmt IN ('pdf','epub')").fetchall()
+    c.close()
+    n = 0
+    for r in rows:
+        if ensure_cover(r["id"]):
+            n += 1
+    return n
+
+# 启动时后台建立向量索引（bge-small-zh 本地模型，不阻塞启动）
+def _bg_index():
+    try:
+        agent.set_vec_dir(str(DATA_DIR / "data" / "vector"))
+        n, msg = agent.index_all()
+        print(f"[agent] 向量索引: {msg}", flush=True)
+    except Exception as e:
+        print(f"[agent] 向量索引失败: {e}", flush=True)
+    try:
+        n = ensure_missing_covers()
+        print(f"[cover] 补封面 {n} 本", flush=True)
+    except Exception as e:
+        print(f"[cover] 补封面失败: {e}", flush=True)
+
+
+threading.Thread(target=_bg_index, daemon=True).start()
+
+
+@app.after_request
+def no_cache(resp):
+    """所有响应禁用缓存，避免浏览器一直用旧页面导致新功能"不生效" """
+    resp.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+    resp.headers["Pragma"] = "no-cache"
+    resp.headers["Expires"] = "0"
+    return resp
+
+
+def save_upload(file_storage, folder):
+    """安全保存上传文件（uuid 重命名，防路径穿越）"""
+    folder.mkdir(parents=True, exist_ok=True)
+    ext = Path(file_storage.filename or "file").suffix.lower() or ".bin"
+    name = f"{uuid.uuid4().hex}{ext}"
+    path = folder / name
+    file_storage.save(str(path))
+    return path
+
+
+# ---------- 页面 ----------
+@app.get("/")
+def index():
+    items = db.list_items()
+    # 挂载条目：文件不在了 → 前端灰显（保留记录不删除）；有封面 → 附带封面地址
+    for it in items:
+        it["exists"] = True
+        if it.get("source") == "mount" and it.get("abs_path"):
+            it["exists"] = os.path.exists(it["abs_path"])
+        it["cover"] = f"/api/cover/{it['id']}" if cover_path(it["id"]) else ""
+    return render_template("index.html", items=items, ocr_ok=ocr_available())
+
+
+@app.get("/api/cover/<int:iid>")
+def api_cover(iid):
+    p = cover_path(iid)
+    if not p or not p.exists():
+        return "", 404
+    return send_file(str(p))
+
+
+@app.get("/read/<int:iid>")
+def read(iid):
+    item = db.get_item(iid)
+    if not item:
+        abort(404)
+    return render_template("reader.html", item=item)
+
+
+# ---------- 本地书 ----------
+@app.post("/api/upload_book")
+def upload_book():
+    f = request.files.get("file")
+    if not f or not f.filename:
+        return jsonify(ok=False, msg="未选择文件"), 400
+    path = save_upload(f, UPLOAD_BOOKS)
+    type_, fmt, title = books.probe(str(path), orig_name=f.filename)
+    iid = db.add_item(type_, title, fmt, str(path))
+    ensure_cover(iid)  # PDF/EPUB 自动提取封面
+    return jsonify(ok=True, id=iid, title=title, fmt=fmt)
+
+
+# ---------- 链接收藏 ----------
+@app.post("/api/add_link")
+def add_link():
+    raw = (request.form.get("url") or "").strip()
+    # 番茄小说 / 长读短篇：数字书 ID（无 http 前缀）或平台链接 → 直接走番茄导入
+    if re.fullmatch(r"\d{15,}", raw) or "fanqienovel.com" in raw or "changdunovel.com" in raw:
+        title, path, md = fanqie.save_book(raw)
+        if not title:
+            return jsonify(ok=False, msg=path), 400
+        iid = db.add_item("link", title, "markdown", path, md,
+                          tags="番茄小说",
+                          source_url=f"https://fanqienovel.com/page/{fanqie.extract_book_id(raw)}")
+        return jsonify(ok=True, id=iid, title=title, fmt="markdown")
+    # 一般链接：自动从一大段话/分享文案中提取链接（很多 App 复制出来是链接夹汉字）
+    m = re.search(r"https?://[^\s\"'<>（）()]+", raw)
+    if not raw.startswith(("http://", "https://")):
+        if m:
+            raw = m.group(0).rstrip("。，、；：,.!?")
+        else:
+            return jsonify(ok=False, msg="没检测到链接：粘贴内容里需要有 http(s):// 开头的链接"), 400
+    url = raw
+    url = links.resolve_url(url)  # b23.tv 短链先解析真实地址
+    kind = links.classify(url)
+    if kind == "web":
+        r = links.save_web(url)
+        if r is None:
+            return jsonify(ok=False, msg="抓取失败：链接可能不可访问"), 400
+        (title, path, md, source_url), warn = r
+        if warn:
+            return jsonify(ok=False, msg=warn), 400
+        iid = db.add_item("link", title, "markdown", path, md, tags="网页存档", source_url=source_url)
+    else:
+        t, _, extra = links.save_card(url)
+        title = (request.form.get("title") or "").strip() or t
+        if extra and not extra.startswith("bvid:"):
+            # 小红书等：附带封面+简介 Markdown → 存为本地图文快照（阅读页直接看图）
+            p = links.SNAP_DIR / f"card_{int(time.time())}_{abs(hash(url)) % 10000}.md"
+            p.write_text(f"# {title}\n\n{extra}\n\n[打开原文 ↗]({url})", encoding="utf-8")
+            iid = db.add_item("link", title, "markdown", str(p), extra, tags="平台图文", source_url=url)
+        else:
+            iid = db.add_item("link", title, "card", url, extra, tags="平台卡片", source_url=url)
+    return jsonify(ok=True, id=iid, title=title, fmt="markdown" if kind == "web" else "card")
+
+
+@app.post("/api/add_note")
+def add_note():
+    """自建 Markdown 笔记（存储于本地，支持完整 Markdown 语法）"""
+    title = (request.form.get("title") or "").strip()[:80]
+    body = (request.form.get("body") or "").strip()
+    if not body:
+        return jsonify(ok=False, msg="内容为空"), 400
+    snap_dir = DATA_DIR / "data" / "snapshots"
+    snap_dir.mkdir(parents=True, exist_ok=True)
+    fname = f"note_{int(time.time())}_{uuid.uuid4().hex[:6]}.md"
+    fpath = snap_dir / fname
+    name = title or "未命名笔记"
+    fpath.write_text(f"# {name}\n\n{body}", encoding="utf-8")
+    iid = db.add_item("note", name, "markdown", str(fpath), body[:50000], tags="笔记")
+    return jsonify(ok=True, id=iid, title=name, fmt="markdown")
+
+
+# ---------- 题目 ----------
+@app.post("/api/upload_problem")
+def upload_problem():
+    f = request.files.get("file")
+    if not f or not f.filename:
+        return jsonify(ok=False, msg="未选择题图"), 400
+    path = save_upload(f, UPLOAD_PROBLEMS)
+    if not ocr_available():
+        iid = db.add_item("problem", f.filename, "problem", str(path), "", tags="待OCR")
+        return jsonify(ok=True, id=iid, title=f.filename, latex="",
+                       warn="OCR 未安装，已存档图片。安装 pix2tex 后可识别。")
+    try:
+        latex = ocr_latex(str(path))
+    except Exception as e:
+        iid = db.add_item("problem", f.filename, "problem", str(path), "", tags="OCR失败")
+        return jsonify(ok=True, id=iid, title=f.filename, latex="", warn=str(e))
+    iid = db.add_item("problem", f.filename[:50], "problem", str(path), latex, tags="OCR")
+    return jsonify(ok=True, id=iid, title=f.filename[:50], latex=latex)
+
+
+# ---------- DeepTutor 桥接（大作业加分项：多智能体深度解题） ----------
+@app.post("/api/deeptutor")
+def api_deeptutor():
+    d = request.get_json(silent=True) or {}
+    cap = (d.get("capability") or "chat").strip()
+    msg = (d.get("message") or "").strip()
+    kb = (d.get("kb") or "").strip()
+    if not msg:
+        return jsonify(ok=False, text="问题为空")
+    try:
+        import agent_dt
+        extra = {"kb": kb} if kb else None
+        r = agent_dt.dt_run(cap, msg, extra=extra)
+        return jsonify(ok=r["ok"], text=r["text"], capability=cap, kb=kb or None)
+    except Exception as e:
+        return jsonify(ok=False, text=f"桥接异常：{type(e).__name__}: {e}")
+
+
+# ---------- 文件访问（按 id 查库，防任意路径） ----------
+@app.get("/api/file/<int:iid>")
+def get_file(iid):
+    item = db.get_item(iid)
+    if not item or not item.get("path"):
+        abort(404)
+    p = Path(item["path"])
+    if not p.exists():
+        abort(404)
+    return send_file(str(p))
+
+
+@app.get("/api/pdf/<int:iid>/<int:page>")
+def pdf_page(iid, page):
+    item = db.get_item(iid)
+    if not item:
+        abort(404)
+    img, total = books.pdf_page_image(item["path"], page)
+    return jsonify(img=f"/api/local/{Path(img).name}", total=total)
+
+
+@app.get("/api/pdf_toc/<int:iid>")
+def pdf_toc(iid):
+    item = db.get_item(iid)
+    if not item:
+        abort(404)
+    toc, generated = books.pdf_toc(item["path"])
+    return jsonify(toc=toc, generated=generated)
+
+
+# ---------- 新格式阅读：TXT / DOCX / CBZ ----------
+@app.get("/api/text/<int:iid>")
+def text_content(iid):
+    item = db.get_item(iid)
+    if not item:
+        abort(404)
+    return jsonify(text=books.read_text(item["path"]))
+
+
+@app.get("/api/docx/<int:iid>")
+def docx_content(iid):
+    item = db.get_item(iid)
+    if not item:
+        abort(404)
+    html = books.docx_to_html(item["path"], DATA_DIR / "data" / "cache")
+    return jsonify(html=html)
+
+
+@app.get("/api/cbz/<int:iid>/pages")
+def cbz_pages(iid):
+    item = db.get_item(iid)
+    if not item:
+        abort(404)
+    return jsonify(pages=books.cbz_pages(item["path"]))
+
+
+@app.get("/api/cbz/<int:iid>/<path:name>")
+def cbz_page(iid, name):
+    item = db.get_item(iid)
+    if not item:
+        abort(404)
+    try:
+        data = books.cbz_page_image(item["path"], name)
+    except Exception:
+        abort(404)
+    return Response(data, mimetype=mimetypes.guess_type(name)[0] or "image/jpeg")
+
+
+@app.get("/api/proxy_video")
+def proxy_video():
+    """代理转发外部视频流（抖音等字节 CDN 有防盗链/跨域限制，经本地转发才能内嵌 <video> 播放）"""
+    url = request.args.get("url", "")
+    if not url.startswith("http"):
+        abort(400)
+    try:
+        r = requests.get(url, timeout=30, stream=True,
+                         headers={"User-Agent": links.CHROME_UA, "Referer": "https://www.douyin.com/"})
+        r.raise_for_status()
+        ct = r.headers.get("content-type", "video/mp4")
+        return Response(r.raw, content_type=ct, direct_passthrough=True)
+    except Exception:
+        abort(502)
+
+
+@app.post("/api/annotate")
+def annotate():
+    """保存阅读圈画标注：PNG 存入 data/annotations/，并自动生成一条 Markdown 笔记"""
+    iid = int(request.form.get("item_id") or 0)
+    label = (request.form.get("label") or "").strip()
+    f = request.files.get("image")
+    if not f or not iid:
+        return jsonify(ok=False, msg="参数缺失"), 400
+    item = db.get_item(iid)
+    if not item:
+        return jsonify(ok=False, msg="条目不存在"), 400
+    ann_dir = DATA_DIR / "data" / "annotations"
+    ann_dir.mkdir(parents=True, exist_ok=True)
+    name = f"a_{int(time.time())}_{uuid.uuid4().hex[:6]}"
+    img_name = name + ".png"
+    f.save(str(ann_dir / img_name))
+    book_title = item["title"] or "书"
+    label = label or ""
+    now = time.strftime("%Y-%m-%d %H:%M")
+    md = (f"# {book_title} 标注\n\n"
+          f"![标注](/api/local/annotations/{img_name})\n\n"
+          f"源书：《{book_title}》{label} · 保存于 {now}")
+    md_name = name + ".md"
+    (ann_dir / md_name).write_text(md, encoding="utf-8")
+    title = f"{book_title} 标注"[:80]
+    iid_new = db.add_item("note", title, "markdown", str(ann_dir / md_name), md, tags="阅读标注")
+    return jsonify(ok=True, id=iid_new, title=title)
+
+
+@app.get("/api/local/<path:fname>")
+def local_img(fname):
+    root = DATA_DIR / "data"
+    return send_from_directory(str(root), fname)
+
+
+# ---------- Agent ----------
+@app.post("/api/chat")
+def chat():
+    data = request.get_json(silent=True) or {}
+    question = (data.get("question") or "").strip()
+    history = data.get("history") or []
+    if not question:
+        return jsonify(ok=False, msg="问题为空"), 400
+    if not agent.configured():
+        return jsonify(ok=False, msg="请先在「设置」页填写 API Key / base_url / model"), 400
+    # 自研 RAG：向量检索(L2) ∪ 规则检索(L1) → 注入上下文
+    ctx, meta = agent.build_context(question)
+    msgs = agent.context_prompt(ctx, question, history)
+
+    def gen():
+        try:
+            for chunk in agent.chat_stream(msgs):
+                yield f"data: {json.dumps({'chunk': chunk}, ensure_ascii=False)}\n\n"
+            yield f"data: {json.dumps({'done': True, 'meta': meta}, ensure_ascii=False)}\n\n"
+        except Exception as e:
+            yield f"data: {json.dumps({'error': str(e)}, ensure_ascii=False)}\n\n"
+
+    return Response(gen(), mimetype="text/event-stream")
+
+
+@app.post("/api/agent_reindex")
+def agent_reindex():
+    n, msg = agent.index_all(force=True)
+    return jsonify(ok=True, count=n, msg=msg)
+
+
+# ---------- 微信读书 ----------
+@app.post("/api/weread_sync")
+def weread_sync():
+    api_key = (request.form.get("api_key") or "").strip() or db.get_setting("weread_api_key", "")
+    if api_key:
+        db.set_setting("weread_api_key", api_key)
+    if not api_key:
+        return jsonify(ok=False, msg="还没有微信读书 API Key：先去「设置」页填 wrk- 开头的 Key"), 400
+    books, err = weread.sync_shelf(api_key)
+    if err:
+        return jsonify(ok=False, msg=err), 400
+    if not books:
+        return jsonify(ok=False, msg="书架同步成功但没有解析到书（可能书架为空或接口字段变化）"), 400
+    existing = {}
+    for it in db.list_items():
+        if it["tags"] == "微信读书":
+            existing[it["title"]] = it["id"]
+    added, updated = 0, 0
+    for b in books:
+        title = f"{b['title']}（{b['author']}）" if b["author"] else b["title"]
+        meta = {
+            "cover": b.get("cover") or "",
+            "status": b.get("status") or "",
+            "progress": b.get("progress") or "",
+            "notes": b.get("notes") or 0,
+            "rating": b.get("rating") or "",
+        }
+        import json as _json
+        content = _json.dumps(meta, ensure_ascii=False)
+        if title in existing:
+            db.update_item_content(existing[title], content)
+            updated += 1
+            continue
+        db.add_item("link", title, "card", b["url"], content, tags="微信读书", source_url=b["url"])
+        added += 1
+    return jsonify(ok=True, added=added, updated=updated, total=len(books))
+
+
+@app.get("/api/weread_notes")
+def weread_notes():
+    """我的笔记本概览（有笔记的书）"""
+    key = db.get_setting("weread_api_key", "")
+    notes, err = weread.notebooks(key)
+    if err:
+        return jsonify(ok=False, msg=err), 400
+    return jsonify(ok=True, notes=notes)
+
+
+@app.get("/api/weread_stats")
+def weread_stats():
+    """阅读统计（天数/时长/排行/偏好）"""
+    key = db.get_setting("weread_api_key", "")
+    stats, err = weread.read_stats(key)
+    if err:
+        return jsonify(ok=False, msg=err), 400
+    return jsonify(ok=True, stats=stats)
+
+
+@app.get("/api/weread_book_notes")
+def weread_book_notes():
+    """单本书的划线 + 想法/点评"""
+    book_id = (request.args.get("bookid") or "").strip()
+    if not book_id:
+        return jsonify(ok=False, msg="缺少 bookid"), 400
+    key = db.get_setting("weread_api_key", "")
+    notes, err = weread.book_notes(key, book_id)
+    if err:
+        return jsonify(ok=False, msg=err), 400
+    return jsonify(ok=True, notes=notes)
+
+
+# ---------- 文件夹挂载（Kavita 模型：引用式、不复制） ----------
+def get_mount_folders():
+    raw = db.get_setting("mount_folders", "[]")
+    try:
+        v = json.loads(raw)
+        return v if isinstance(v, list) else []
+    except Exception:
+        return []
+
+
+@app.get("/api/mount_folders")
+def api_mount_folders():
+    return jsonify(ok=True, folders=get_mount_folders())
+
+
+@app.post("/api/mount_folders")
+def save_mount_folders():
+    data = request.get_json(silent=True) or {}
+    folders = [f.strip().rstrip("/\\") for f in data.get("folders", []) if f and f.strip()]
+    db.set_setting("mount_folders", json.dumps(folders, ensure_ascii=False))
+    return jsonify(ok=True, folders=folders)
+
+
+@app.post("/api/scan_folders")
+def scan_folders():
+    folders = get_mount_folders()
+    if not folders:
+        return jsonify(ok=False, msg="还没有挂载文件夹，先添加路径"), 400
+    r = books.scan_mount_folders(folders)
+    return jsonify(ok=True, **r)
+
+
+# ---------- 合集（自定义分类，书架拖书入合集） ----------
+@app.get("/api/categories")
+def api_categories():
+    return jsonify(ok=True, categories=db.list_categories())
+
+
+@app.post("/api/categories")
+def api_add_category():
+    name = (request.form.get("name") or "").strip()
+    if not name:
+        return jsonify(ok=False, msg="合集名不能为空"), 400
+    cid = db.add_category(name)
+    return jsonify(ok=True, id=cid, name=name)
+
+
+@app.get("/api/category/<int:cid>/items")
+def api_cat_items(cid):
+    items = db.category_items(cid)
+    for it in items:
+        it["cover"] = f"/api/cover/{it['id']}" if cover_path(it["id"]) else ""
+    return jsonify(ok=True, items=items)
+
+
+@app.post("/api/category/<int:cid>/delete")
+def api_del_category(cid):
+    db.delete_category(cid)
+    return jsonify(ok=True)
+
+
+@app.post("/api/category/<int:cid>/add")
+def api_cat_add(cid):
+    iid = (request.form.get("item_id") or "").strip()
+    if not iid.isdigit():
+        return jsonify(ok=False, msg="参数错误"), 400
+    db.add_to_category(int(iid), cid)
+    return jsonify(ok=True)
+
+
+@app.post("/api/category/<int:cid>/remove")
+def api_cat_remove(cid):
+    iid = (request.form.get("item_id") or "").strip()
+    if not iid.isdigit():
+        return jsonify(ok=False, msg="参数错误"), 400
+    db.remove_from_category(int(iid), cid)
+    return jsonify(ok=True)
+
+
+# ---------- 设置 ----------
+@app.get("/api/settings")
+def get_settings():
+    return jsonify(ok=True, settings={
+        "base_url": db.get_setting("base_url", ""),
+        "api_key": db.get_setting("api_key", ""),
+        "model": db.get_setting("model", ""),
+        "weread_api_key": db.get_setting("weread_api_key", ""),
+        "douyin_cookie": db.get_setting("douyin_cookie", ""),
+        "xhs_cookie": db.get_setting("xhs_cookie", ""),
+    })
+
+
+@app.post("/api/settings")
+def save_settings():
+    for key in ("base_url", "api_key", "model", "weread_api_key", "douyin_cookie", "xhs_cookie"):
+        val = request.form.get(key)
+        if val is not None:
+            db.set_setting(key, val.strip())
+    return jsonify(ok=True)
+
+
+# ---------- 编辑 / 删除 ----------
+@app.post("/api/item/<int:iid>/edit")
+def edit_item(iid):
+    item = db.get_item(iid)
+    if not item:
+        return jsonify(ok=False, msg="不存在"), 404
+    title = (request.form.get("title") or "").strip()
+    tags = (request.form.get("tags") or "").strip()
+    content = (request.form.get("content") or "").strip()
+    fields = {}
+    if title:
+        fields["title"] = title
+    if tags:
+        fields["tags"] = tags
+    if content:
+        fields["content"] = content
+    db.update_item(iid, **fields)
+    return jsonify(ok=True)
+
+
+@app.post("/api/item/<int:iid>/delete")
+def delete_item(iid):
+    db.delete_item(iid)
+    return jsonify(ok=True)
+
+
+if __name__ == "__main__":
+    if getattr(sys, "frozen", False) or os.environ.get("AILIB_OPEN_BROWSER") == "1":
+        threading.Timer(1.5, lambda: webbrowser.open("http://127.0.0.1:5000")).start()
+    try:
+        import socket
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.connect(("8.8.8.8", 80))
+        lan_ip = s.getsockname()[0]
+        s.close()
+    except Exception:
+        lan_ip = "未知（用 ipconfig 查看）"
+    print("=" * 46)
+    print("个人书库已启动")
+    print(f"  本机访问：  http://127.0.0.1:5000")
+    print(f"  局域网访问：http://{lan_ip}:5000  （同一 WiFi 下手机/其他电脑可用）")
+    print("  关闭窗口即退出服务")
+    print("=" * 46)
+    app.run(host="0.0.0.0", port=5000, debug=False)
+

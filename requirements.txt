@@ -1,0 +1,32 @@
+# =============================================================
+# 个人书库 · 核心依赖（pip install -r requirements.txt）
+# 已按代码实际 import 整理，均为运行必需
+# =============================================================
+flask>=3.0                # Web 框架
+requests>=2.31            # 网页/公众号抓取 + 微信读书同步 + 番茄接口
+trafilatura>=1.8          # 网页/公众号文章正文提取
+wechat-article-parser>=0.0.16  # 公众号文章专用解析（图文+封面，防 Referer）
+beautifulsoup4>=4.12
+lxml
+markdownify>=1.2          # HTML → Markdown（链接夹正文存档）
+charset-normalizer>=3.0   # TXT 编码探测
+mammoth>=1.6              # DOCX → HTML
+EbookLib>=0.18            # EPUB 解析
+PyMuPDF>=1.24             # PDF 渲染页图 / 书签 / 封面
+pillow>=10.0              # 题目图片 / 封面处理
+openai>=1.30              # 内嵌 Agent（openai 兼容：DeepSeek/千问/豆包/Ollama）
+f2>=0.0.1.7               # 番茄小说目录接口（a_bogus 签名）
+
+# =============================================================
+# 可选增强（按需安装，见 README）
+# =============================================================
+# ① 题目 OCR（LaTeX）：pix2tex 会自动装 torch，约 2GB+，不装则题图只存档不识别
+#    pip install "pix2tex[gui]"
+#
+# ② Agent 本地向量检索（L2 增强，Chroma + bge-small 中文向量）：
+#    不装则 Agent 自动降级为规则检索（L1，功能可用）
+#    pip install chromadb fastembed
+#
+# ③ exe 打包（PyInstaller）：
+#    pip install pyinstaller
+#    .\venv\Scripts\pyinstaller.exe build.spec --noconfirm

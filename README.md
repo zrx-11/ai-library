@@ -1,0 +1,280 @@
+# 📚 个人书库 · AI-Library
+
+> 一个跑在本机的个人书库 Web 应用。本地电子书在线阅读、全网链接收藏归档、微信读书书架同步、番茄小说目录、题目 OCR、内嵌 Agent，都在同一个界面里。
+> 课程：人工智能导论 课程作业。做法是复用开源库、借鉴开源项目设计，自己写把它们串起来的那一层。
+
+---
+
+## 这个库现在装着什么
+
+| 项 | 数量 |
+|---|---|
+| 条目总数 | 519 |
+| 本地书 | 30（PDF 25、DOCX 2、TXT 1、CBZ 1、XLSX 1） |
+| 链接收藏 | 487（只存卡片 480，正文存档 8，另有 1 条笔记） |
+| 题目 | 1 |
+| 微信读书远端书架 | 476 本（按需同步，未全部入库） |
+| 分类 | 1 |
+
+`items` 的 519 条是本地库里的全部记录，微信读书的 476 本是腾讯服务器上的书架数量，两个口径不同。
+
+---
+
+## 功能总览
+
+| 模块 | 功能 | 用到的开源库 |
+|---|---|---|
+| 📖 本地书库 | EPUB / PDF / TXT / DOCX / CBZ / XLSX 六种格式在线阅读 | EbookLib、PyMuPDF、mammoth、epub.js、SheetJS |
+| 🔗 链接收藏 | 粘贴链接：公众号与网页抓正文转 Markdown 存档；抖音、小红书、B站存卡片跳原文 | trafilatura、wechat-article-parser、markdownify |
+| 📕 微信读书 | 同步自己的书架、笔记、阅读统计 | 腾讯官方 WeChatReading Skill 网关 |
+| 🍅 番茄小说 | 粘贴链接，章节目录本地化，点章节跳原网页 | f2（a_bogus 签名） |
+| 🧮 题目库 | 拍照或上传题图，OCR 识别成 LaTeX 存档，可手动修正 | pix2tex（LaTeX-OCR） |
+| 🤖 内嵌 Agent | 对当前书、文章、题目提问，上下文来自本地书库 | openai 兼容接口 + Chroma 本地向量 |
+| 🧠 DeepTutor（可选） | OCR 出来的 LaTeX 一键发给开源解题 Agent | deeptutor，独立目录安装 |
+| 📁 文件夹挂载 | 挂载本地文件夹批量入库，引用式不复制，文件缺失时灰显 | 自研，参考 Kavita 的挂载模型 |
+
+---
+
+## 架构
+
+```mermaid
+graph TD
+    UI["index.html / reader.html"] --> APP["app.py · 37 个路由"]
+    APP --> DB["db.py · items 单表"]
+    APP --> BOOKS["books.py · 六格式解析"]
+    APP --> LINKS["links.py · 链接分层存档"]
+    APP --> WEREAD["weread.py · 官方网关"]
+    APP --> FANQIE["fanqie.py · 目录接口"]
+    APP --> PROB["problems.py · OCR"]
+    APP --> AGENT["agent.py · L1 关键词 / L2 向量"]
+    APP --> DT["agent_dt.py · DeepTutor 桥"]
+    AGENT --> DB
+    AGENT --> VEC["Chroma + bge-small-zh-v1.5"]
+    BOOKS --> FS["data/：books、covers、snapshots、problems"]
+    LINKS --> FS
+```
+
+九个业务模块，2,460 行；前端两个模板，1,631 行；37 个路由。模块之间的实际依赖（236 节点、503 边）见 `docs/graph/架构总览.html`。
+
+---
+
+## 运行方式
+
+### 方式 A：双击 `start.bat`（日常启动）
+
+1. 双击项目根目录的 `start.bat`。
+2. 控制台窗口打开，1.5 秒后浏览器自动打开 `http://127.0.0.1:5000`。
+3. 数据都在项目根目录的 `data/` 文件夹里。
+4. 关掉控制台窗口，服务就停了。
+5. 同一 WiFi 下的手机或别的电脑，可以访问控制台里打印的局域网地址（注意这个界面没有密码）。
+
+前提是 venv 和依赖已经装好，也就是方式 B，做一次就够。
+
+### 方式 B：首次安装
+
+双击 `install.bat`。它会建 venv、装核心依赖、跑一遍自检，最后分别问要不要装题目 OCR 和本地向量检索。想手动来也可以：
+
+```bat
+:: 1. 安装 Python 3.10+（安装时勾选 Add to PATH）
+:: 2. 进入项目目录，建虚拟环境
+cd /d 你的路径\ai-library
+python -m venv venv
+
+:: 3. 装依赖
+venv\Scripts\pip install -r requirements.txt
+
+:: 4. 可选：题目 OCR，pix2tex 会自动装 torch，约 2GB
+venv\Scripts\pip install "pix2tex[gui]"
+
+:: 5. 可选：本地向量检索
+venv\Scripts\pip install chromadb fastembed
+
+:: 6. 检查环境，缺什么会直接列出来
+venv\Scripts\python.exe selfcheck.py
+
+:: 7. 启动
+venv\Scripts\python.exe app.py
+```
+
+浏览器打开 `http://127.0.0.1:5000` 即可。
+
+---
+
+## 功能详解
+
+### 1. 书架
+
+上传 EPUB / PDF / TXT / DOCX / CBZ / XLSX，卡片网格展示，PDF 自动提取首页当封面，点卡片进阅读页。
+
+阅读器按格式分开：EPUB 交给 epub.js 分页；PDF 用 PyMuPDF 在服务端渲染页图，支持目录、书签、页码跳转、缩放、单双页；CBZ 复用 PDF 的翻页交互；TXT 先做编码探测；DOCX 用 mammoth 转 HTML；XLSX 用 SheetJS 在前端画成表格。
+
+设计上的取舍：书、链接、题目共用一张 `items` 表，用 `type` 区分。参考了 Kavita 和 Karakeep 的条目加标签做法，好处是列表、搜索、Agent 取上下文都只处理一种数据结构，代价是每加一种内容类型都要确认旧分支没被影响。
+
+### 2. 链接收藏
+
+粘贴链接回车，按平台分两种处理：
+
+- 公众号和普通网页，抽正文转成排版好的 Markdown 存到本地，阅读页直接渲染，末尾留一个跳转原文的按钮。
+- 抖音、小红书、B站这类抓不到正文的，存一张卡片，写标题、作者、封面和原文地址。
+
+判断依据不只看域名。抓回来的正文如果命中壳页特征（标题只有十来个字，或者正文里出现平台固定的客服电话、地址），就判定没拿到真内容，退回卡片。微信验证页拦下来的时候，库会明确提示，也可以改走手动粘贴正文存档。
+
+抓不到全文就退一步存卡片，至少原文地址还在，点一下就跳回去。
+
+### 3. 微信读书
+
+走腾讯官方的 WeChatReading Skill 网关，`POST https://i.weread.qq.com/api/agent/gateway`，用 `wrk-` 开头的 Bearer Key 鉴权。
+
+拿 Key 一次就够：打开 `https://weread.qq.com/r/weread-skills`，登录，取 API Key，粘贴到书库「设置」页保存，然后到「微信读书」页同步书架、笔记和阅读统计。同步会自动去重。
+
+为什么走官方网关：这个平台没有公开 API，官方给 Agent 开了这条通道。Key 是用户自己申请的，程序只读本人账号里的数据，不做逆向。
+
+### 4. 番茄小说
+
+粘贴番茄的书页链接，用 `f2` 生成 a_bogus 签名，请求网页端的目录接口，把章节列表存到本地，点章节跳回原网页读。
+
+只做目录的原因：a_bogus 由网页里的 JS 混淆计算，在浏览器环境能复现；正文还需要设备级签名，这一步复现不了。搜索接口另有 Bdturing 风控，也走不通。
+
+### 5. 题目库
+
+拍照或上传题图，pix2tex 识别成 LaTeX 存进库，识别错了可以手改。
+
+用的是 pix2tex 的预训练权重，编码器-解码器加注意力结构，不需要自己训练。模型是懒加载的，没装 pix2tex 的时候应用照常启动，题图只存档不识别。
+
+### 6. 内嵌 Agent
+
+对当前这本书、这篇文章或这道题提问，上下文从本地库里取。
+
+- **L1（默认）**：关键词命中打分，筛 Top-N 条放进上下文，装不装向量库都能用。
+- **L2（增强）**：Chroma 加 `bge-small-zh-v1.5` 做向量检索，装了才启用；没装自动退回 L1。
+
+模型接口用 openai 兼容协议，设置页填 base_url、api_key、model 三项，DeepSeek、通义千问、豆包、本地 Ollama 都能接。
+
+没有引入 LangChain 或 LlamaIndex。要的东西不多：取上下文、拼提示词、流式返回，自己写一遍更清楚。
+
+它和直接问通用助手的区别有三点：一是读写本地数据库，上下文来自你的书库；二是提示词限定只依据本地内容作答，找不到就说找不到；三是接口走 openai 协议，换模型只改三个配置项。
+
+### 7. DeepTutor 对接（可选）
+
+开源解题 Agent `deeptutor` 与书库解耦。OCR 出的 LaTeX 一键发给 DeepTutor CLI，答案回填。DeepTutor 要独立 venv，避免和书库的 transformers 版本打架，步骤见 `DEEPTUTOR_SETUP.md`。
+
+### 8. 文件夹挂载
+
+挂一个本地文件夹进来，批量入库，只记路径不复制文件。源文件被移走或删掉时，卡片灰显，不会静默消失。
+
+---
+
+## 目录结构
+
+```
+ai-library/
+├── app.py            # Flask 入口与 37 个路由
+├── db.py             # SQLite：items 单表 + settings + 分类
+├── books.py          # 六种书格式的解析与页图渲染
+├── links.py          # 链接平台判别、正文抓取、卡片
+├── weread.py         # 微信读书官方网关
+├── fanqie.py         # 番茄目录接口（a_bogus 签名）
+├── problems.py       # 题目 OCR（懒加载）
+├── agent.py          # 内嵌 Agent：L1 规则 / L2 向量
+├── agent_dt.py       # DeepTutor CLI 桥接
+├── templates/        # index（主界面）、reader（阅读页）
+├── static/           # 本地化前端库（epub.js、markdown-it、SheetJS、tailwind）
+├── data/             # 运行时生成（不提交）：library.db、books、covers、snapshots
+├── docs/             # 项目说明、流程、交付说明、报告、架构图
+├── build.spec        # PyInstaller 配置（可选）
+├── start.bat         # 双击启动
+├── install.bat       # 首次安装
+├── selfcheck.py      # 环境自检（不参与运行）
+├── requirements.txt  # 依赖清单
+├── CHANGELOG.md      # 变更记录
+└── DEEPTUTOR_SETUP.md
+```
+
+---
+
+## 文档索引
+
+| 文档 | 回答什么 |
+|---|---|
+| `docs/项目说明.md` | 项目定位、七个模块、数据模型、选型理由、能力边界 |
+| `docs/项目流程.md` | 安装启动顺序、三类内容入库链路、阅读与 Agent 流程、开发验证 |
+| `docs/交付说明.md` | 交付清单、环境要求、实跑验证结果、未完成项 |
+| `docs/文档索引.md` | 八份文档的分工与三条阅读路线 |
+| `docs/项目报告.md` | 课程报告全文，含源码档案 |
+| `docs/graph/架构总览.html` | 模块依赖图与调用矩阵 |
+| `CHANGELOG.md` | 变更记录 |
+
+---
+
+## 常见问题
+
+**双击 `start.bat`，窗口一闪就没了**
+先双击 `install.bat`。或者在该目录执行 `venv\Scripts\python.exe selfcheck.py`，缺什么会逐条列出来。
+
+**提示 5000 端口已被占用**
+上一次的 python 进程没退干净。在任务管理器里结束 `python.exe`，再双击 `start.bat`。
+
+**浏览器打开是空白页，或者一直转圈**
+服务还在初始化，首次渲染要编译模板、读 519 条记录。控制台里出现 `Running on http://0.0.0.0:5000` 就说明已经就绪，等几秒刷新一次。
+
+**TXT 打开全是乱码**
+文件可能是 GBK 编码。系统会自动探测，极少数探测失败的文件另存为 UTF-8 再导入即可。
+
+**题目照片不识别公式**
+没装 pix2tex，题图只存档不识别。装法：`venv\Scripts\pip install "pix2tex[gui]"`。
+
+**Agent 说"没有找到相关内容"**
+一是库里确实没有相关条目，二是没装 chromadb 和 fastembed，降级到了关键词检索。装完这两个依赖再重启服务，Agent 会自动切到向量检索。
+
+---
+
+## 打包成 exe（可选）
+
+日常使用不需要打包，双击 `start.bat` 就够了。这一节留给需要单文件分发的情况。
+
+```bat
+.\venv\Scripts\pyinstaller.exe build.spec --noconfirm
+:: 产物在 dist/ai-library.exe
+```
+
+打包说明见 `build.spec` 注释：模板、静态资源、OCR 权重打进 exe 内部（只读），数据运行时建在 exe 同目录（可写）；排除 chromadb 与 fastembed（Agent 降级 L1）、f2（番茄降级）。耗时约 10 到 30 分钟，产物约 443MB。
+
+双击 exe 打开的仍然是浏览器界面，还会多弹一个控制台窗口，所以这个项目最终改成用 `start.bat`。
+
+---
+
+## 推送到 GitHub
+
+仓库已经初始化并做过首次提交，推远端只需要两步：
+
+```bat
+git remote add origin https://github.com/你的用户名/仓库名.git
+git push -u origin main
+```
+
+不想装 git 也可以网页上传。到 github.com 新建仓库，进入 `Upload files`，把这些文件拖进去（不要拖 `venv`、`data`、`build`、`dist`、`__pycache__`）：
+
+`app.py` `db.py` `books.py` `links.py` `weread.py` `fanqie.py` `problems.py` `agent.py` `agent_dt.py` `build.spec` `start.bat` `install.bat` `selfcheck.py` `requirements.txt` `README.md` `CHANGELOG.md` `LICENSE` `.gitignore` `DEEPTUTOR_SETUP.md` `templates/` `static/` `docs/`
+
+`.gitignore` 已经排除了 `venv`、`data`、`build`、`dist` 和缓存文件。
+
+---
+
+## 致谢
+
+| 项目 | 借鉴点 |
+|---|---|
+| [Kavita](https://github.com/Kareadita/Kavita) | 书架卡片网格、按格式分阅读器、文件夹挂载模型 |
+| [Karakeep](https://github.com/karakeep-app/karakeep) | 粘贴链接收藏的交互、条目加标签的数据模型 |
+| [ArchiveBox](https://github.com/ArchiveBox/ArchiveBox) | URL 到本地快照的存档模型 |
+| [Wallabag](https://github.com/wallabag/wallabag) | 稍后读体验 |
+| [pix2tex / LaTeX-OCR](https://github.com/lukas-blecher/LaTeX-OCR) | 数学公式识别 |
+| [trafilatura](https://github.com/adbar/trafilatura) | 网页正文提取 |
+| [wechat-article-parser](https://github.com/wechat-article-parser/wechat-article-parser) | 公众号图文解析 |
+| [f2](https://github.com/Johnserf-Seed/f2) | 番茄 a_bogus 签名 |
+| [epub.js](https://github.com/futurepress/epub.js) | EPUB 浏览器渲染 |
+| 腾讯 [WeChatReading Skill](https://weread.qq.com/r/weread-skills) | 微信读书官方网关 |
+
+## License
+
+MIT License，见 `LICENSE`。

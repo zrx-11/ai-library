@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI-Library 代码架构总览</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23F1F4F6'/%3E%3Crect x='5' y='6' width='9' height='20' fill='%2316212E'/%3E%3Crect x='19' y='6' width='8' height='8' fill='%232C5C86'/%3E%3Crect x='19' y='18' width='8' height='8' fill='%23A6432A'/%3E%3C/svg%3E">
+<style>
+:root{
+  --paper:#F1F4F6; --ink:#16212E; --line:#C9D4DD; --blue:#2C5C86; --rust:#A6432A; --mute:#5B6B7A;
+  --card:#FFFFFF; --soft:#E4EAEF;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  background:var(--paper); color:var(--ink);
+  font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;
+  font-size:15px; line-height:1.65; padding:28px 20px 56px;
+  background-image:linear-gradient(var(--soft) 1px,transparent 1px),linear-gradient(90deg,var(--soft) 1px,transparent 1px);
+  background-size:32px 32px; background-position:-1px -1px;
+}
+.wrap{max-width:1080px;margin:0 auto}
+header{border-bottom:2px solid var(--ink);padding-bottom:18px;margin-bottom:26px}
+.eyebrow{font-family:Consolas,"Cascadia Mono",monospace;font-size:11px;letter-spacing:.16em;color:var(--mute);text-transform:uppercase;margin-bottom:10px}
+h1{font-family:"Songti SC","SimSun",serif;font-size:clamp(26px,4.4vw,38px);line-height:1.25;font-weight:600;letter-spacing:-.01em}
+.sub{margin-top:10px;color:var(--mute);font-size:14px;max-width:64ch}
+.metrics{display:grid;grid-template-columns:repeat(2,1fr);gap:1px;background:var(--line);border:1px solid var(--line);margin-bottom:28px}
+@media(min-width:680px){.metrics{grid-template-columns:repeat(4,1fr)}}
+.m{background:var(--card);padding:14px 16px}
+.m .n{font-family:Consolas,"Cascadia Mono",monospace;font-size:26px;font-weight:600;line-height:1.1}
+.m .k{font-size:12px;color:var(--mute);margin-top:4px}
+.m.hot .n{color:var(--rust)}
+section{margin-bottom:34px}
+h2{font-family:"Songti SC","SimSun",serif;font-size:20px;font-weight:600;padding-left:12px;border-left:3px solid var(--ink);margin-bottom:6px}
+.lead{color:var(--mute);font-size:13px;margin:0 0 14px 15px}
+.figure{background:var(--card);border:1px solid var(--line);padding:8px}
+.figure svg{display:block;width:100%;height:auto}
+.list-narrow{display:none}
+table{border-collapse:collapse;width:100%;table-layout:fixed;background:var(--card);font-size:13.5px}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:var(--soft);font-weight:600;font-size:13px}
+td.num{font-family:Consolas,"Cascadia Mono",monospace;text-align:right;font-variant-numeric:tabular-nums}
+tr.sum td{background:#FAFBFC;font-weight:600}
+.finds{display:grid;gap:14px}
+@media(min-width:800px){.finds{grid-template-columns:repeat(3,1fr)}}
+.find{background:var(--card);border:1px solid var(--line);border-top:3px solid var(--blue);padding:16px 16px 14px}
+.find:nth-child(2){border-top-color:var(--ink)}
+.find:nth-child(3){border-top-color:var(--rust)}
+.find h3{font-size:15px;font-weight:700;margin-bottom:8px;line-height:1.4}
+.find p{font-size:13.5px;color:#33414F}
+.find code{font-family:Consolas,"Cascadia Mono",monospace;font-size:12.5px;background:var(--soft);padding:1px 4px;border-radius:2px}
+footer{border-top:1px solid var(--line);padding-top:16px;color:var(--mute);font-size:12.5px}
+footer p{margin-bottom:6px}
+footer code{font-family:Consolas,"Cascadia Mono",monospace;color:var(--ink)}
+.sib{margin-top:14px;font-size:13px}
+.sib a{color:var(--blue);text-decoration:none;border-bottom:1px solid var(--line)}
+@media(max-width:760px){
+  body{font-size:14.5px;padding:20px 14px 40px}
+  .figure{display:none}
+  .list-narrow{display:block}
+  table{font-size:13px}
+  th,td{padding:7px 8px}
+}
+/* 窄屏替代视图 */
+.nl{background:var(--card);border:1px solid var(--line)}
+.nl .row{display:grid;grid-template-columns:1fr 64px;gap:8px;padding:9px 12px;border-bottom:1px solid var(--line);align-items:center}
+.nl .row:last-child{border-bottom:none}
+.nl .row.head{background:var(--soft);font-weight:600;font-size:12.5px}
+.nl .t{font-size:13px;font-family:Consolas,"Cascadia Mono",monospace}
+.nl .bar{height:10px;background:var(--rust);margin-top:6px;opacity:.85}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="eyebrow">AI-Library / 静态代码图谱 / 2026-11-09</div>
+  <h1>代码架构总览</h1>
+  <p class="sub">用 tree-sitter 解析 9 个 Python 模块，得到 236 个函数节点与 503 条调用关系，再按模块聚合。所有数字来自源码 AST，不含人工整理。</p>
+</header>
+
+<div class="metrics">
+  <div class="m"><div class="n">236</div><div class="k">函数 / 类节点</div></div>
+  <div class="m"><div class="n">503</div><div class="k">调用关系边</div></div>
+  <div class="m"><div class="n">9</div><div class="k">Python 模块</div></div>
+  <div class="m hot"><div class="n">0</div><div class="k">解析消耗 token</div></div>
+</div>
+
+<section>
+  <h2>一、分层与依赖</h2>
+  <p class="lead">箭头方向是"调用方向"，边上的数字是该模块对目标模块的调用次数。线越粗，依赖越重。</p>
+  <div class="figure">
+    <svg viewBox="0 0 1000 580" role="img" aria-label="AI-Library 分层依赖图">
+      <!-- 前端 -->
+      <rect x="20" y="210" width="160" height="160" fill="#E9EEF3" stroke="#5B6B7A" stroke-width="1.2"/>
+      <text x="100" y="272" text-anchor="middle" font-size="14" font-weight="700" fill="#16212E">浏览器前端</text>
+      <text x="100" y="294" text-anchor="middle" font-size="11.5" fill="#5B6B7A">templates/index.html</text>
+      <text x="100" y="311" text-anchor="middle" font-size="11.5" fill="#5B6B7A">六个页签 · 零构建</text>
+      <text x="100" y="334" text-anchor="middle" font-size="11.5" fill="#5B6B7A">1631 行</text>
+
+      <!-- 前端 -> app -->
+      <line x1="180" y1="290" x2="250" y2="290" stroke="#5B6B7A" stroke-width="2.4"/>
+      <polygon points="250,290 240,285 240,295" fill="#5B6B7A"/>
+      <text x="215" y="282" text-anchor="middle" font-size="11" fill="#5B6B7A">37 路由</text>
+
+      <!-- app -->
+      <rect x="250" y="200" width="180" height="180" fill="#FFFFFF" stroke="#16212E" stroke-width="2"/>
+      <text x="340" y="250" text-anchor="middle" font-size="17" font-weight="700" fill="#16212E">app.py</text>
+      <text x="340" y="272" text-anchor="middle" font-size="12" fill="#5B6B7A">接口编排层</text>
+      <text x="340" y="292" text-anchor="middle" font-size="11.5" fill="#5B6B7A">53 节点 · 631 行</text>
+      <text x="340" y="310" text-anchor="middle" font-size="11.5" fill="#5B6B7A">唯一跨模块枢纽</text>
+      <text x="340" y="345" text-anchor="middle" font-size="11" fill="#A6432A">出边 8 条 · 合计 136 次</text>
+
+      <!-- 业务模块列 -->
+      <text x="620" y="28" text-anchor="middle" font-size="11.5" fill="#5B6B7A">业务模块（450 行～607 行不等）</text>
+
+      <rect x="520" y="40" width="210" height="46" fill="#FFFFFF" stroke="#16212E" stroke-width="1.2"/>
+      <text x="534" y="60" font-size="13" font-weight="700" fill="#16212E">links.py</text>
+      <text x="534" y="77" font-size="11" fill="#5B6B7A">链接抓取 · 平台解析 · 49 节点</text>
+      <rect x="520" y="112" width="210" height="46" fill="#FFFFFF" stroke="#16212E" stroke-width="1.2"/>
+      <text x="534" y="132" font-size="13" font-weight="700" fill="#16212E">books.py</text>
+      <text x="534" y="149" font-size="11" fill="#5B6B7A">六格式解析 · 上传 · 28 节点</text>
+      <rect x="520" y="184" width="210" height="46" fill="#FFFFFF" stroke="#16212E" stroke-width="1.2"/>
+      <text x="534" y="204" font-size="13" font-weight="700" fill="#16212E">agent.py</text>
+      <text x="534" y="221" font-size="11" fill="#5B6B7A">向量检索 + 生成 · 21 节点</text>
+      <rect x="520" y="256" width="210" height="46" fill="#FFFFFF" stroke="#16212E" stroke-width="1.2"/>
+      <text x="534" y="276" font-size="13" font-weight="700" fill="#16212E">problems.py</text>
+      <text x="534" y="293" font-size="11" fill="#5B6B7A">公式 OCR · 三态懒加载 · 6 节点</text>
+      <rect x="520" y="328" width="210" height="46" fill="#FFFFFF" stroke="#16212E" stroke-width="1.2"/>
+      <text x="534" y="348" font-size="13" font-weight="700" fill="#16212E">weread.py</text>
+      <text x="534" y="365" font-size="11" fill="#5B6B7A">官方网关同步 · 12 节点</text>
+      <rect x="520" y="400" width="210" height="46" fill="#FFFFFF" stroke="#16212E" stroke-width="1.2"/>
+      <text x="534" y="420" font-size="13" font-weight="700" fill="#16212E">fanqie.py</text>
+      <text x="534" y="437" font-size="11" fill="#5B6B7A">a_bogus 签名 · 双层回退 · 12 节点</text>
+      <rect x="520" y="472" width="210" height="46" fill="#FFFFFF" stroke="#16212E" stroke-width="1.2" stroke-dasharray="5 4"/>
+      <text x="534" y="492" font-size="13" font-weight="700" fill="#16212E">agent_dt.py</text>
+      <text x="534" y="509" font-size="11" fill="#5B6B7A">DeepTutor 子进程桥 · 6 节点</text>
+
+      <!-- app -> 业务模块边 -->
+      <line x1="430" y1="290" x2="520" y2="63" stroke="#16212E" stroke-width="4.4"/>
+      <polygon points="520,63 510,59 510,67" fill="#16212E"/>
+      <text x="462" y="165" text-anchor="middle" font-size="12" font-weight="700" fill="#16212E">24</text>
+
+      <line x1="430" y1="290" x2="520" y2="135" stroke="#16212E" stroke-width="3.1"/>
+      <polygon points="520,135 510,131 510,139" fill="#16212E"/>
+      <text x="462" y="205" text-anchor="middle" font-size="12" font-weight="700" fill="#16212E">11</text>
+
+      <line x1="430" y1="290" x2="520" y2="207" stroke="#16212E" stroke-width="2.8"/>
+      <polygon points="520,207 510,203 510,211" fill="#16212E"/>
+      <text x="462" y="243" text-anchor="middle" font-size="12" font-weight="700" fill="#16212E">8</text>
+
+      <line x1="430" y1="290" x2="520" y2="279" stroke="#16212E" stroke-width="2.6"/>
+      <polygon points="520,279 510,275 510,283" fill="#16212E"/>
+      <text x="462" y="280" text-anchor="middle" font-size="12" font-weight="700" fill="#16212E">6</text>
+
+      <line x1="430" y1="290" x2="520" y2="351" stroke="#16212E" stroke-width="2.5"/>
+      <polygon points="520,351 510,347 510,355" fill="#16212E"/>
+      <text x="462" y="318" text-anchor="middle" font-size="12" font-weight="700" fill="#16212E">5</text>
+
+      <line x1="430" y1="290" x2="520" y2="423" stroke="#16212E" stroke-width="2.3"/>
+      <polygon points="520,423 510,419 510,427" fill="#16212E"/>
+      <text x="462" y="354" text-anchor="middle" font-size="12" font-weight="700" fill="#16212E">3</text>
+
+      <line x1="430" y1="312" x2="520" y2="495" stroke="#A6432A" stroke-width="1.6" stroke-dasharray="5 4"/>
+      <text x="470" y="409" text-anchor="middle" font-size="11" fill="#A6432A">静态不可见</text>
+
+      <!-- app -> db -->
+      <line x1="430" y1="330" x2="780" y2="300" stroke="#2C5C86" stroke-width="5.2"/>
+      <polygon points="780,300 769,295 770,305" fill="#2C5C86"/>
+      <text x="600" y="303" text-anchor="middle" font-size="13" font-weight="700" fill="#2C5C86">39</text>
+
+      <!-- agent -> db -->
+      <line x1="730" y1="207" x2="780" y2="272" stroke="#2C5C86" stroke-width="2.8"/>
+      <polygon points="780,272 770,271 775,263" fill="#2C5C86"/>
+      <text x="762" y="232" text-anchor="middle" font-size="12" font-weight="700" fill="#2C5C86">9</text>
+
+      <!-- db -->
+      <rect x="780" y="240" width="180" height="130" fill="#2C5C86" stroke="#16212E" stroke-width="1.6"/>
+      <text x="870" y="278" text-anchor="middle" font-size="16" font-weight="700" fill="#FFFFFF">db.py</text>
+      <text x="870" y="300" text-anchor="middle" font-size="12" fill="#DCE7F0">数据访问层 · 21 节点</text>
+      <text x="870" y="318" text-anchor="middle" font-size="11.5" fill="#DCE7F0">单表 items + settings</text>
+      <text x="870" y="336" text-anchor="middle" font-size="11.5" fill="#DCE7F0">categories · 旧库兼容</text>
+
+      <text x="870" y="396" text-anchor="middle" font-size="11.5" fill="#5B6B7A">SQLite · data/library.db</text>
+      <text x="870" y="414" text-anchor="middle" font-size="11.5" fill="#5B6B7A">+ data/ 下的文件与缓存</text>
+
+      <!-- 图例 -->
+      <line x1="20" y1="548" x2="52" y2="548" stroke="#16212E" stroke-width="1.2"/>
+      <text x="58" y="552" font-size="11" fill="#5B6B7A">实线：AST 直接解析到的调用</text>
+      <line x1="248" y1="548" x2="280" y2="548" stroke="#A6432A" stroke-width="1.2" stroke-dasharray="5 4"/>
+      <text x="286" y="552" font-size="11" fill="#5B6B7A">虚线：函数内延迟导入，静态分析不可见</text>
+      <line x1="520" y1="548" x2="552" y2="548" stroke="#2C5C86" stroke-width="4"/>
+      <text x="558" y="552" font-size="11" fill="#5B6B7A">线宽：与该模块的调用次数成正比</text>
+    </svg>
+  </div>
+
+  <div class="list-narrow">
+    <div class="nl">
+      <div class="row head"><span>调用关系</span><span>次数</span></div>
+      <div class="row"><span><span class="t">app.py → db.py</span><div class="bar" style="width:100%"></div></span><span class="num">39</span></div>
+      <div class="row"><span><span class="t">app.py → links.py</span><div class="bar" style="width:62%"></div></span><span class="num">24</span></div>
+      <div class="row"><span><span class="t">app.py → books.py</span><div class="bar" style="width:28%"></div></span><span class="num">11</span></div>
+      <div class="row"><span><span class="t">agent.py → db.py</span><div class="bar" style="width:23%;background:#2C5C86"></div></span><span class="num">9</span></div>
+      <div class="row"><span><span class="t">app.py → agent.py</span><div class="bar" style="width:21%"></div></span><span class="num">8</span></div>
+      <div class="row"><span><span class="t">app.py → problems.py</span><div class="bar" style="width:15%"></div></span><span class="num">6</span></div>
+      <div class="row"><span><span class="t">app.py → weread.py</span><div class="bar" style="width:13%"></div></span><span class="num">5</span></div>
+      <div class="row"><span><span class="t">app.py → fanqie.py</span><div class="bar" style="width:8%"></div></span><span class="num">3</span></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>二、跨模块调用矩阵</h2>
+  <p class="lead">只统计跨文件边；同一文件内部的函数调用不在此列。"外部库"一列指向 Flask、requests、trafilatura、chromadb 等第三方模块的调用，共 115 次，占全部跨模块边的 52%。</p>
+  <table>
+    <colgroup>
+      <col style="width:24%"><col style="width:11%"><col style="width:11%"><col style="width:11%">
+      <col style="width:10%"><col style="width:12%"><col style="width:10%"><col style="width:11%">
+    </colgroup>
+    <thead>
+      <tr><th>源模块</th><th>db.py</th><th>links.py</th><th>books.py</th><th>agent.py</th><th>problems / weread / fanqie</th><th>外部库</th><th>合计</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>app.py</td><td class="num">39</td><td class="num">24</td><td class="num">11</td><td class="num">8</td><td class="num">6 / 5 / 3</td><td class="num">43</td><td class="num">139</td></tr>
+      <tr><td>agent.py</td><td class="num">9</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">8</td><td class="num">17</td></tr>
+      <tr><td>links.py</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">22</td><td class="num">22</td></tr>
+      <tr><td>books.py</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">14</td><td class="num">14</td></tr>
+      <tr><td>fanqie.py</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">14</td><td class="num">14</td></tr>
+      <tr><td>agent_dt.py</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">7</td><td class="num">7</td></tr>
+      <tr><td>db.py</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">4</td><td class="num">4</td></tr>
+      <tr><td>weread.py</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">2</td><td class="num">2</td></tr>
+      <tr><td>problems.py</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">1</td><td class="num">1</td></tr>
+      <tr class="sum"><td>合计</td><td class="num">48</td><td class="num">24</td><td class="num">11</td><td class="num">8</td><td class="num">14</td><td class="num">115</td><td class="num">220</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <h2>三、这张图暴露的三个事实</h2>
+  <div class="finds">
+    <div class="find">
+      <h3>单一枢纽，没有第二个入口</h3>
+      <p>9 个模块中只有 <code>app.py</code> 有跨模块出边，8 条出边合计 136 次调用。其余模块的出边全部指向外部库。这意味着接口层虽然薄（631 行 / 37 路由），但它确实是唯一的编排点，删掉它整个系统就断了。</p>
+    </div>
+    <div class="find">
+      <h3>业务模块之间零横向调用</h3>
+      <p><code>links.py</code> 不调 <code>books.py</code>，<code>books.py</code> 不写 <code>db.py</code>，四个平台适配模块彼此不知道对方存在。改一个模块不会连带其他——这是单向依赖的直接收益，也是能在 2460 行代码里塞进八个功能的原因。</p>
+    </div>
+    <div class="find">
+      <h3>图里少了一条真实的边</h3>
+      <p><code>app.py</code> 第 257 行把 <code>import agent_dt</code> 写在 <code>/api/deeptutor</code> 函数体内做延迟导入，AST 的模块级 import 解析不到它，所以图上这条边是虚线。这是静态分析的固有盲区，不是漏画：真实调用确实存在，只是发生在运行时。</p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <p>生成方式：Graphify 0.9.104，<code>graphify extract --code-only</code>（tree-sitter AST，本地无 LLM），边类型 100% 为 <code>EXTRACTED</code>（源码直接可见），0 输入 token。</p>
+  <p>统计口径：9 个 <code>.py</code> 文件共 2460 行；节点含函数、类、模块 docstring；矩阵仅计跨文件边，外部库合并为一列。</p>
+  <p class="sib">同目录另有：<a href="架构图.html">架构图.html</a>（236 节点交互力导向图，悬停看函数名） · <a href="架构树.html">架构树.html</a>（文件 → 函数折叠树）</p>
+</footer>
+
+</div>
+</body>
+</html>

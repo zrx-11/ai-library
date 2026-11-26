@@ -1,0 +1,41 @@
+# ---------- Python ----------
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.venv/
+env/
+
+# ---------- 运行时数据（个人书库：数据库/书籍/封面/缓存，勿提交） ----------
+data/
+*.db
+*.sqlite
+*.sqlite3
+
+# ---------- 打包产物 ----------
+build/
+dist/
+
+# ---------- 历史临时/诊断文件 ----------
+_diag.py
+_pdfcheck.txt
+_pt.png
+_t.txt
+_dl.py
+static/_dl.py
+
+# ---------- IDE / 编辑器 ----------
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# ---------- 系统 ----------
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# ---------- 隐私/密钥（API Key 不要提交） ----------
+.env
+*.pem
+*.key
