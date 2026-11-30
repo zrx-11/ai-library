@@ -12,8 +12,8 @@ from rag.evaluate import load_queries, score_one
 from rag.rerank import Reranker
 from rag.search import Searcher
 
-IDX = r"C:\Users\asus\Desktop\ai-library\data\index_lora"
-LORA = r"C:\Users\asus\Desktop\ai-library\models\bge-m3-lora"
+IDX = sys.argv[1] if len(sys.argv) > 1 else r"C:\Users\asus\Desktop\ai-library\data\index_lora"
+LORA = sys.argv[2] if len(sys.argv) > 2 else r"C:\Users\asus\Desktop\ai-library\models\bge-m3-lora"
 
 
 def run(tag, searcher, queries, dvs, lxs, mode, weights=None, rerank=False, cand_k=50):

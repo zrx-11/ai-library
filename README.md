@@ -180,7 +180,9 @@ ai-library/
 ├── agent_dt.py       # DeepTutor CLI 桥接
 ├── templates/        # index（主界面）、reader（阅读页）
 ├── static/           # 本地化前端库（epub.js、markdown-it、SheetJS、tailwind）
-├── data/             # 运行时生成（不提交）：library.db、books、covers、snapshots
+├── data/             # 运行时生成（不提交）：library.db、books、covers、snapshots、index（检索索引）
+├── rag/              # 检索实验：分块、三表征索引、重排、LoRA 微调、评测
+├── models/           # 本地模型权重（不提交）：bge-m3、bge-reranker-v2-m3、LoRA 适配器
 ├── docs/             # 项目说明、流程、交付说明、报告、架构图
 ├── build.spec        # PyInstaller 配置（可选）
 ├── start.bat         # 双击启动
