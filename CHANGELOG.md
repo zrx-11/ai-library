@@ -21,6 +21,22 @@
 - 七个改动模块 `py_compile` 通过；`selfcheck.py` 25 项全过，库仍 519 条；启动后首页 HTTP 200、525,905 字节。
 - 仓库已推送到 `https://github.com/zrx-11/ai-library`，`main` 分支。
 
+### 深度学习检索实验（课程部分，独立于主程序）
+
+- 新增 `rag/` 包：`config.py`（路径与参数）、`embedder.py`（bge-m3 三表征，不依赖 FlagEmbedding）、`build_index.py`（FAISS + 稀疏倒排）、`search.py`（dense/sparse/RRF/单书降权）、`finetune.py`（弱监督 LoRA）、`rerank.py`（交叉编码器）、`eval_set.py`、`evaluate.py`、`evaluate_rerank.py`、`evaluate_lora.py`。
+- 语料：`D:\library\新建文件夹` 四卷 413 本、10.4 GB；395 本 PDF 中 267 本有文本层，中文可用 214 本、85,788 页；抽出 83,888 页、5,960 万字，切成 128,556 块（章节感知 + 512 字滑窗）。
+- 索引产物（`data/index/`）：`dense.faiss` 502 MB、`lexical.pkl` 319 MB、`meta.jsonl` 20 MB。
+- 评测：90 条 query（书名/章节/内容各 30）；基线 dense 0.605、sparse 0.628、RRF 0.623–0.626；加 bge-reranker-v2-m3 重排后 RRF 配置章节型召回 0.103→0.185。
+- 微调：弱监督 3,313 对（书名/章节标题/相邻块），LoRA r=16、552 步、显存 3.82 GB；重编码后稠密路细粒度退化（内容型 0.933→0.367），稀疏路保持 1.000。已记录保守消融（lr=1e-4、150 步）作对照。
+- 模型权重：`models/bge-m3`（2.27 GB）、`models/bge-reranker-v2-m3`（2.27 GB）、`models/bge-m3-lora`（9.2 MB）、`models/bge-m3-lora-soft`（9.2 MB）。
+- `docs/项目报告.md` 新增 5.10–5.12，并在第五章开头改掉"没有训练任何模型"的旧表述。
+
+### 环境变更
+
+- torch 从 2.14.1+cpu 换成 2.9.1+cu128（阿里云镜像下载轮子），CUDA 12.8 可用，RTX 5060 Laptop 8 GB。
+- 卸载 torchvision 0.29.1：它与 torch 版本不匹配，导入直接报 `operator torchvision::nms does not exist`，导致 transformers 无法加载 XLMRoberta。
+- 新增依赖：faiss-cpu、datasets、peft、accelerate、jieba、rank_bm25。
+
 
 ## 2026-11-26
 
