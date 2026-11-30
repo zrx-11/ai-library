@@ -258,8 +258,8 @@ if __name__ == "__main__":
     # 命令行自测：python agent.py "我的第一本书"
     import sys, os
     sys.path.insert(0, os.path.dirname(__file__))
-    from pathlib import Path
-    _VEC_DIR = str(Path(__file__).parent / "data" / "vector")
+    import paths
+    _VEC_DIR = str(paths.DATA_ROOT / "vector")
     q = sys.argv[1] if len(sys.argv) > 1 else "书"
     print("向量可用:", _VEC_OK)
     print("向量化结果:", index_all())

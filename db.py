@@ -5,12 +5,10 @@ import sys
 import sqlite3
 from pathlib import Path
 
-# 打包（PyInstaller）后数据目录固定在 exe 同目录，保证数据持久
-if getattr(sys, "frozen", False):
-    DATA = Path(sys.executable).parent / "data"
-else:
-    DATA = Path(__file__).parent / "data"
-DATA.mkdir(exist_ok=True)
+import paths
+
+# 数据目录统一由 paths 解析（本地 ./data，云端 AILIB_DATA）
+DATA = paths.DATA_ROOT
 DB = DATA / "library.db"
 
 

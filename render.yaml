@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: ai-library
+    runtime: python
+    plan: free
+    region: singapore
+    buildCommand: pip install -r requirements-deploy.txt
+    startCommand: gunicorn -w 1 -k gthread --threads 8 -b 0.0.0.0:$PORT app:app
+    healthCheckPath: /
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.10
+      # 免费实例的磁盘是临时的，重启即清空；要持久化需挂付费 Disk
+      - key: AILIB_DATA
+        value: /tmp/ailib-data
+      # 不设则不启用认证。公网必须设，否则任何人可读写你的书库
+      - key: AILIB_PASSWORD
+        sync: false

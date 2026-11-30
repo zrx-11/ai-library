@@ -169,6 +169,7 @@ venv\Scripts\python.exe app.py
 ```
 ai-library/
 ├── app.py            # Flask 入口与 37 个路由
+├── paths.py          # 数据根目录解析（本地 ./data，云端 AILIB_DATA）
 ├── db.py             # SQLite：items 单表 + settings + 分类
 ├── books.py          # 六种书格式的解析与页图渲染
 ├── links.py          # 链接平台判别、正文抓取、卡片
@@ -186,6 +187,9 @@ ai-library/
 ├── install.bat       # 首次安装
 ├── selfcheck.py      # 环境自检（不参与运行）
 ├── requirements.txt  # 依赖清单
+├── requirements-deploy.txt  # 云端依赖（基础依赖 + gunicorn）
+├── Dockerfile        # 容器部署
+├── render.yaml       # Render 蓝图
 ├── CHANGELOG.md      # 变更记录
 └── DEEPTUTOR_SETUP.md
 ```
@@ -199,6 +203,7 @@ ai-library/
 | `docs/项目说明.md` | 项目定位、七个模块、数据模型、选型理由、能力边界 |
 | `docs/项目流程.md` | 安装启动顺序、三类内容入库链路、阅读与 Agent 流程、开发验证 |
 | `docs/交付说明.md` | 交付清单、环境要求、实跑验证结果、未完成项 |
+| `docs/部署说明.md` | 云端部署三条路线、环境变量、线上限制 |
 | `docs/文档索引.md` | 八份文档的分工与三条阅读路线 |
 | `docs/项目报告.md` | 课程报告全文，含源码档案 |
 | `docs/graph/架构总览.html` | 模块依赖图与调用矩阵 |
@@ -245,18 +250,23 @@ ai-library/
 
 ## 推送到 GitHub
 
-仓库已经初始化并做过首次提交，推远端只需要两步：
+仓库已推送：`https://github.com/zrx-11/ai-library` ，`main` 分支与本地一致。
+
+后续改动三步走：
 
 ```bat
-git remote add origin https://github.com/你的用户名/仓库名.git
-git push -u origin main
+git add -A
+git commit -m "改动说明"
+git push
 ```
 
-不想装 git 也可以网页上传。到 github.com 新建仓库，进入 `Upload files`，把这些文件拖进去（不要拖 `venv`、`data`、`build`、`dist`、`__pycache__`）：
+---
 
-`app.py` `db.py` `books.py` `links.py` `weread.py` `fanqie.py` `problems.py` `agent.py` `agent_dt.py` `build.spec` `start.bat` `install.bat` `selfcheck.py` `requirements.txt` `README.md` `CHANGELOG.md` `LICENSE` `.gitignore` `DEEPTUTOR_SETUP.md` `templates/` `static/` `docs/`
+## 部署成在线站点
 
-`.gitignore` 已经排除了 `venv`、`data`、`build`、`dist` 和缓存文件。
+代码已经支持云端运行：数据目录读 `AILIB_DATA`，端口读 `PORT`，设置 `AILIB_PASSWORD` 即启用访问密码。仓库里附带 `Dockerfile` 和 `render.yaml`。
+
+三条路线的步骤和限制写在 `docs/部署说明.md`。两个要点先记住：`data/` 不在仓库里，线上启动是空书架；公网必须设密码，否则任何人都能读写。
 
 ---
 

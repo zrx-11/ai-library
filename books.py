@@ -13,6 +13,7 @@ import zipfile
 import mimetypes
 from pathlib import Path
 
+import paths
 import fitz  # PyMuPDF
 from charset_normalizer import from_bytes
 
@@ -47,7 +48,7 @@ def pdf_page_image(path, page, dpi=110):
     doc = fitz.open(path)
     page = max(0, min(page, len(doc) - 1))
     pix = doc[page].get_pixmap(dpi=dpi)
-    out = BASE / "data" / f"_pdf_{Path(path).stem}_{page}.png"
+    out = paths.DATA_ROOT / f"_pdf_{Path(path).stem}_{page}.png"
     pix.save(str(out))
     return str(out), len(doc)
 
@@ -178,7 +179,7 @@ def read_text(path, max_chars=400000):
 def docx_to_html(path, cache_dir=None):
     """DOCX → HTML。转换结果按文件大小+mtime 缓存，避免重复转换。"""
     import mammoth
-    cache_dir = cache_dir or (BASE / "data" / "cache")
+    cache_dir = cache_dir or (paths.DATA_ROOT / "cache")
     cache_dir.mkdir(parents=True, exist_ok=True)
     st = Path(path).stat()
     key = hashlib.md5(f"{Path(path).name}|{st.st_size}|{int(st.st_mtime)}".encode()).hexdigest()

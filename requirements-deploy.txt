@@ -1,0 +1,4 @@
+# 云端部署依赖：基础依赖 + WSGI 服务器
+# 本地运行仍用 requirements.txt；这份只在服务器/容器里装
+-r requirements.txt
+gunicorn>=22.0

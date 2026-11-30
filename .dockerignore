@@ -1,0 +1,9 @@
+data/
+venv/
+dist/
+build/
+__pycache__/
+*.pyc
+docs/_build/
+.git/
+.gitattributes

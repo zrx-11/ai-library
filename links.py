@@ -18,7 +18,8 @@ except Exception:
     wechat_parse = None
 
 BASE = Path(__file__).parent
-SNAP_DIR = BASE / "data" / "snapshots"
+import paths
+SNAP_DIR = paths.DATA_ROOT / "snapshots"
 IMG_DIR = SNAP_DIR / "imgs"
 
 # 公众号域名（走专用解析器）

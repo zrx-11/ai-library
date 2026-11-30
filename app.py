@@ -13,6 +13,7 @@ from pathlib import Path
 import requests
 from flask import Flask, request, jsonify, render_template, abort, send_file, send_from_directory, Response
 
+import paths
 import db
 import books
 import links
@@ -21,21 +22,36 @@ import agent
 import fanqie
 from problems import ocr_available, ocr_latex
 
-# 打包（PyInstaller）后：模板/静态在 _MEIPASS 临时目录（只读），数据放在 exe 同目录（可写）
+# 打包（PyInstaller）后：模板/静态在 _MEIPASS 临时目录（只读），数据放 paths 解析的可写目录
 if getattr(sys, "frozen", False):
     APP_DIR = Path(getattr(sys, "_MEIPASS"))
-    DATA_DIR = Path(sys.executable).parent
 else:
     APP_DIR = Path(__file__).parent
-    DATA_DIR = APP_DIR
 
-UPLOAD_BOOKS = DATA_DIR / "data" / "books"
-UPLOAD_PROBLEMS = DATA_DIR / "data" / "problems"
-COVERS = DATA_DIR / "data" / "covers"
+DATA_ROOT = paths.DATA_ROOT
+
+UPLOAD_BOOKS = DATA_ROOT / "books"
+UPLOAD_PROBLEMS = DATA_ROOT / "problems"
+COVERS = DATA_ROOT / "covers"
 
 app = Flask(__name__,
             template_folder=str(APP_DIR / "templates"),
             static_folder=str(APP_DIR / "static"))
+
+
+@app.before_request
+def _auth_guard():
+    """设置了 AILIB_PASSWORD 时启用 HTTP Basic 认证；本地默认不启用"""
+    pwd = os.environ.get("AILIB_PASSWORD")
+    if not pwd:
+        return None
+    auth = request.authorization
+    if auth and auth.password == pwd:
+        return None
+    return Response("需要访问密码", 401,
+                    {"WW-Authenticate": 'Basic realm="ai-library"'})
+
+
 db.init_db()
 UPLOAD_BOOKS.mkdir(parents=True, exist_ok=True)
 UPLOAD_PROBLEMS.mkdir(parents=True, exist_ok=True)
@@ -87,7 +103,7 @@ def ensure_missing_covers():
 # 启动时后台建立向量索引（bge-small-zh 本地模型，不阻塞启动）
 def _bg_index():
     try:
-        agent.set_vec_dir(str(DATA_DIR / "data" / "vector"))
+        agent.set_vec_dir(str(DATA_ROOT / "vector"))
         n, msg = agent.index_all()
         print(f"[agent] 向量索引: {msg}", flush=True)
     except Exception as e:
@@ -214,7 +230,7 @@ def add_note():
     body = (request.form.get("body") or "").strip()
     if not body:
         return jsonify(ok=False, msg="内容为空"), 400
-    snap_dir = DATA_DIR / "data" / "snapshots"
+    snap_dir = DATA_ROOT / "snapshots"
     snap_dir.mkdir(parents=True, exist_ok=True)
     fname = f"note_{int(time.time())}_{uuid.uuid4().hex[:6]}.md"
     fpath = snap_dir / fname
@@ -306,7 +322,7 @@ def docx_content(iid):
     item = db.get_item(iid)
     if not item:
         abort(404)
-    html = books.docx_to_html(item["path"], DATA_DIR / "data" / "cache")
+    html = books.docx_to_html(item["path"], DATA_ROOT / "cache")
     return jsonify(html=html)
 
 
@@ -357,7 +373,7 @@ def annotate():
     item = db.get_item(iid)
     if not item:
         return jsonify(ok=False, msg="条目不存在"), 400
-    ann_dir = DATA_DIR / "data" / "annotations"
+    ann_dir = DATA_ROOT / "annotations"
     ann_dir.mkdir(parents=True, exist_ok=True)
     name = f"a_{int(time.time())}_{uuid.uuid4().hex[:6]}"
     img_name = name + ".png"
@@ -377,7 +393,7 @@ def annotate():
 
 @app.get("/api/local/<path:fname>")
 def local_img(fname):
-    root = DATA_DIR / "data"
+    root = DATA_ROOT
     return send_from_directory(str(root), fname)
 
 
@@ -627,5 +643,6 @@ if __name__ == "__main__":
     print(f"  局域网访问：http://{lan_ip}:5000  （同一 WiFi 下手机/其他电脑可用）")
     print("  关闭窗口即退出服务")
     print("=" * 46)
-    app.run(host="0.0.0.0", port=5000, debug=False)
+    app.run(host=os.environ.get("AILIB_HOST", "0.0.0.0"),
+            port=int(os.environ.get("PORT", "5000")), debug=False)
 
