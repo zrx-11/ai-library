@@ -1,0 +1,939 @@
+{
+  "n": 30,
+  "top1": 4,
+  "top3": 13,
+  "top5": 15,
+  "verdict": "回退",
+  "detail": [
+    {
+      "q": "周志华那本机器学习里，讲包裹式特征选择的那一节，好像提到一个用赌城名字命名的算法，具体叫啥",
+      "pred": "floyd算法",
+      "gold": "机器学习-周志华-书签带目录",
+      "ok1": false,
+      "ok3": false,
+      "ok5": false,
+      "score": 0.056,
+      "top5": [
+        [
+          "floyd算法",
+          0.056
+        ],
+        [
+          "马尔科夫链",
+          0.032
+        ],
+        [
+          "蒙特卡罗模拟",
+          0.026
+        ],
+        [
+          "粒子群算法",
+          0.023
+        ],
+        [
+          "岭回归和lasso回归",
+          0.019
+        ]
+      ]
+    },
+    {
+      "q": "特征选择时直接拿学习器的最终性能当评价标准、反复训练模型来挑特征子集的方法，周志华书里是怎么讲的",
+      "pred": "机器学习 Machine Learning (Chinese Edition) (Zhou Zhihua 周志华) (z",
+      "gold": "机器学习-周志华-书签带目录",
+      "ok1": false,
+      "ok3": true,
+      "ok5": true,
+      "score": 0.144,
+      "top5": [
+        [
+          "机器学习 Machine Learning (Chinese Edition) (Zhou Zhihua 周志华) (z",
+          0.144
+        ],
+        [
+          "机器学习-周志华-书签带目录",
+          0.115
+        ],
+        [
+          "粒子群算法",
+          0.102
+        ],
+        [
+          "floyd算法",
+          0.065
+        ],
+        [
+          "机器学习实战",
+          0.055
+        ]
+      ]
+    },
+    {
+      "q": "In Zhou Zhihua's machine learning book, how does wrapper feature selection work, and what is the LVW algorithm named after Las Vegas?",
+      "pred": "机器学习 Machine Learning (Chinese Edition) (Zhou Zhihua 周志华) (z",
+      "gold": "机器学习-周志华-书签带目录",
+      "ok1": false,
+      "ok3": true,
+      "ok5": true,
+      "score": 0.005,
+      "top5": [
+        [
+          "机器学习 Machine Learning (Chinese Edition) (Zhou Zhihua 周志华) (z",
+          0.005
+        ],
+        [
+          "机器学习-周志华-书签带目录",
+          0.001
+        ],
+        [
+          "机器学习实战",
+          0.0
+        ],
+        [
+          "D题-确定汽车装配顺序问题的算法",
+          0.0
+        ],
+        [
+          "B题-智能 RGV 的动态调度策略",
+          0.0
+        ]
+      ]
+    },
+    {
+      "q": "C Primer Plus 里那个按用电量分段算电费的程序例子，用符号常量写的，在第几章来着",
+      "pred": "第二章作业",
+      "gold": "C-Primer-Plus-第6版-中文版-美-史蒂芬-普拉达-Stephen",
+      "ok1": false,
+      "ok3": false,
+      "ok5": false,
+      "score": 0.266,
+      "top5": [
+        [
+          "第二章作业",
+          0.266
+        ],
+        [
+          "第三章作业_Agent生成Zephyr应用_赵瑞轩_25070315",
+          0.158
+        ],
+        [
+          "第一章作业_赵瑞轩_25070315",
+          0.078
+        ],
+        [
+          "数学手册-原书第10版-I-N-Bronshtein-布龙施泰因-etc",
+          0.068
+        ],
+        [
+          "数模新版视频课程第4讲-拟合",
+          0.067
+        ]
+      ]
+    },
+    {
+      "q": "用预处理的符号常量表示阶梯电价的分界点和费率、让改电价时只需改一处的 C 语言示例程序",
+      "pred": "常微分方程 (柳斌) (z-library.sk, 1lib.sk, z-lib.sk)",
+      "gold": "C-Primer-Plus-第6版-中文版-美-史蒂芬-普拉达-Stephen",
+      "ok1": false,
+      "ok3": false,
+      "ok5": false,
+      "score": 0.014,
+      "top5": [
+        [
+          "常微分方程 (柳斌) (z-library.sk, 1lib.sk, z-lib.sk)",
+          0.014
+        ],
+        [
+          "code4",
+          0.013
+        ],
+        [
+          "hello-algo_1.3.0_zh_csharp",
+          0.011
+        ],
+        [
+          "杭电数学建模竞赛",
+          0.009
+        ],
+        [
+          "hello-algo_1.3.0_zh_javascript",
+          0.008
+        ]
+      ]
+    },
+    {
+      "q": "The C Primer Plus example that computes electricity charges by kWh tiers using symbolic constants BASE1 and BASE2",
+      "pred": "B1",
+      "gold": "C-Primer-Plus-第6版-中文版-美-史蒂芬-普拉达-Stephen",
+      "ok1": false,
+      "ok3": false,
+      "ok5": false,
+      "score": 0.047,
+      "top5": [
+        [
+          "B1",
+          0.047
+        ],
+        [
+          "C2",
+          0.039
+        ],
+        [
+          "C1",
+          0.037
+        ],
+        [
+          "《计算机科学导论》[第4版][吕云翔译制][机械工业出版社][978-7-111-65463-6][2020][P463",
+          0.032
+        ],
+        [
+          "B2",
+          0.03
+        ]
+      ]
+    },
+    {
+      "q": "数学分析里有个反例，说函数在某点导数大于零，也保证不了那点附近单调递增，是哪个函数",
+      "pred": "马尔科夫链",
+      "gold": "清华丘班之数学分析讲义-香蕉空间修订版-104303",
+      "ok1": false,
+      "ok3": false,
+      "ok5": false,
+      "score": 0.037,
+      "top5": [
+        [
+          "马尔科夫链",
+          0.037
+        ],
+        [
+          "岭回归和lasso回归",
+          0.034
+        ],
+        [
+          "因子分析",
+          0.027
+        ],
+        [
+          "数学分析 II",
+          0.022
+        ],
+        [
+          "《算法导论》[第3版][殷建平译制][机械工业出版社][978-7-111-40701-0][2013.1][P794]",
+          0.02
+        ]
+      ]
+    },
+    {
+      "q": "一点处导数为正却不存在单调邻域的经典反例，丘班讲义里是怎么构造的",
+      "pred": "清华丘班之数学分析讲义（香蕉空间修订版）_104303",
+      "gold": "清华丘班之数学分析讲义-香蕉空间修订版-104303",
+      "ok1": false,
+      "ok3": true,
+      "ok5": true,
+      "score": 0.154,
+      "top5": [
+        [
+          "清华丘班之数学分析讲义（香蕉空间修订版）_104303",
+          0.154
+        ],
+        [
+          "清华丘班之数学分析讲义-香蕉空间修订版-104303",
+          0.153
+        ],
+        [
+          "手写讲义-ARCH类模型",
+          0.024
+        ],
+        [
+          "A题-全国大学生数学建模竞赛2016A题讲评",
+          0.012
+        ],
+        [
+          "这才是好读的数学史-美-比尔-伯林霍夫-美-费尔南多-辜维亚-胡坦",
+          0.01
+        ]
+      ]
+    },
+    {
+      "q": "A function with positive derivative at a point but not monotone in any neighborhood — the counterexample in the Tsinghua mathematical analysis notes",
+      "pred": "数学分析 II",
+      "gold": "清华丘班之数学分析讲义-香蕉空间修订版-104303",
+      "ok1": false,
+      "ok3": false,
+      "ok5": true,
+      "score": 0.073,
+      "top5": [
+        [
+          "数学分析 II",
+          0.073
+        ],
+        [
+          "数学分析3期中卷-原件整理与订正",
+          0.065
+        ],
+        [
+          "数学分析II",
+          0.056
+        ],
+        [
+          "清华丘班之数学分析讲义（香蕉空间修订版）_104303",
+          0.047
+        ],
+        [
+          "清华丘班之数学分析讲义-香蕉空间修订版-104303",
+          0.034
+        ]
+      ]
+    },
+    {
+      "q": "Java 语言程序设计进阶篇里讲网络编程那章，客户端把半径发给服务器、服务器算面积再传回去的例子",
+      "pred": "《Java语言程序设计：进阶篇》[第5版][王镁译制][机械工业出版社][978-7-111-19193-5][2006",
+      "gold": "《Java语言程序设计：进阶篇》[第5版][王镁译制][机械工业出版社][978-7-111-19193-5][2006",
+      "ok1": true,
+      "ok3": true,
+      "ok5": true,
+      "score": 0.397,
+      "top5": [
+        [
+          "《Java语言程序设计：进阶篇》[第5版][王镁译制][机械工业出版社][978-7-111-19193-5][2006",
+          0.397
+        ],
+        [
+          "岭回归和lasso回归",
+          0.231
+        ],
+        [
+          "E032",
+          0.209
+        ],
+        [
+          "《Java 编程思想》[第4版][陈昊鹏译制][机械工业出版社][电子书][2007.6][P2131]",
+          0.175
+        ],
+        [
+          "第二章作业",
+          0.166
+        ]
+      ]
+    },
+    {
+      "q": "Java socket 编程的入门例子：客户程序传一个圆的半径，服务端算出面积再回传",
+      "pred": "《Java 编程思想》[第4版][陈昊鹏译制][机械工业出版社][电子书][2007.6][P2131]",
+      "gold": "《Java语言程序设计：进阶篇》[第5版][王镁译制][机械工业出版社][978-7-111-19193-5][2006",
+      "ok1": false,
+      "ok3": false,
+      "ok5": true,
+      "score": 0.153,
+      "top5": [
+        [
+          "《Java 编程思想》[第4版][陈昊鹏译制][机械工业出版社][电子书][2007.6][P2131]",
+          0.153
+        ],
+        [
+          "《Java语言程序设计(基础篇)》[第10版][戴开宇译制][机械工业出版社][978-7-111-50690-4][2",
+          0.091
+        ],
+        [
+          "《Java语言程序设计：基础篇》[第6版][万波译制][机械工业出版社][978-7-111-23481-4][2008",
+          0.088
+        ],
+        [
+          "《Java语言程序设计：进阶篇》[第5版][王镁译制][机械工业出版社][978-7-111-19193-5][2006",
+          0.082
+        ],
+        [
+          "hello-algo-1-3-0-zh-javascript",
+          0.066
+        ]
+      ]
+    },
+    {
+      "q": "In Java Language Programming (Advanced), the socket example where a client sends a radius and the server returns the computed area",
+      "pred": "《Java语言程序设计：进阶篇》[第5版][王镁译制][机械工业出版社][978-7-111-19193-5][2006",
+      "gold": "《Java语言程序设计：进阶篇》[第5版][王镁译制][机械工业出版社][978-7-111-19193-5][2006",
+      "ok1": true,
+      "ok3": true,
+      "ok5": true,
+      "score": 0.12,
+      "top5": [
+        [
+          "《Java语言程序设计：进阶篇》[第5版][王镁译制][机械工业出版社][978-7-111-19193-5][2006",
+          0.12
+        ],
+        [
+          "《Java 编程思想》[第4版][陈昊鹏译制][机械工业出版社][电子书][2007.6][P2131]",
+          0.104
+        ],
+        [
+          "《Java语言程序设计(基础篇)》[第10版][戴开宇译制][机械工业出版社][978-7-111-50690-4][2",
+          0.022
+        ],
+        [
+          "《现代操作系统》[陈向群译制][机械工业出版社][978-7-111-07117-4][1999.11][P513]",
+          0.02
+        ],
+        [
+          "《Java语言程序设计：基础篇》[第6版][万波译制][机械工业出版社][978-7-111-23481-4][2008",
+          0.008
+        ]
+      ]
+    },
+    {
+      "q": "那本讲 forward deployed engineering 的书里，有个案例说马来西亚运营商用爱立信做意图驱动的网络运营",
+      "pred": "forward-deployed-engineering-guide-v0-3",
+      "gold": "forward_deployed_engineering_guide-v0.3.0",
+      "ok1": false,
+      "ok3": true,
+      "ok5": true,
+      "score": 0.07,
+      "top5": [
+        [
+          "forward-deployed-engineering-guide-v0-3",
+          0.07
+        ],
+        [
+          "forward_deployed_engineering_guide-v0.3.0",
+          0.064
+        ],
+        [
+          "报告三_前馈神经网络鸢尾花分类_含Notebook导出",
+          0.014
+        ],
+        [
+          "floyd算法",
+          0.013
+        ],
+        [
+          "算法图解-美-巴尔加瓦-Aditya-Bhargava-著-袁国忠译",
+          0.01
+        ]
+      ]
+    },
+    {
+      "q": "从数据驱动转向意图驱动的网络运维，DNB 与 Ericsson 的落地案例收在哪一节",
+      "pred": "B题-智能 RGV 的动态调度策略",
+      "gold": "forward_deployed_engineering_guide-v0.3.0",
+      "ok1": false,
+      "ok3": false,
+      "ok5": false,
+      "score": 0.005,
+      "top5": [
+        [
+          "B题-智能 RGV 的动态调度策略",
+          0.005
+        ],
+        [
+          "B题-智能-RGV-的动态调度策略",
+          0.005
+        ],
+        [
+          "第五册-AI时代下的运筹学",
+          0.004
+        ],
+        [
+          "B题-RGV 的动态调度优化问题",
+          0.004
+        ],
+        [
+          "B题-RGV-的动态调度优化问题",
+          0.004
+        ]
+      ]
+    },
+    {
+      "q": "那本讲前排部署工程的书里，马来西亚运营商和爱立信转向意图驱动网络运营的案例卡",
+      "pred": "forward-deployed-engineering-guide-v0-3",
+      "gold": "forward_deployed_engineering_guide-v0.3.0",
+      "ok1": false,
+      "ok3": true,
+      "ok5": true,
+      "score": 0.059,
+      "top5": [
+        [
+          "forward-deployed-engineering-guide-v0-3",
+          0.059
+        ],
+        [
+          "forward_deployed_engineering_guide-v0.3.0",
+          0.036
+        ],
+        [
+          "报告三_前馈神经网络鸢尾花分类_含Notebook导出",
+          0.003
+        ],
+        [
+          "基于BOM驱动的跨周期柔性排产调度",
+          0.001
+        ],
+        [
+          "2016A433",
+          0.001
+        ]
+      ]
+    },
+    {
+      "q": "华彤文那本普通化学原理里，电池电动势和电极电势那一章，能斯特方程在哪",
+      "pred": "普通化学原理 第4版 (华彤文) (z-library.sk, 1lib.sk, z-lib.sk)",
+      "gold": "普通化学原理 第4版 (华彤文) (z-library.sk, 1lib.sk, z-lib.sk)",
+      "ok1": true,
+      "ok3": true,
+      "ok5": true,
+      "score": 0.346,
+      "top5": [
+        [
+          "普通化学原理 第4版 (华彤文) (z-library.sk, 1lib.sk, z-lib.sk)",
+          0.346
+        ],
+        [
+          "普通化学原理-第4版-华彤文",
+          0.296
+        ],
+        [
+          "第二章作业",
+          0.054
+        ],
+        [
+          "数学手册-原书第10版-I-N-Bronshtein-布龙施泰因-etc",
+          0.048
+        ],
+        [
+          "第三章作业_Agent生成Zephyr应用_赵瑞轩_25070315",
+          0.035
+        ]
+      ]
+    },
+    {
+      "q": "原电池电动势怎么算、标准电极电势与浓度的影响（能斯特方程）在化学教材的哪一章",
+      "pred": "第一章作业_赵瑞轩_25070315",
+      "gold": "普通化学原理 第4版 (华彤文) (z-library.sk, 1lib.sk, z-lib.sk)",
+      "ok1": false,
+      "ok3": false,
+      "ok5": false,
+      "score": 0.159,
+      "top5": [
+        [
+          "第一章作业_赵瑞轩_25070315",
+          0.159
+        ],
+        [
+          "第二章作业",
+          0.117
+        ],
+        [
+          "数学手册-原书第10版-I-N-Bronshtein-布龙施泰因-etc",
+          0.104
+        ],
+        [
+          "E032",
+          0.072
+        ],
+        [
+          "A165",
+          0.062
+        ]
+      ]
+    },
+    {
+      "q": "Where does Hua Tongwen's General Chemistry cover battery EMF, electrode potentials and the Nernst equation?",
+      "pred": "常微分方程 (柳斌) (z-library.sk, 1lib.sk, z-lib.sk)",
+      "gold": "普通化学原理 第4版 (华彤文) (z-library.sk, 1lib.sk, z-lib.sk)",
+      "ok1": false,
+      "ok3": true,
+      "ok5": true,
+      "score": 0.005,
+      "top5": [
+        [
+          "常微分方程 (柳斌) (z-library.sk, 1lib.sk, z-lib.sk)",
+          0.005
+        ],
+        [
+          "普通化学原理-第4版-华彤文",
+          0.003
+        ],
+        [
+          "普通化学原理 第4版 (华彤文) (z-library.sk, 1lib.sk, z-lib.sk)",
+          0.002
+        ],
+        [
+          "CPU眼里的CC",
+          0.001
+        ],
+        [
+          "看大牛的文章怎么运用回归的-国内顶级经济学期刊-经济研究-借款人描述性信息对投资",
+          0.001
+        ]
+      ]
+    },
+    {
+      "q": "hello-algo 那本图解数据结构里讲栈的部分，为什么说栈是先进后出，入栈出栈怎么操作",
+      "pred": "hello-algo-1-3-0-zh-go",
+      "gold": "hello-algo_1.3.0_zh_cpp",
+      "ok1": false,
+      "ok3": false,
+      "ok5": false,
+      "score": 0.041,
+      "top5": [
+        [
+          "hello-algo-1-3-0-zh-go",
+          0.041
+        ],
+        [
+          "hello-algo-1-3-0-zh-java",
+          0.029
+        ],
+        [
+          "hello-algo-1-3-0-zh-c",
+          0.029
+        ],
+        [
+          "hello-algo_1.3.0_zh_java",
+          0.028
+        ],
+        [
+          "hello-algo_1.3.0_zh_go",
+          0.028
+        ]
+      ]
+    },
+    {
+      "q": "把一摞盘子做类比、只能从顶部取放的线性结构，图解算法书里怎么解释",
+      "pred": "算法图解-美-巴尔加瓦-Aditya-Bhargava-著-袁国忠译",
+      "gold": "hello-algo_1.3.0_zh_cpp",
+      "ok1": false,
+      "ok3": false,
+      "ok5": false,
+      "score": 0.029,
+      "top5": [
+        [
+          "算法图解-美-巴尔加瓦-Aditya-Bhargava-著-袁国忠译",
+          0.029
+        ],
+        [
+          "白板机器学习-线性分类",
+          0.02
+        ],
+        [
+          "陶哲轩实分析-第3版-图灵图书",
+          0.02
+        ],
+        [
+          "算法图解 (（美）巴尔加瓦（Aditya Bhargava）著, 袁国忠译) (z-library.sk, 1lib.s",
+          0.02
+        ],
+        [
+          "番外篇-基于熵权法对Topsis模型的修正",
+          0.016
+        ]
+      ]
+    },
+    {
+      "q": "How does the hello-algo book explain the stack as a LIFO structure, with push, pop and peek operations?",
+      "pred": "hello-algo-1-3-0-zh-kotlin",
+      "gold": "hello-algo_1.3.0_zh_cpp",
+      "ok1": false,
+      "ok3": false,
+      "ok5": false,
+      "score": 0.005,
+      "top5": [
+        [
+          "hello-algo-1-3-0-zh-kotlin",
+          0.005
+        ],
+        [
+          "hello-algo-1-3-0-zh-ruby",
+          0.004
+        ],
+        [
+          "hello-algo-1-3-0-zh-c",
+          0.003
+        ],
+        [
+          "hello-algo-1-3-0-zh-dart",
+          0.003
+        ],
+        [
+          "hello-algo-1-3-0-zh-cpp",
+          0.003
+        ]
+      ]
+    },
+    {
+      "q": "数学手册里讲变分法的那一节，一阶变分和二阶变分是怎么推的，欧拉方程怎么来的",
+      "pred": "第一册-Transformer推导30讲",
+      "gold": "数学手册-原书第10版-I-N-Bronshtein-布龙施泰因-etc",
+      "ok1": false,
+      "ok3": true,
+      "ok5": true,
+      "score": 0.31,
+      "top5": [
+        [
+          "第一册-Transformer推导30讲",
+          0.31
+        ],
+        [
+          "数学手册-原书第10版-I-N-Bronshtein-布龙施泰因-etc",
+          0.101
+        ],
+        [
+          "数学手册(原书第10版) (I. N. Bronshtein (布龙施泰因) etc.) (z-library.sk, ",
+          0.044
+        ],
+        [
+          "missing-2.0",
+          0.033
+        ],
+        [
+          "E176",
+          0.027
+        ]
+      ]
+    },
+    {
+      "q": "泛函极值问题里，把被积函数做泰勒展开、保留一次项与二次项分别得到什么",
+      "pred": "C题-2016年全国大学生数学建模竞赛赛题讲评与经验交流会_广西南宁",
+      "gold": "数学手册-原书第10版-I-N-Bronshtein-布龙施泰因-etc",
+      "ok1": false,
+      "ok3": false,
+      "ok5": false,
+      "score": 0.006,
+      "top5": [
+        [
+          "C题-2016年全国大学生数学建模竞赛赛题讲评与经验交流会_广西南宁",
+          0.006
+        ],
+        [
+          "C题-2016年全国大学生数学建模竞赛赛题讲评与经验交流会-广西南宁",
+          0.006
+        ],
+        [
+          "1952-2026高考历年数学真题答案-未知",
+          0.006
+        ],
+        [
+          "A题-全国大学生数学建模竞赛2016A题讲评",
+          0.006
+        ],
+        [
+          "岭回归和lasso回归",
+          0.005
+        ]
+      ]
+    },
+    {
+      "q": "In the math handbook, the section on first and second variations in the calculus of variations — how is the Euler equation derived?",
+      "pred": "数学手册(原书第10版) (I. N. Bronshtein (布龙施泰因) etc.) (z-library.sk, ",
+      "gold": "数学手册-原书第10版-I-N-Bronshtein-布龙施泰因-etc",
+      "ok1": false,
+      "ok3": true,
+      "ok5": true,
+      "score": 0.012,
+      "top5": [
+        [
+          "数学手册(原书第10版) (I. N. Bronshtein (布龙施泰因) etc.) (z-library.sk, ",
+          0.012
+        ],
+        [
+          "数学手册-原书第10版-I-N-Bronshtein-布龙施泰因-etc",
+          0.011
+        ],
+        [
+          "2026年数学专业名校考研真题",
+          0.004
+        ],
+        [
+          "混沌-开创一门新科学-图灵图书-百万级销量科普畅销书作家-中国文津图书奖-英国皇",
+          0.003
+        ],
+        [
+          "概率论与数理统计教程第四版 (茆诗松,程依明,濮晓龙,倪葎) (3) ",
+          0.003
+        ]
+      ]
+    },
+    {
+      "q": "数学手册概率统计部分，学生 t 分布的密度函数和期望方差是怎么写的",
+      "pred": "2016A4",
+      "gold": "数学手册-原书第10版-I-N-Bronshtein-布龙施泰因-etc",
+      "ok1": false,
+      "ok3": false,
+      "ok5": false,
+      "score": 0.037,
+      "top5": [
+        [
+          "2016A4",
+          0.037
+        ],
+        [
+          "E176",
+          0.032
+        ],
+        [
+          "E032",
+          0.032
+        ],
+        [
+          "2016A1",
+          0.031
+        ],
+        [
+          "2016A433",
+          0.031
+        ]
+      ]
+    },
+    {
+      "q": "一个标准正态变量与独立的卡方变量相除得到的分布，自由度 m 的密度函数长什么样",
+      "pred": "C题-2016年全国大学生数学建模竞赛赛题讲评与经验交流会_广西南宁",
+      "gold": "数学手册-原书第10版-I-N-Bronshtein-布龙施泰因-etc",
+      "ok1": false,
+      "ok3": false,
+      "ok5": false,
+      "score": 0.009,
+      "top5": [
+        [
+          "C题-2016年全国大学生数学建模竞赛赛题讲评与经验交流会_广西南宁",
+          0.009
+        ],
+        [
+          "C题-2016年全国大学生数学建模竞赛赛题讲评与经验交流会-广西南宁",
+          0.009
+        ],
+        [
+          "正态分布均值假设检验",
+          0.008
+        ],
+        [
+          "A题-全国大学生数学建模竞赛2016A题讲评",
+          0.008
+        ],
+        [
+          "《算法导论》[第3版][殷建平译制][机械工业出版社][978-7-111-40701-0][2013.1][P794]",
+          0.006
+        ]
+      ]
+    },
+    {
+      "q": "Student's t distribution: its density function, expectation and variance in the probability section of the math handbook",
+      "pred": "概率论与数理统计教程第四版 (茆诗松,程依明,濮晓龙,倪葎) (1) ",
+      "gold": "数学手册-原书第10版-I-N-Bronshtein-布龙施泰因-etc",
+      "ok1": false,
+      "ok3": false,
+      "ok5": false,
+      "score": 0.081,
+      "top5": [
+        [
+          "概率论与数理统计教程第四版 (茆诗松,程依明,濮晓龙,倪葎) (1) ",
+          0.081
+        ],
+        [
+          "概率论与数理统计教程第四版 (茆诗松,程依明,濮晓龙,倪葎) (3) ",
+          0.073
+        ],
+        [
+          "概率论与数理统计教程第四版 (茆诗松,程依明,濮晓龙,倪葎) (2) ",
+          0.066
+        ],
+        [
+          "期中复习题目",
+          0.055
+        ],
+        [
+          "数学分析 II",
+          0.055
+        ]
+      ]
+    },
+    {
+      "q": "吴恩达机器学习笔记里讲学习曲线那节，怎么用训练误差和验证误差判断是偏差还是方差问题",
+      "pred": "文件B-彻底理解样本方差为何除以n-1-Abner-CSDN博客",
+      "gold": "机器学习个人笔记完整版v4-21",
+      "ok1": false,
+      "ok3": true,
+      "ok5": true,
+      "score": 0.118,
+      "top5": [
+        [
+          "文件B-彻底理解样本方差为何除以n-1-Abner-CSDN博客",
+          0.118
+        ],
+        [
+          "机器学习个人笔记完整版v4-21",
+          0.104
+        ],
+        [
+          "机器学习实战",
+          0.098
+        ],
+        [
+          "文件B：彻底理解样本方差为何除以n-1 - Abner - CSDN博客",
+          0.03
+        ],
+        [
+          "《算法导论》[第3版][殷建平译制][机械工业出版社][978-7-111-40701-0][2013.1][P794]",
+          0.023
+        ]
+      ]
+    },
+    {
+      "q": "把训练集误差与交叉验证误差画成样本量函数，用来诊断欠拟合的那张图叫什么",
+      "pred": "蒙特卡罗模拟",
+      "gold": "机器学习个人笔记完整版v4-21",
+      "ok1": false,
+      "ok3": false,
+      "ok5": false,
+      "score": 0.005,
+      "top5": [
+        [
+          "蒙特卡罗模拟",
+          0.005
+        ],
+        [
+          "数模新版视频课程第4讲-拟合",
+          0.004
+        ],
+        [
+          "hello-algo-1-3-0-zh-csharp",
+          0.004
+        ],
+        [
+          "文件B-彻底理解样本方差为何除以n-1-Abner-CSDN博客",
+          0.004
+        ],
+        [
+          "用Excel绘制统计图",
+          0.003
+        ]
+      ]
+    },
+    {
+      "q": "Andrew Ng's notes on learning curves: how to diagnose high bias versus variance from training and validation error plots",
+      "pred": "机器学习个人笔记完整版v4-21",
+      "gold": "机器学习个人笔记完整版v4-21",
+      "ok1": true,
+      "ok3": true,
+      "ok5": true,
+      "score": 0.008,
+      "top5": [
+        [
+          "机器学习个人笔记完整版v4-21",
+          0.008
+        ],
+        [
+          "B题-基于 0-1 规划的单 RGV 动态调度模型",
+          0.004
+        ],
+        [
+          "B题-基于-0-1-规划的单-RGV-动态调度模型",
+          0.004
+        ],
+        [
+          "B题-基于多原则比较和蒙特卡洛模拟的 RGV 动态调度模型",
+          0.002
+        ],
+        [
+          "B题-基于多原则比较和蒙特卡洛模拟的-RGV-动态调度模型",
+          0.002
+        ]
+      ]
+    }
+  ]
+}

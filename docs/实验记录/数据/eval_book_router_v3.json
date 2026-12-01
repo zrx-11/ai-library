@@ -1,0 +1,346 @@
+{
+  "n": 30,
+  "hit": 3,
+  "threshold": 100,
+  "detail": [
+    {
+      "q": "周志华那本机器学习里，讲包裹式特征选择的那一节，好像提到一个用赌城名字命名的算法，具体叫啥",
+      "pred": null,
+      "gold": "机器学习-周志华-书签带目录",
+      "ok": false,
+      "lcs": 0.0,
+      "score": 4.0,
+      "top3": [
+        [
+          "机器学习-周志华-书签带目录",
+          4.0
+        ]
+      ]
+    },
+    {
+      "q": "特征选择时直接拿学习器的最终性能当评价标准、反复训练模型来挑特征子集的方法，周志华书里是怎么讲的",
+      "pred": null,
+      "gold": "机器学习-周志华-书签带目录",
+      "ok": false,
+      "lcs": 0.0,
+      "score": 4.0,
+      "top3": [
+        [
+          "机器学习-周志华-书签带目录",
+          4.0
+        ]
+      ]
+    },
+    {
+      "q": "In Zhou Zhihua's machine learning book, how does wrapper feature selection work, and what is the LVW algorithm named after Las Vegas?",
+      "pred": null,
+      "gold": "机器学习-周志华-书签带目录",
+      "ok": false,
+      "lcs": 0.0,
+      "score": 0,
+      "top3": []
+    },
+    {
+      "q": "C Primer Plus 里那个按用电量分段算电费的程序例子，用符号常量写的，在第几章来着",
+      "pred": null,
+      "gold": "C-Primer-Plus-第6版-中文版-美-史蒂芬-普拉达-Stephen",
+      "ok": false,
+      "lcs": 0.0,
+      "score": 0,
+      "top3": []
+    },
+    {
+      "q": "用预处理的符号常量表示阶梯电价的分界点和费率、让改电价时只需改一处的 C 语言示例程序",
+      "pred": null,
+      "gold": "C-Primer-Plus-第6版-中文版-美-史蒂芬-普拉达-Stephen",
+      "ok": false,
+      "lcs": 0.0,
+      "score": 0,
+      "top3": []
+    },
+    {
+      "q": "The C Primer Plus example that computes electricity charges by kWh tiers using symbolic constants BASE1 and BASE2",
+      "pred": null,
+      "gold": "C-Primer-Plus-第6版-中文版-美-史蒂芬-普拉达-Stephen",
+      "ok": false,
+      "lcs": 0.0,
+      "score": 0,
+      "top3": []
+    },
+    {
+      "q": "数学分析里有个反例，说函数在某点导数大于零，也保证不了那点附近单调递增，是哪个函数",
+      "pred": null,
+      "gold": "清华丘班之数学分析讲义-香蕉空间修订版-104303",
+      "ok": false,
+      "lcs": 0.0,
+      "score": 4.0,
+      "top3": [
+        [
+          "强基计划知识点-数学",
+          4.0
+        ]
+      ]
+    },
+    {
+      "q": "一点处导数为正却不存在单调邻域的经典反例，丘班讲义里是怎么构造的",
+      "pred": null,
+      "gold": "清华丘班之数学分析讲义-香蕉空间修订版-104303",
+      "ok": false,
+      "lcs": 0.0,
+      "score": 0,
+      "top3": []
+    },
+    {
+      "q": "A function with positive derivative at a point but not monotone in any neighborhood — the counterexample in the Tsinghua mathematical analysis notes",
+      "pred": null,
+      "gold": "清华丘班之数学分析讲义-香蕉空间修订版-104303",
+      "ok": false,
+      "lcs": 0.0,
+      "score": 0,
+      "top3": []
+    },
+    {
+      "q": "Java 语言程序设计进阶篇里讲网络编程那章，客户端把半径发给服务器、服务器算面积再传回去的例子",
+      "pred": null,
+      "gold": "《Java语言程序设计：进阶篇》[第5版][王镁译制][机械工业出版社][978-7-111-19193-5][2006",
+      "ok": false,
+      "lcs": 0.0,
+      "score": 0,
+      "top3": []
+    },
+    {
+      "q": "Java socket 编程的入门例子：客户程序传一个圆的半径，服务端算出面积再回传",
+      "pred": null,
+      "gold": "《Java语言程序设计：进阶篇》[第5版][王镁译制][机械工业出版社][978-7-111-19193-5][2006",
+      "ok": false,
+      "lcs": 0.0,
+      "score": 0,
+      "top3": []
+    },
+    {
+      "q": "In Java Language Programming (Advanced), the socket example where a client sends a radius and the server returns the computed area",
+      "pred": null,
+      "gold": "《Java语言程序设计：进阶篇》[第5版][王镁译制][机械工业出版社][978-7-111-19193-5][2006",
+      "ok": false,
+      "lcs": 0.0,
+      "score": 0,
+      "top3": []
+    },
+    {
+      "q": "那本讲 forward deployed engineering 的书里，有个案例说马来西亚运营商用爱立信做意图驱动的网络运营",
+      "pred": "forward-deployed-engineering-guide-v0-3",
+      "gold": "forward_deployed_engineering_guide-v0.3.0",
+      "ok": true,
+      "lcs": 1.0,
+      "score": 22.0,
+      "top3": [
+        [
+          "forward-deployed-engineering-g",
+          22.0
+        ],
+        [
+          "forward_deployed_engineering_g",
+          22.0
+        ]
+      ]
+    },
+    {
+      "q": "从数据驱动转向意图驱动的网络运维，DNB 与 Ericsson 的落地案例收在哪一节",
+      "pred": null,
+      "gold": "forward_deployed_engineering_guide-v0.3.0",
+      "ok": false,
+      "lcs": 0.0,
+      "score": 0,
+      "top3": []
+    },
+    {
+      "q": "那本讲前排部署工程的书里，马来西亚运营商和爱立信转向意图驱动网络运营的案例卡",
+      "pred": null,
+      "gold": "forward_deployed_engineering_guide-v0.3.0",
+      "ok": false,
+      "lcs": 0.0,
+      "score": 0,
+      "top3": []
+    },
+    {
+      "q": "华彤文那本普通化学原理里，电池电动势和电极电势那一章，能斯特方程在哪",
+      "pred": "普通化学原理-第4版-华彤文",
+      "gold": "普通化学原理 第4版 (华彤文) (z-library.sk, 1lib.sk, z-lib.sk)",
+      "ok": false,
+      "lcs": 0.5,
+      "score": 16.0,
+      "top3": [
+        [
+          "普通化学原理-第4版-华彤文",
+          16.0
+        ],
+        [
+          "普通化学原理 第4版 (华彤文) (z-library.sk",
+          4.0
+        ]
+      ]
+    },
+    {
+      "q": "原电池电动势怎么算、标准电极电势与浓度的影响（能斯特方程）在化学教材的哪一章",
+      "pred": null,
+      "gold": "普通化学原理 第4版 (华彤文) (z-library.sk, 1lib.sk, z-lib.sk)",
+      "ok": false,
+      "lcs": 0.0,
+      "score": 0,
+      "top3": []
+    },
+    {
+      "q": "Where does Hua Tongwen's General Chemistry cover battery EMF, electrode potentials and the Nernst equation?",
+      "pred": null,
+      "gold": "普通化学原理 第4版 (华彤文) (z-library.sk, 1lib.sk, z-lib.sk)",
+      "ok": false,
+      "lcs": 0.0,
+      "score": 0,
+      "top3": []
+    },
+    {
+      "q": "hello-algo 那本图解数据结构里讲栈的部分，为什么说栈是先进后出，入栈出栈怎么操作",
+      "pred": "hello-algo-1-3-0-zh-java",
+      "gold": "hello-algo_1.3.0_zh_cpp",
+      "ok": true,
+      "lcs": 0.824,
+      "score": 10.0,
+      "top3": [
+        [
+          "hello-algo-1-3-0-zh-java",
+          10.0
+        ],
+        [
+          "hello-algo-1-3-0-zh-ruby",
+          10.0
+        ],
+        [
+          "hello-algo-1-3-0-zh-rust",
+          10.0
+        ]
+      ]
+    },
+    {
+      "q": "把一摞盘子做类比、只能从顶部取放的线性结构，图解算法书里怎么解释",
+      "pred": null,
+      "gold": "hello-algo_1.3.0_zh_cpp",
+      "ok": false,
+      "lcs": 0.0,
+      "score": 0,
+      "top3": []
+    },
+    {
+      "q": "How does the hello-algo book explain the stack as a LIFO structure, with push, pop and peek operations?",
+      "pred": "hello-algo-1-3-0-zh-java",
+      "gold": "hello-algo_1.3.0_zh_cpp",
+      "ok": true,
+      "lcs": 0.824,
+      "score": 10.0,
+      "top3": [
+        [
+          "hello-algo-1-3-0-zh-java",
+          10.0
+        ],
+        [
+          "hello-algo-1-3-0-zh-ruby",
+          10.0
+        ],
+        [
+          "hello-algo-1-3-0-zh-rust",
+          10.0
+        ]
+      ]
+    },
+    {
+      "q": "数学手册里讲变分法的那一节，一阶变分和二阶变分是怎么推的，欧拉方程怎么来的",
+      "pred": null,
+      "gold": "数学手册-原书第10版-I-N-Bronshtein-布龙施泰因-etc",
+      "ok": false,
+      "lcs": 0.0,
+      "score": 4.0,
+      "top3": [
+        [
+          "强基计划知识点-数学",
+          4.0
+        ]
+      ]
+    },
+    {
+      "q": "泛函极值问题里，把被积函数做泰勒展开、保留一次项与二次项分别得到什么",
+      "pred": null,
+      "gold": "数学手册-原书第10版-I-N-Bronshtein-布龙施泰因-etc",
+      "ok": false,
+      "lcs": 0.0,
+      "score": 0,
+      "top3": []
+    },
+    {
+      "q": "In the math handbook, the section on first and second variations in the calculus of variations — how is the Euler equation derived?",
+      "pred": null,
+      "gold": "数学手册-原书第10版-I-N-Bronshtein-布龙施泰因-etc",
+      "ok": false,
+      "lcs": 0.0,
+      "score": 0,
+      "top3": []
+    },
+    {
+      "q": "数学手册概率统计部分，学生 t 分布的密度函数和期望方差是怎么写的",
+      "pred": null,
+      "gold": "数学手册-原书第10版-I-N-Bronshtein-布龙施泰因-etc",
+      "ok": false,
+      "lcs": 0.0,
+      "score": 4.0,
+      "top3": [
+        [
+          "强基计划知识点-数学",
+          4.0
+        ]
+      ]
+    },
+    {
+      "q": "一个标准正态变量与独立的卡方变量相除得到的分布，自由度 m 的密度函数长什么样",
+      "pred": null,
+      "gold": "数学手册-原书第10版-I-N-Bronshtein-布龙施泰因-etc",
+      "ok": false,
+      "lcs": 0.0,
+      "score": 0,
+      "top3": []
+    },
+    {
+      "q": "Student's t distribution: its density function, expectation and variance in the probability section of the math handbook",
+      "pred": null,
+      "gold": "数学手册-原书第10版-I-N-Bronshtein-布龙施泰因-etc",
+      "ok": false,
+      "lcs": 0.0,
+      "score": 0,
+      "top3": []
+    },
+    {
+      "q": "吴恩达机器学习笔记里讲学习曲线那节，怎么用训练误差和验证误差判断是偏差还是方差问题",
+      "pred": null,
+      "gold": "机器学习个人笔记完整版v4-21",
+      "ok": false,
+      "lcs": 0.0,
+      "score": 0,
+      "top3": []
+    },
+    {
+      "q": "把训练集误差与交叉验证误差画成样本量函数，用来诊断欠拟合的那张图叫什么",
+      "pred": null,
+      "gold": "机器学习个人笔记完整版v4-21",
+      "ok": false,
+      "lcs": 0.0,
+      "score": 0,
+      "top3": []
+    },
+    {
+      "q": "Andrew Ng's notes on learning curves: how to diagnose high bias versus variance from training and validation error plots",
+      "pred": null,
+      "gold": "机器学习个人笔记完整版v4-21",
+      "ok": false,
+      "lcs": 0.0,
+      "score": 0,
+      "top3": []
+    }
+  ]
+}
