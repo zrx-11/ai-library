@@ -1,0 +1,1657 @@
+{
+  "win": 20,
+  "stride": 10,
+  "books": {
+    "1952-2026高考历年数学真题答案 (未知) (z-li": {
+      "n_chunks": 10249,
+      "n_query": 3,
+      "base": {
+        "R": 0.6667,
+        "MRR": 0.5,
+        "nDCG": 0.5436
+      },
+      "mean": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      },
+      "cls": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      }
+    },
+    "2016年国赛MATLAB创新奖B题-中国人民大学-小区开放": {
+      "n_chunks": 56,
+      "n_query": 3,
+      "base": {
+        "R": 1.0,
+        "MRR": 1.0,
+        "nDCG": 1.0
+      },
+      "mean": {
+        "R": 0.3333,
+        "MRR": 0.0333,
+        "nDCG": 0.0964
+      },
+      "cls": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      }
+    },
+    "AI机理深度研习系列_全五册合订本": {
+      "n_chunks": 1380,
+      "n_query": 3,
+      "base": {
+        "R": 1.0,
+        "MRR": 0.7778,
+        "nDCG": 0.8333
+      },
+      "mean": {
+        "R": 0.3333,
+        "MRR": 0.0417,
+        "nDCG": 0.1052
+      },
+      "cls": {
+        "R": 0.6667,
+        "MRR": 0.1167,
+        "nDCG": 0.2399
+      }
+    },
+    "C-Primer-Plus-第6版-中文版-美-史蒂芬-普拉": {
+      "n_chunks": 1855,
+      "n_query": 3,
+      "base": {
+        "R": 0.4,
+        "MRR": 0.6111,
+        "nDCG": 0.6688
+      },
+      "mean": {
+        "R": 0.5333,
+        "MRR": 0.4444,
+        "nDCG": 0.5837
+      },
+      "cls": {
+        "R": 0.4,
+        "MRR": 1.0,
+        "nDCG": 0.9591
+      }
+    },
+    "agentic-design-patterns-zh-202": {
+      "n_chunks": 1002,
+      "n_query": 3,
+      "base": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      },
+      "mean": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      },
+      "cls": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      }
+    },
+    "forward_deployed_engineering_g": {
+      "n_chunks": 769,
+      "n_query": 3,
+      "base": {
+        "R": 1.0,
+        "MRR": 1.0,
+        "nDCG": 0.9459
+      },
+      "mean": {
+        "R": 0.4167,
+        "MRR": 0.2333,
+        "nDCG": 0.4366
+      },
+      "cls": {
+        "R": 0.25,
+        "MRR": 0.5,
+        "nDCG": 0.6309
+      }
+    },
+    "hello-algo_1.3.0_zh_cpp": {
+      "n_chunks": 598,
+      "n_query": 3,
+      "base": {
+        "R": 0.4444,
+        "MRR": 0.7778,
+        "nDCG": 0.8146
+      },
+      "mean": {
+        "R": 0.1111,
+        "MRR": 0.4167,
+        "nDCG": 0.4124
+      },
+      "cls": {
+        "R": 0.0741,
+        "MRR": 0.4,
+        "nDCG": 0.4623
+      }
+    },
+    "hello-algo_1.3.0_zh_go": {
+      "n_chunks": 603,
+      "n_query": 3,
+      "base": {
+        "R": 1.0,
+        "MRR": 0.8333,
+        "nDCG": 0.877
+      },
+      "mean": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      },
+      "cls": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      }
+    },
+    "《Java语言程序设计：进阶篇》[第5版][王镁译制][机械": {
+      "n_chunks": 982,
+      "n_query": 3,
+      "base": {
+        "R": 0.1,
+        "MRR": 1.0,
+        "nDCG": 1.0
+      },
+      "mean": {
+        "R": 0.0333,
+        "MRR": 0.0333,
+        "nDCG": 0.0964
+      },
+      "cls": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      }
+    },
+    "东野圭吾作品集-共69册": {
+      "n_chunks": 25320,
+      "n_query": 3,
+      "base": {
+        "R": 0.6667,
+        "MRR": 0.6667,
+        "nDCG": 0.6667
+      },
+      "mean": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      },
+      "cls": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      }
+    },
+    "人工智能：现代方法（第4版）（精装版） (Stuart Ru": {
+      "n_chunks": 3045,
+      "n_query": 3,
+      "base": {
+        "R": 1.0,
+        "MRR": 0.7333,
+        "nDCG": 0.7956
+      },
+      "mean": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      },
+      "cls": {
+        "R": 1.0,
+        "MRR": 0.2444,
+        "nDCG": 0.4246
+      }
+    },
+    "将进酒": {
+      "n_chunks": 2611,
+      "n_query": 3,
+      "base": {
+        "R": 0.6667,
+        "MRR": 0.6667,
+        "nDCG": 0.6667
+      },
+      "mean": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      },
+      "cls": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      }
+    },
+    "数学建模算法与应用习题解答 第3版 (司守奎, 孙玺青) ": {
+      "n_chunks": 305,
+      "n_query": 3,
+      "base": {
+        "R": 1.0,
+        "MRR": 1.0,
+        "nDCG": 1.0
+      },
+      "mean": {
+        "R": 1.0,
+        "MRR": 0.3333,
+        "nDCG": 0.5
+      },
+      "cls": {
+        "R": 0.3333,
+        "MRR": 0.0333,
+        "nDCG": 0.0964
+      }
+    },
+    "数学手册-原书第10版-I-N-Bronshtein-布龙施": {
+      "n_chunks": 3007,
+      "n_query": 6,
+      "base": {
+        "R": 0.6667,
+        "MRR": 0.75,
+        "nDCG": 0.7718
+      },
+      "mean": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      },
+      "cls": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      }
+    },
+    "普通化学原理 第4版 (华彤文) (z-library.sk": {
+      "n_chunks": 1497,
+      "n_query": 3,
+      "base": {
+        "R": 0.2333,
+        "MRR": 0.1944,
+        "nDCG": 0.3779
+      },
+      "mean": {
+        "R": 0.2667,
+        "MRR": 0.8333,
+        "nDCG": 0.7388
+      },
+      "cls": {
+        "R": 0.5333,
+        "MRR": 0.8333,
+        "nDCG": 0.824
+      }
+    },
+    "机器学习-周志华-书签带目录": {
+      "n_chunks": 914,
+      "n_query": 3,
+      "base": {
+        "R": 0.3333,
+        "MRR": 0.6667,
+        "nDCG": 0.6667
+      },
+      "mean": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      },
+      "cls": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      }
+    },
+    "机器学习个人笔记完整版v4-21": {
+      "n_chunks": 410,
+      "n_query": 3,
+      "base": {
+        "R": 1.0,
+        "MRR": 0.4167,
+        "nDCG": 0.5953
+      },
+      "mean": {
+        "R": 0.5,
+        "MRR": 0.5833,
+        "nDCG": 0.6872
+      },
+      "cls": {
+        "R": 0.5,
+        "MRR": 0.8333,
+        "nDCG": 0.877
+      }
+    },
+    "清华丘班之数学分析讲义-香蕉空间修订版-104303": {
+      "n_chunks": 2375,
+      "n_query": 3,
+      "base": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      },
+      "mean": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      },
+      "cls": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      }
+    },
+    "费曼传-天才的人生与思想世界-詹姆斯-格雷克": {
+      "n_chunks": 893,
+      "n_query": 3,
+      "base": {
+        "R": 1.0,
+        "MRR": 1.0,
+        "nDCG": 1.0
+      },
+      "mean": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      },
+      "cls": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      }
+    }
+  },
+  "detail": [
+    {
+      "book": "1952-2026高考历年数学真题答案 (未知) (z-li",
+      "q": "高考数学真题里有一道，已知函数在 x=1 处的导数是 3，问哪个解析式可能对",
+      "type": "content",
+      "subtype": "oral",
+      "base": {
+        "R": 1.0,
+        "MRR": 1.0,
+        "nDCG": 1.0
+      },
+      "mean": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      },
+      "cls": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      }
+    },
+    {
+      "book": "1952-2026高考历年数学真题答案 (未知) (z-li",
+      "q": "四个选项分别求导、看在 x 等于 1 时导数是否等于 3 的那种选择题",
+      "type": "content",
+      "subtype": "paraphrase",
+      "base": {
+        "R": 1.0,
+        "MRR": 0.5,
+        "nDCG": 0.6309
+      },
+      "mean": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      },
+      "cls": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      }
+    },
+    {
+      "book": "1952-2026高考历年数学真题答案 (未知) (z-li",
+      "q": "A gaokao math problem: given f'(1) = 3, ",
+      "type": "content",
+      "subtype": "crosslingual",
+      "base": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      },
+      "mean": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      },
+      "cls": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      }
+    },
+    {
+      "book": "2016年国赛MATLAB创新奖B题-中国人民大学-小区开放",
+      "q": "2016 年国赛 B 题那篇论文，用 VISSIM 仿真检验小区开放对周边交通的",
+      "type": "content",
+      "subtype": "oral",
+      "base": {
+        "R": 1.0,
+        "MRR": 1.0,
+        "nDCG": 1.0
+      },
+      "mean": {
+        "R": 1.0,
+        "MRR": 0.1,
+        "nDCG": 0.2891
+      },
+      "cls": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      }
+    },
+    {
+      "book": "2016年国赛MATLAB创新奖B题-中国人民大学-小区开放",
+      "q": "把小区周边路段建成仿真模型、输入车道宽度和限速来评价通行状态的做法",
+      "type": "content",
+      "subtype": "paraphrase",
+      "base": {
+        "R": 1.0,
+        "MRR": 1.0,
+        "nDCG": 1.0
+      },
+      "mean": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      },
+      "cls": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      }
+    },
+    {
+      "book": "2016年国赛MATLAB创新奖B题-中国人民大学-小区开放",
+      "q": "The 2016 CUMCM Problem B paper that vali",
+      "type": "content",
+      "subtype": "crosslingual",
+      "base": {
+        "R": 1.0,
+        "MRR": 1.0,
+        "nDCG": 1.0
+      },
+      "mean": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      },
+      "cls": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      }
+    },
+    {
+      "book": "AI机理深度研习系列_全五册合订本",
+      "q": "Transformer 里前馈网络为什么叫逐位置的 MLP，中间层维度为什么是模",
+      "type": "content",
+      "subtype": "oral",
+      "base": {
+        "R": 1.0,
+        "MRR": 1.0,
+        "nDCG": 1.0
+      },
+      "mean": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      },
+      "cls": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      }
+    },
+    {
+      "book": "AI机理深度研习系列_全五册合订本",
+      "q": "注意力负责交换信息，那 FFN 负责什么，同一个两层网络在序列每个位置独立且相同",
+      "type": "content",
+      "subtype": "paraphrase",
+      "base": {
+        "R": 1.0,
+        "MRR": 1.0,
+        "nDCG": 1.0
+      },
+      "mean": {
+        "R": 1.0,
+        "MRR": 0.125,
+        "nDCG": 0.3155
+      },
+      "cls": {
+        "R": 1.0,
+        "MRR": 0.25,
+        "nDCG": 0.4307
+      }
+    },
+    {
+      "book": "AI机理深度研习系列_全五册合订本",
+      "q": "Why is the Transformer FFN called positi",
+      "type": "content",
+      "subtype": "crosslingual",
+      "base": {
+        "R": 1.0,
+        "MRR": 0.3333,
+        "nDCG": 0.5
+      },
+      "mean": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      },
+      "cls": {
+        "R": 1.0,
+        "MRR": 0.1,
+        "nDCG": 0.2891
+      }
+    },
+    {
+      "book": "C-Primer-Plus-第6版-中文版-美-史蒂芬-普拉",
+      "q": "C Primer Plus 里那个按用电量分段算电费的程序例子，用符号常量写的，",
+      "type": "chapter",
+      "subtype": "oral",
+      "base": {
+        "R": 0.2,
+        "MRR": 0.3333,
+        "nDCG": 0.5
+      },
+      "mean": {
+        "R": 0.2,
+        "MRR": 0.3333,
+        "nDCG": 0.5
+      },
+      "cls": {
+        "R": 0.4,
+        "MRR": 1.0,
+        "nDCG": 1.0
+      }
+    },
+    {
+      "book": "C-Primer-Plus-第6版-中文版-美-史蒂芬-普拉",
+      "q": "用预处理的符号常量表示阶梯电价的分界点和费率、让改电价时只需改一处的 C 语言示",
+      "type": "chapter",
+      "subtype": "paraphrase",
+      "base": {
+        "R": 0.2,
+        "MRR": 0.5,
+        "nDCG": 0.6309
+      },
+      "mean": {
+        "R": 0.8,
+        "MRR": 0.5,
+        "nDCG": 0.6506
+      },
+      "cls": {
+        "R": 0.4,
+        "MRR": 1.0,
+        "nDCG": 1.0
+      }
+    },
+    {
+      "book": "C-Primer-Plus-第6版-中文版-美-史蒂芬-普拉",
+      "q": "The C Primer Plus example that computes ",
+      "type": "chapter",
+      "subtype": "crosslingual",
+      "base": {
+        "R": 0.8,
+        "MRR": 1.0,
+        "nDCG": 0.8756
+      },
+      "mean": {
+        "R": 0.6,
+        "MRR": 0.5,
+        "nDCG": 0.6005
+      },
+      "cls": {
+        "R": 0.4,
+        "MRR": 1.0,
+        "nDCG": 0.8772
+      }
+    },
+    {
+      "book": "agentic-design-patterns-zh-202",
+      "q": "那本 agentic design patterns 中文版里，按问题类型把请求",
+      "type": "content",
+      "subtype": "oral",
+      "base": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      },
+      "mean": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      },
+      "cls": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      }
+    },
+    {
+      "book": "agentic-design-patterns-zh-202",
+      "q": "把用户问题先分成简单、推理、联网三类再挑模型的那个 Python 实现",
+      "type": "content",
+      "subtype": "paraphrase",
+      "base": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      },
+      "mean": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      },
+      "cls": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      }
+    },
+    {
+      "book": "agentic-design-patterns-zh-202",
+      "q": "The prompt router in Agentic Design Patt",
+      "type": "content",
+      "subtype": "crosslingual",
+      "base": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      },
+      "mean": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      },
+      "cls": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      }
+    },
+    {
+      "book": "forward_deployed_engineering_g",
+      "q": "那本讲 forward deployed engineering 的书里，有个案",
+      "type": "chapter",
+      "subtype": "oral",
+      "base": {
+        "R": 1.0,
+        "MRR": 1.0,
+        "nDCG": 0.9829
+      },
+      "mean": {
+        "R": 0.5,
+        "MRR": 0.25,
+        "nDCG": 0.4486
+      },
+      "cls": {
+        "R": 0.25,
+        "MRR": 0.5,
+        "nDCG": 0.6309
+      }
+    },
+    {
+      "book": "forward_deployed_engineering_g",
+      "q": "从数据驱动转向意图驱动的网络运维，DNB 与 Ericsson 的落地案例收在哪",
+      "type": "chapter",
+      "subtype": "paraphrase",
+      "base": {
+        "R": 1.0,
+        "MRR": 1.0,
+        "nDCG": 1.0
+      },
+      "mean": {
+        "R": 0.25,
+        "MRR": 0.25,
+        "nDCG": 0.4307
+      },
+      "cls": {
+        "R": 0.25,
+        "MRR": 0.5,
+        "nDCG": 0.6309
+      }
+    },
+    {
+      "book": "forward_deployed_engineering_g",
+      "q": "那本讲前排部署工程的书里，马来西亚运营商和爱立信转向意图驱动网络运营的案例卡",
+      "type": "chapter",
+      "subtype": "crosslingual",
+      "base": {
+        "R": 1.0,
+        "MRR": 1.0,
+        "nDCG": 0.8548
+      },
+      "mean": {
+        "R": 0.5,
+        "MRR": 0.2,
+        "nDCG": 0.4306
+      },
+      "cls": {
+        "R": 0.25,
+        "MRR": 0.5,
+        "nDCG": 0.6309
+      }
+    },
+    {
+      "book": "hello-algo_1.3.0_zh_cpp",
+      "q": "hello-algo 那本图解数据结构里讲栈的部分，为什么说栈是先进后出，入栈出",
+      "type": "chapter",
+      "subtype": "oral",
+      "base": {
+        "R": 0.7778,
+        "MRR": 1.0,
+        "nDCG": 0.9888
+      },
+      "mean": {
+        "R": 0.2222,
+        "MRR": 1.0,
+        "nDCG": 0.8066
+      },
+      "cls": {
+        "R": 0.1111,
+        "MRR": 1.0,
+        "nDCG": 1.0
+      }
+    },
+    {
+      "book": "hello-algo_1.3.0_zh_cpp",
+      "q": "把一摞盘子做类比、只能从顶部取放的线性结构，图解算法书里怎么解释",
+      "type": "chapter",
+      "subtype": "paraphrase",
+      "base": {
+        "R": 0.1111,
+        "MRR": 0.3333,
+        "nDCG": 0.5
+      },
+      "mean": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      },
+      "cls": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      }
+    },
+    {
+      "book": "hello-algo_1.3.0_zh_cpp",
+      "q": "How does the hello-algo book explain the",
+      "type": "chapter",
+      "subtype": "crosslingual",
+      "base": {
+        "R": 0.4444,
+        "MRR": 1.0,
+        "nDCG": 0.955
+      },
+      "mean": {
+        "R": 0.1111,
+        "MRR": 0.25,
+        "nDCG": 0.4307
+      },
+      "cls": {
+        "R": 0.1111,
+        "MRR": 0.2,
+        "nDCG": 0.3869
+      }
+    },
+    {
+      "book": "hello-algo_1.3.0_zh_go",
+      "q": "hello-algo 的 Go 版里，为什么说哈希表既是线性结构又是非线性结构",
+      "type": "content",
+      "subtype": "oral",
+      "base": {
+        "R": 1.0,
+        "MRR": 1.0,
+        "nDCG": 1.0
+      },
+      "mean": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      },
+      "cls": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      }
+    },
+    {
+      "book": "hello-algo_1.3.0_zh_go",
+      "q": "哈希表底层数组的桶里可能挂链表也可能挂红黑树，这种结构到底算什么类型",
+      "type": "content",
+      "subtype": "paraphrase",
+      "base": {
+        "R": 1.0,
+        "MRR": 0.5,
+        "nDCG": 0.6309
+      },
+      "mean": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      },
+      "cls": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      }
+    },
+    {
+      "book": "hello-algo_1.3.0_zh_go",
+      "q": "Why does hello-algo say a hash table can",
+      "type": "content",
+      "subtype": "crosslingual",
+      "base": {
+        "R": 1.0,
+        "MRR": 1.0,
+        "nDCG": 1.0
+      },
+      "mean": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      },
+      "cls": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      }
+    },
+    {
+      "book": "《Java语言程序设计：进阶篇》[第5版][王镁译制][机械",
+      "q": "Java 语言程序设计进阶篇里讲网络编程那章，客户端把半径发给服务器、服务器算面",
+      "type": "chapter",
+      "subtype": "oral",
+      "base": {
+        "R": 0.1,
+        "MRR": 1.0,
+        "nDCG": 1.0
+      },
+      "mean": {
+        "R": 0.1,
+        "MRR": 0.1,
+        "nDCG": 0.2891
+      },
+      "cls": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      }
+    },
+    {
+      "book": "《Java语言程序设计：进阶篇》[第5版][王镁译制][机械",
+      "q": "Java socket 编程的入门例子：客户程序传一个圆的半径，服务端算出面积再",
+      "type": "chapter",
+      "subtype": "paraphrase",
+      "base": {
+        "R": 0.1,
+        "MRR": 1.0,
+        "nDCG": 1.0
+      },
+      "mean": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      },
+      "cls": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      }
+    },
+    {
+      "book": "《Java语言程序设计：进阶篇》[第5版][王镁译制][机械",
+      "q": "In Java Language Programming (Advanced),",
+      "type": "chapter",
+      "subtype": "crosslingual",
+      "base": {
+        "R": 0.1,
+        "MRR": 1.0,
+        "nDCG": 1.0
+      },
+      "mean": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      },
+      "cls": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      }
+    },
+    {
+      "book": "东野圭吾作品集-共69册",
+      "q": "东野圭吾某本小说里，有个叫蛭川的人给客人洗完车开口借钱被骂，后来拿烟灰缸砸人",
+      "type": "content",
+      "subtype": "oral",
+      "base": {
+        "R": 1.0,
+        "MRR": 1.0,
+        "nDCG": 1.0
+      },
+      "mean": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      },
+      "cls": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      }
+    },
+    {
+      "book": "东野圭吾作品集-共69册",
+      "q": "一个凶手在供词里说，他因为被车主斥责而恼羞成怒动了手，这一段在东野圭吾哪本作品里",
+      "type": "content",
+      "subtype": "paraphrase",
+      "base": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      },
+      "mean": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      },
+      "cls": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      }
+    },
+    {
+      "book": "东野圭吾作品集-共69册",
+      "q": "In a Higashino Keigo novel, the suspect ",
+      "type": "content",
+      "subtype": "crosslingual",
+      "base": {
+        "R": 1.0,
+        "MRR": 1.0,
+        "nDCG": 1.0
+      },
+      "mean": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      },
+      "cls": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      }
+    },
+    {
+      "book": "人工智能：现代方法（第4版）（精装版） (Stuart Ru",
+      "q": "无限重复囚徒困境里，对方一背叛就永远报复的策略，为什么还能形成纳什均衡",
+      "type": "content",
+      "subtype": "oral",
+      "base": {
+        "R": 1.0,
+        "MRR": 1.0,
+        "nDCG": 1.0
+      },
+      "mean": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      },
+      "cls": {
+        "R": 1.0,
+        "MRR": 0.3333,
+        "nDCG": 0.5
+      }
+    },
+    {
+      "book": "人工智能：现代方法（第4版）（精装版） (Stuart Ru",
+      "q": "以牙还牙加永久惩罚的冷酷策略，在重复博弈中靠什么维持长期合作",
+      "type": "content",
+      "subtype": "paraphrase",
+      "base": {
+        "R": 1.0,
+        "MRR": 0.2,
+        "nDCG": 0.3869
+      },
+      "mean": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      },
+      "cls": {
+        "R": 1.0,
+        "MRR": 0.2,
+        "nDCG": 0.3869
+      }
+    },
+    {
+      "book": "人工智能：现代方法（第4版）（精装版） (Stuart Ru",
+      "q": "In the infinitely repeated prisoner's di",
+      "type": "content",
+      "subtype": "crosslingual",
+      "base": {
+        "R": 1.0,
+        "MRR": 1.0,
+        "nDCG": 1.0
+      },
+      "mean": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      },
+      "cls": {
+        "R": 1.0,
+        "MRR": 0.2,
+        "nDCG": 0.3869
+      }
+    },
+    {
+      "book": "将进酒",
+      "q": "将进酒里纪雷坐在沈泽川床边，说他师娘叫花娉婷、是太后本家那段",
+      "type": "content",
+      "subtype": "oral",
+      "base": {
+        "R": 1.0,
+        "MRR": 1.0,
+        "nDCG": 1.0
+      },
+      "mean": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      },
+      "cls": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      }
+    },
+    {
+      "book": "将进酒",
+      "q": "小说里交代主角师父一家遭遇、端州沦陷与师娘身份的那段对话",
+      "type": "content",
+      "subtype": "paraphrase",
+      "base": {
+        "R": 1.0,
+        "MRR": 1.0,
+        "nDCG": 1.0
+      },
+      "mean": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      },
+      "cls": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      }
+    },
+    {
+      "book": "将进酒",
+      "q": "In the novel Jiang Jin Jiu, Ji Lei tells",
+      "type": "content",
+      "subtype": "crosslingual",
+      "base": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      },
+      "mean": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      },
+      "cls": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      }
+    },
+    {
+      "book": "数学建模算法与应用习题解答 第3版 (司守奎, 孙玺青) ",
+      "q": "数模题里讨论面试分组公平性，说老师分配得越均匀、相互交集越小就越公平",
+      "type": "content",
+      "subtype": "oral",
+      "base": {
+        "R": 1.0,
+        "MRR": 1.0,
+        "nDCG": 1.0
+      },
+      "mean": {
+        "R": 1.0,
+        "MRR": 0.3333,
+        "nDCG": 0.5
+      },
+      "cls": {
+        "R": 1.0,
+        "MRR": 0.1,
+        "nDCG": 0.2891
+      }
+    },
+    {
+      "book": "数学建模算法与应用习题解答 第3版 (司守奎, 孙玺青) ",
+      "q": "怎么用分组均匀程度衡量面试过程的公平，为什么绝对公平做不到",
+      "type": "content",
+      "subtype": "paraphrase",
+      "base": {
+        "R": 1.0,
+        "MRR": 1.0,
+        "nDCG": 1.0
+      },
+      "mean": {
+        "R": 1.0,
+        "MRR": 0.3333,
+        "nDCG": 0.5
+      },
+      "cls": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      }
+    },
+    {
+      "book": "数学建模算法与应用习题解答 第3版 (司守奎, 孙玺青) ",
+      "q": "The modeling answer about interview grou",
+      "type": "content",
+      "subtype": "crosslingual",
+      "base": {
+        "R": 1.0,
+        "MRR": 1.0,
+        "nDCG": 1.0
+      },
+      "mean": {
+        "R": 1.0,
+        "MRR": 0.3333,
+        "nDCG": 0.5
+      },
+      "cls": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      }
+    },
+    {
+      "book": "数学手册-原书第10版-I-N-Bronshtein-布龙施",
+      "q": "数学手册里讲变分法的那一节，一阶变分和二阶变分是怎么推的，欧拉方程怎么来的",
+      "type": "chapter",
+      "subtype": "oral",
+      "base": {
+        "R": 0.5,
+        "MRR": 1.0,
+        "nDCG": 1.0
+      },
+      "mean": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      },
+      "cls": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      }
+    },
+    {
+      "book": "数学手册-原书第10版-I-N-Bronshtein-布龙施",
+      "q": "泛函极值问题里，把被积函数做泰勒展开、保留一次项与二次项分别得到什么",
+      "type": "chapter",
+      "subtype": "paraphrase",
+      "base": {
+        "R": 0.5,
+        "MRR": 0.5,
+        "nDCG": 0.6309
+      },
+      "mean": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      },
+      "cls": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      }
+    },
+    {
+      "book": "数学手册-原书第10版-I-N-Bronshtein-布龙施",
+      "q": "In the math handbook, the section on fir",
+      "type": "chapter",
+      "subtype": "crosslingual",
+      "base": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      },
+      "mean": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      },
+      "cls": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      }
+    },
+    {
+      "book": "数学手册-原书第10版-I-N-Bronshtein-布龙施",
+      "q": "数学手册概率统计部分，学生 t 分布的密度函数和期望方差是怎么写的",
+      "type": "chapter",
+      "subtype": "oral",
+      "base": {
+        "R": 1.0,
+        "MRR": 1.0,
+        "nDCG": 1.0
+      },
+      "mean": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      },
+      "cls": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      }
+    },
+    {
+      "book": "数学手册-原书第10版-I-N-Bronshtein-布龙施",
+      "q": "一个标准正态变量与独立的卡方变量相除得到的分布，自由度 m 的密度函数长什么样",
+      "type": "chapter",
+      "subtype": "paraphrase",
+      "base": {
+        "R": 1.0,
+        "MRR": 1.0,
+        "nDCG": 1.0
+      },
+      "mean": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      },
+      "cls": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      }
+    },
+    {
+      "book": "数学手册-原书第10版-I-N-Bronshtein-布龙施",
+      "q": "Student's t distribution: its density fu",
+      "type": "chapter",
+      "subtype": "crosslingual",
+      "base": {
+        "R": 1.0,
+        "MRR": 1.0,
+        "nDCG": 1.0
+      },
+      "mean": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      },
+      "cls": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      }
+    },
+    {
+      "book": "普通化学原理 第4版 (华彤文) (z-library.sk",
+      "q": "华彤文那本普通化学原理里，电池电动势和电极电势那一章，能斯特方程在哪",
+      "type": "chapter",
+      "subtype": "oral",
+      "base": {
+        "R": 0.4,
+        "MRR": 0.3333,
+        "nDCG": 0.6272
+      },
+      "mean": {
+        "R": 0.3,
+        "MRR": 1.0,
+        "nDCG": 0.8072
+      },
+      "cls": {
+        "R": 0.5,
+        "MRR": 1.0,
+        "nDCG": 0.893
+      }
+    },
+    {
+      "book": "普通化学原理 第4版 (华彤文) (z-library.sk",
+      "q": "原电池电动势怎么算、标准电极电势与浓度的影响（能斯特方程）在化学教材的哪一章",
+      "type": "chapter",
+      "subtype": "paraphrase",
+      "base": {
+        "R": 0.3,
+        "MRR": 0.25,
+        "nDCG": 0.5066
+      },
+      "mean": {
+        "R": 0.3,
+        "MRR": 1.0,
+        "nDCG": 0.818
+      },
+      "cls": {
+        "R": 0.5,
+        "MRR": 0.5,
+        "nDCG": 0.7497
+      }
+    },
+    {
+      "book": "普通化学原理 第4版 (华彤文) (z-library.sk",
+      "q": "Where does Hua Tongwen's General Chemist",
+      "type": "chapter",
+      "subtype": "crosslingual",
+      "base": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      },
+      "mean": {
+        "R": 0.2,
+        "MRR": 0.5,
+        "nDCG": 0.5912
+      },
+      "cls": {
+        "R": 0.6,
+        "MRR": 1.0,
+        "nDCG": 0.8294
+      }
+    },
+    {
+      "book": "机器学习-周志华-书签带目录",
+      "q": "周志华那本机器学习里，讲包裹式特征选择的那一节，好像提到一个用赌城名字命名的算法",
+      "type": "chapter",
+      "subtype": "oral",
+      "base": {
+        "R": 0.3333,
+        "MRR": 1.0,
+        "nDCG": 1.0
+      },
+      "mean": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      },
+      "cls": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      }
+    },
+    {
+      "book": "机器学习-周志华-书签带目录",
+      "q": "特征选择时直接拿学习器的最终性能当评价标准、反复训练模型来挑特征子集的方法，周志",
+      "type": "chapter",
+      "subtype": "paraphrase",
+      "base": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      },
+      "mean": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      },
+      "cls": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      }
+    },
+    {
+      "book": "机器学习-周志华-书签带目录",
+      "q": "In Zhou Zhihua's machine learning book, ",
+      "type": "chapter",
+      "subtype": "crosslingual",
+      "base": {
+        "R": 0.6667,
+        "MRR": 1.0,
+        "nDCG": 1.0
+      },
+      "mean": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      },
+      "cls": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      }
+    },
+    {
+      "book": "机器学习个人笔记完整版v4-21",
+      "q": "吴恩达机器学习笔记里讲学习曲线那节，怎么用训练误差和验证误差判断是偏差还是方差问",
+      "type": "chapter",
+      "subtype": "oral",
+      "base": {
+        "R": 1.0,
+        "MRR": 0.5,
+        "nDCG": 0.5912
+      },
+      "mean": {
+        "R": 0.5,
+        "MRR": 1.0,
+        "nDCG": 1.0
+      },
+      "cls": {
+        "R": 0.5,
+        "MRR": 1.0,
+        "nDCG": 1.0
+      }
+    },
+    {
+      "book": "机器学习个人笔记完整版v4-21",
+      "q": "把训练集误差与交叉验证误差画成样本量函数，用来诊断欠拟合的那张图叫什么",
+      "type": "chapter",
+      "subtype": "paraphrase",
+      "base": {
+        "R": 1.0,
+        "MRR": 0.25,
+        "nDCG": 0.5013
+      },
+      "mean": {
+        "R": 0.5,
+        "MRR": 0.5,
+        "nDCG": 0.6309
+      },
+      "cls": {
+        "R": 0.5,
+        "MRR": 0.5,
+        "nDCG": 0.6309
+      }
+    },
+    {
+      "book": "机器学习个人笔记完整版v4-21",
+      "q": "Andrew Ng's notes on learning curves: ho",
+      "type": "chapter",
+      "subtype": "crosslingual",
+      "base": {
+        "R": 1.0,
+        "MRR": 0.5,
+        "nDCG": 0.6934
+      },
+      "mean": {
+        "R": 0.5,
+        "MRR": 0.25,
+        "nDCG": 0.4307
+      },
+      "cls": {
+        "R": 0.5,
+        "MRR": 1.0,
+        "nDCG": 1.0
+      }
+    },
+    {
+      "book": "清华丘班之数学分析讲义-香蕉空间修订版-104303",
+      "q": "数学分析里有个反例，说函数在某点导数大于零，也保证不了那点附近单调递增，是哪个函",
+      "type": "chapter",
+      "subtype": "oral",
+      "base": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      },
+      "mean": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      },
+      "cls": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      }
+    },
+    {
+      "book": "清华丘班之数学分析讲义-香蕉空间修订版-104303",
+      "q": "一点处导数为正却不存在单调邻域的经典反例，丘班讲义里是怎么构造的",
+      "type": "chapter",
+      "subtype": "paraphrase",
+      "base": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      },
+      "mean": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      },
+      "cls": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      }
+    },
+    {
+      "book": "清华丘班之数学分析讲义-香蕉空间修订版-104303",
+      "q": "A function with positive derivative at a",
+      "type": "chapter",
+      "subtype": "crosslingual",
+      "base": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      },
+      "mean": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      },
+      "cls": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      }
+    },
+    {
+      "book": "费曼传-天才的人生与思想世界-詹姆斯-格雷克",
+      "q": "费曼传里写他在康奈尔那段时间，说理论物理学界陷入阴郁，拉比说这 18 年是最不活",
+      "type": "content",
+      "subtype": "oral",
+      "base": {
+        "R": 1.0,
+        "MRR": 1.0,
+        "nDCG": 1.0
+      },
+      "mean": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      },
+      "cls": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      }
+    },
+    {
+      "book": "费曼传-天才的人生与思想世界-詹姆斯-格雷克",
+      "q": "二战后基本粒子理论遇到困难、物理学家们情绪低落的那段传记记述",
+      "type": "content",
+      "subtype": "paraphrase",
+      "base": {
+        "R": 1.0,
+        "MRR": 1.0,
+        "nDCG": 1.0
+      },
+      "mean": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      },
+      "cls": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      }
+    },
+    {
+      "book": "费曼传-天才的人生与思想世界-詹姆斯-格雷克",
+      "q": "In the Feynman biography, the Cornell ye",
+      "type": "content",
+      "subtype": "crosslingual",
+      "base": {
+        "R": 1.0,
+        "MRR": 1.0,
+        "nDCG": 1.0
+      },
+      "mean": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      },
+      "cls": {
+        "R": 0.0,
+        "MRR": 0.0,
+        "nDCG": 0.0
+      }
+    }
+  ],
+  "overall": {
+    "n_query": 60,
+    "base": {
+      "R": 0.6422,
+      "MRR": 0.6672,
+      "nDCG": 0.6998
+    },
+    "mean": {
+      "R": 0.1764,
+      "MRR": 0.1476,
+      "nDCG": 0.1828
+    },
+    "cls": {
+      "R": 0.1879,
+      "MRR": 0.1981,
+      "nDCG": 0.2257
+    },
+    "delta_mean": {
+      "R": -0.4658,
+      "MRR": -0.5196,
+      "nDCG": -0.517
+    },
+    "delta_cls": {
+      "R": -0.4543,
+      "MRR": -0.4691,
+      "nDCG": -0.4741
+    }
+  }
+}
