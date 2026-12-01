@@ -626,6 +626,108 @@ def delete_item(iid):
     return jsonify(ok=True)
 
 
+# ---------- RAG 检索（rag 包：33.7 万块索引，首次访问懒加载） ----------
+_rag = {"state": "idle", "error": "", "note": "",
+        "searcher": None, "emb": None, "rr": None, "texts": None}
+_rag_lock = threading.Lock()
+
+
+def _load_rag():
+    try:
+        import pickle
+        from rag.search import Searcher
+        from rag.embedder import BGE
+        from rag import config as rc
+
+        s = Searcher(index_dir=str(rc.INDEX_V2))
+        s.dense = None  # faiss 内已有副本，释放 npy 备份
+        _rag["searcher"] = s
+        with open(rc.CORPUS / "chunk_texts.pkl", "rb") as f:
+            _rag["texts"] = pickle.load(f)
+
+        dev = "cpu"
+        try:
+            import torch
+            if torch.cuda.is_available():
+                dev = "cuda"
+        except Exception:
+            pass
+        _rag["emb"] = BGE(device=dev)
+        try:
+            from rag.rerank import Reranker
+            _rag["rr"] = Reranker(device=dev, fp16=(dev == "cuda"))
+        except Exception as e:
+            _rag["rr"] = None
+            _rag["note"] = f"重排不可用：{e}"
+        _rag["state"] = "ready"
+        print("[rag] 索引就绪", flush=True)
+    except Exception as e:
+        _rag["state"] = "error"
+        _rag["error"] = str(e)
+        print(f"[rag] 加载失败：{e}", flush=True)
+
+
+@app.get("/rag")
+def rag_page():
+    return render_template("rag_search.html")
+
+
+@app.post("/api/rag_warmup")
+def rag_warmup():
+    with _rag_lock:
+        if _rag["state"] in ("idle", "error"):
+            _rag["state"] = "loading"
+            threading.Thread(target=_load_rag, daemon=True).start()
+    return jsonify(state=_rag["state"], note=_rag["note"], error=_rag["error"])
+
+
+@app.get("/api/rag_status")
+def rag_status():
+    return jsonify(state=_rag["state"], note=_rag["note"], error=_rag["error"],
+                   rerank=_rag["rr"] is not None)
+
+
+@app.post("/api/rag_search")
+def rag_search():
+    if _rag["state"] != "ready":
+        return jsonify(ok=False, msg="索引未就绪", state=_rag["state"]), 503
+    body = request.get_json(silent=True) or {}
+    q = (body.get("q") or "").strip()
+    if not q:
+        return jsonify(ok=False, msg="请输入查询"), 400
+    k = max(1, min(int(body.get("k", 10)), 30))
+    use_rr = bool(body.get("rerank", True)) and _rag["rr"] is not None
+    cand_k = 50 if use_rr else k
+    t0 = time.time()
+    d, l = _rag["emb"].encode([q], batch_size=1, max_length=128)
+    hits = _rag["searcher"].search(d[0], l[0], k=cand_k, mode="sparse")
+    ids = list(hits.keys())
+    texts = _rag["texts"]
+    if use_rr and ids:
+        import numpy as np
+        sc = _rag["rr"].score(q, [texts[i] for i in ids], batch_size=8, max_length=448)
+        ids = [ids[j] for j in np.argsort(-sc)][:k]
+    else:
+        ids = ids[:k]
+    meta = _rag["searcher"].meta
+    out = []
+    for i in ids:
+        m = meta[i]
+        out.append({
+            "id": i,
+            "type": m.get("type", "book"),
+            "cat": m.get("cat", ""),
+            "book": m.get("book", ""),
+            "title": m.get("title", ""),
+            "chapter": m.get("chapter", ""),
+            "year": m.get("year", ""),
+            "page_start": m.get("page_start", 0),
+            "page_end": m.get("page_end", 0),
+            "text": texts[i][:600],
+        })
+    return jsonify(ok=True, q=q, rerank=use_rr, ms=int((time.time() - t0) * 1000), hits=out)
+
+
 if __name__ == "__main__":
     if getattr(sys, "frozen", False) or os.environ.get("AILIB_OPEN_BROWSER") == "1":
         threading.Timer(1.5, lambda: webbrowser.open("http://127.0.0.1:5000")).start()

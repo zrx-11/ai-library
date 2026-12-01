@@ -32,6 +32,7 @@
 | 🤖 内嵌 Agent | 对当前书、文章、题目提问，上下文来自本地书库 | openai 兼容接口 + Chroma 本地向量 |
 | 🧠 DeepTutor（可选） | OCR 出来的 LaTeX 一键发给开源解题 Agent | deeptutor，独立目录安装 |
 | 📁 文件夹挂载 | 挂载本地文件夹批量入库，引用式不复制，文件缺失时灰显 | 自研，参考 Kavita 的挂载模型 |
+| 🔎 全文检索（课程实验） | 33.7 万块统一索引检索页，书与论文同库，词法召回 + 交叉编码器重排 | bge-m3、bge-reranker-v2-m3、FAISS |
 
 ---
 
@@ -97,6 +98,12 @@ venv\Scripts\python.exe app.py
 ```
 
 浏览器打开 `http://127.0.0.1:5000` 即可。
+
+### 检索页（课程实验模块）
+
+地址 `http://127.0.0.1:5000/rag`。第一次打开会在后台加载 33.7 万块索引与重排模型，约 1–2 分钟，页面顶部有进度提示；就绪后输入书名、章节名或正文里的一句话即可检索。结果分为「书籍 / 论文」两类，带分类、章名与页码。
+
+依赖 `faiss-cpu`、`torch`、`transformers`；模型权重在 `models/bge-m3`、`models/bge-reranker-v2-m3`，索引在 `data/index_v2`（约 3 GB）。索引缺失时页面会提示加载失败，先跑 `python -m rag.build_index_v2`。
 
 ---
 

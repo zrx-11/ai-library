@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>书库检索 · 33.7 万块</title>
+<style>
+  :root {
+    --bg: #fafaf8;
+    --card: #ffffff;
+    --line: #e4e2dd;
+    --ink: #1f2328;
+    --muted: #6b7280;
+    --accent: #2f5d8a;
+    --book: #2f5d8a;
+    --paper: #8a5a2f;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 15px/1.7 -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+  .wrap { max-width: 900px; margin: 0 auto; padding: 36px 20px 80px; }
+  h1 { font-size: 20px; font-weight: 600; margin: 0 0 6px; letter-spacing: .5px; }
+  .sub { color: var(--muted); font-size: 13px; margin-bottom: 24px; }
+  .panel {
+    background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+    padding: 16px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center;
+  }
+  input[type=text] {
+    flex: 1 1 320px; min-width: 220px; padding: 10px 12px; font-size: 15px;
+    border: 1px solid var(--line); border-radius: 8px; background: #fff; outline: none;
+  }
+  input[type=text]:focus { border-color: var(--accent); }
+  button {
+    padding: 10px 18px; font-size: 15px; border: 0; border-radius: 8px;
+    background: var(--accent); color: #fff; cursor: pointer;
+  }
+  button:disabled { opacity: .45; cursor: default; }
+  .opt { color: var(--muted); font-size: 13px; display: flex; gap: 4px; align-items: center; }
+  .opt select { padding: 6px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+  .status { margin: 12px 0 18px; font-size: 13px; color: var(--muted); min-height: 20px; }
+  .status.err { color: #b3261e; }
+  .hit {
+    background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+    padding: 14px 16px; margin-bottom: 12px;
+  }
+  .hit-h { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 6px; }
+  .tag {
+    font-size: 11px; padding: 2px 7px; border-radius: 4px; color: #fff; letter-spacing: .5px;
+  }
+  .tag.book { background: var(--book); }
+  .tag.paper { background: var(--paper); }
+  .cat { font-size: 11px; color: var(--muted); border: 1px solid var(--line); padding: 1px 6px; border-radius: 4px; }
+  .name { font-weight: 600; font-size: 15px; }
+  .meta { font-size: 12px; color: var(--muted); }
+  .text {
+    margin-top: 8px; font-size: 13.5px; color: #3a3f45; white-space: pre-wrap;
+    border-left: 3px solid var(--line); padding-left: 10px; max-height: 180px; overflow: hidden;
+  }
+  .empty { color: var(--muted); font-size: 14px; text-align: center; padding: 30px 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>书库检索</h1>
+  <div class="sub">33.7 万块统一索引 · bge-m3 三表征 · 词法召回 + 交叉编码器重排 · 905 本书 + 5,022 篇论文</div>
+
+  <div class="panel">
+    <input id="q" type="text" placeholder="输入书名、章节名，或者正文里的一句话" autocomplete="off">
+    <select id="k">
+      <option value="5">5 条</option>
+      <option value="10" selected>10 条</option>
+      <option value="20">20 条</option>
+    </select>
+    <label class="opt"><input id="rerank" type="checkbox" checked> 重排</label>
+    <button id="go" disabled>检索</button>
+  </div>
+
+  <div id="status" class="status">正在加载索引，首次需要 1–2 分钟……</div>
+  <div id="list"></div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let ready = false;
+
+async function poll() {
+  try {
+    const r = await fetch('/api/rag_status');
+    const s = await r.json();
+    ready = s.state === 'ready';
+    if (ready) {
+      $('go').disabled = false;
+      $('status').className = 'status';
+      $('status').textContent = '索引就绪' + (s.note ? '（' + s.note + '）' : '');
+    } else if (s.state === 'error') {
+      $('status').className = 'status err';
+      $('status').textContent = '索引加载失败：' + (s.error || '未知错误');
+      $('go').disabled = true;
+    } else {
+      $('status').textContent = '正在加载索引，首次需要 1–2 分钟……';
+      setTimeout(poll, 2000);
+    }
+  } catch (e) {
+    $('status').className = 'status err';
+    $('status').textContent = '无法连接服务：' + e;
+  }
+}
+
+async function search() {
+  const q = $('q').value.trim();
+  if (!q) return;
+  $('go').disabled = true;
+  $('status').className = 'status';
+  $('status').textContent = '检索中……';
+  $('list').innerHTML = '';
+  try {
+    const r = await fetch('/api/rag_search', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ q, k: Number($('k').value), rerank: $('rerank').checked })
+    });
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.msg || '检索失败');
+    $('status').textContent = `${d.hits.length} 条 · ${d.ms} ms · ${d.rerank ? '已重排' : '未重排'}`;
+    if (!d.hits.length) {
+      $('list').innerHTML = '<div class="empty">没有找到结果</div>';
+      return;
+    }
+    $('list').innerHTML = d.hits.map(h => {
+      const isPaper = h.type === 'paper';
+      const name = isPaper ? (h.title || h.book) : h.book;
+      const parts = [];
+      if (h.cat) parts.push(h.cat);
+      if (!isPaper && h.chapter) parts.push('第 ' + h.chapter + ' 章');
+      if (isPaper && h.year) parts.push(h.year);
+      if (h.page_start) parts.push('p.' + h.page_start + (h.page_end && h.page_end !== h.page_start ? '–' + h.page_end : ''));
+      return `<div class="hit">
+        <div class="hit-h">
+          <span class="tag ${isPaper ? 'paper' : 'book'}">${isPaper ? '论文' : '书籍'}</span>
+          <span class="name">${esc(name)}</span>
+        ${parts.map(p => `<span class="cat">${esc(p)}</span>`).join('')}
+        </div>
+        <div class="text">${esc(h.text)}</div>
+      </div>`;
+    }).join('');
+  } catch (e) {
+    $('status').className = 'status err';
+    $('status').textContent = String(e.message || e);
+  } finally {
+    $('go').disabled = !ready;
+  }
+}
+
+function esc(s) {
+  return String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+}
+
+$('go').onclick = search;
+$('q').onkeydown = (e) => { if (e.key === 'Enter') search(); };
+fetch('/api/rag_warmup', { method: 'POST' }).then(poll);
+</script>
+</body>
+</html>

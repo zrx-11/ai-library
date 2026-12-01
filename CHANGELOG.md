@@ -2,6 +2,31 @@
 
 按时间倒序，只记影响使用或值得回看的内容。
 
+## 2026-12-01
+
+### 新增
+
+- 三盘整合书库：C / D / Z 三盘电子书去重合并到 `D:\library\书库`，6,608 个文件、54.9 GB、11 个分类；发现 `Z:\团队空间\g&z` 与 `D:\01-资料\library\gezi` 是同一批文件的镜像（675 组重复、30 GB），已去重。
+- `rag/build_index_v2.py`、`rag/eval_set_v2.py`、`rag/evaluate_v2.py`、`rag/evaluate_v2_adv.py`、`rag/patch_meta_cat.py`。
+- `data/index_v2/`：337,322 块统一索引（书籍 202,439 + 论文 134,883），五类块编码用时 4,872 秒。
+- 应用接入：`GET /rag` 检索页，配套 `POST /api/rag_search`、`POST /api/rag_warmup`、`GET /api/rag_status`；首次访问懒加载索引（约 1–2 分钟，页面有进度提示）。
+- `templates/rag_search.html`。
+
+### 实验（v2 全量语料）
+
+- 基线（130 条 query，五类）：dense avg R@10 0.543、sparse 0.708、RRF 1:2 0.597。
+- 改进：`sparse top-50 → bge-reranker-v2-m3 → top-10`，avg R@10 0.733；内容型 0.600→0.667、话题型 0.345→0.445、话题型 nDCG 0.691→0.874。
+- 章节型 dense 从旧语料 0.103 升到 0.367，验证"书名 > 章名"逐块前置修复了分块短板。
+- RRF 在 33.7 万块规模上失效：稀疏权重加到 1:8 仍只有 0.626，低于单路 0.708。
+- 重排作用方向与旧语料相反：12.8 万块时洗坏内容型，33.7 万块时抬升内容型，说明重排的价值由候选池的脏度决定。
+
+### 变更
+
+- `rag/config.py` 增加 `INDEX_V2`、`LIBRARY`。
+- `data/index_v2/meta.jsonl` 回填 `cat`：书籍 202,439 条全部命中，论文 134,733 条命中（余 150 条无摘要块可对）。
+- `docs/项目报告.md` 新增 5.13；`docs/检索实验v2记录.md` 第 5 节填入指标。
+- 新增 `data/corpus/chunk_texts.pkl`（531 MB，id → 块文本，供检索页展示结果片段）。
+
 ## 2026-11-30
 
 ### 新增

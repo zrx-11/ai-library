@@ -5,7 +5,11 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 CORPUS = DATA / "corpus"
 INDEX = DATA / "index"
+INDEX_V2 = DATA / "index_v2"
 MODELS = ROOT / "models"
+
+# 整合后的书库（1,603 本书 + 5,022 篇论文）
+LIBRARY = Path(r"D:\library\书库")
 
 BGE_M3 = MODELS / "bge-m3"
 BGE_RERANKER = MODELS / "bge-reranker-v2-m3"
