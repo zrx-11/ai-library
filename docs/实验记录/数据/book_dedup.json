@@ -1,0 +1,750 @@
+{
+  "keep_map": {
+    "1952-2026高考历年数学真题答案-未知": "1952-2026高考历年数学真题答案 (未知) (z-library.sk, 1lib.sk, z-lib.sk)",
+    "数学手册(原书第10版) (I. N. Bronshtein (布龙施泰因) etc.) (z-library.sk, ": "数学手册-原书第10版-I-N-Bronshtein-布龙施泰因-etc",
+    "清华丘班之数学分析讲义（香蕉空间修订版）_104303": "清华丘班之数学分析讲义-香蕉空间修订版-104303",
+    "数学建模算法与应用第3版-司守奎-孙玺菁": "数学建模算法与应用第3版 (司守奎,孙玺菁)",
+    "普通化学原理-第4版-华彤文": "普通化学原理 第4版 (华彤文) (z-library.sk, 1lib.sk, z-lib.sk)",
+    "荣辱-官场小说名家王跃文亲笔作序-近年来难得一见的官场反腐小说佳作-比-二号首长": "荣辱（官场小说名家王跃文亲笔作序！近年来难得一见的官场反腐小说佳作，比《二号首长》更真实 ！ 比《人民的名义》更深入！）",
+    "forward-deployed-engineering-guide-v0-3": "forward_deployed_engineering_guide-v0.3.0",
+    "hello-algo_1.3.0_zh_dart": "hello-algo-1-3-0-zh-dart",
+    "hello-algo_1.3.0_zh_ruby": "hello-algo-1-3-0-zh-ruby",
+    "hello-algo_1.3.0_zh_javascript": "hello-algo-1-3-0-zh-javascript",
+    "hello-algo_1.3.0_zh_swift": "hello-algo-1-3-0-zh-swift",
+    "hello-algo_1.3.0_zh_typescript": "hello-algo-1-3-0-zh-typescript",
+    "hello-algo-1-3-0-zh-go": "hello-algo_1.3.0_zh_go",
+    "hello-algo_1.3.0_zh_kotlin": "hello-algo-1-3-0-zh-kotlin",
+    "hello-algo_1.3.0_zh_java": "hello-algo-1-3-0-zh-java",
+    "hello-algo_1.3.0_zh_python": "hello-algo-1-3-0-zh-python",
+    "hello-algo-1-3-0-zh-cpp": "hello-algo_1.3.0_zh_cpp",
+    "hello-algo_1.3.0_zh_rust": "hello-algo-1-3-0-zh-rust",
+    "hello-algo_1.3.0_zh_csharp": "hello-algo-1-3-0-zh-csharp",
+    "hello-algo_1.3.0_zh_c": "hello-algo-1-3-0-zh-c",
+    "stata软件教程-人大十八讲": "stata软件教程（人大十八讲）",
+    "数学建模算法与应用习题解答-第3版-司守奎-孙玺青": "数学建模算法与应用习题解答 第3版 (司守奎, 孙玺青) ",
+    "算法图解-美-巴尔加瓦-Aditya-Bhargava-著-袁国忠译": "算法图解 (（美）巴尔加瓦（Aditya Bhargava）著, 袁国忠译) (z-library.sk, 1lib.s",
+    "常州大学一等奖淡水养殖池塘水华发生及池水自净化研究": "淡水养殖池塘华发生及自净化研究",
+    "A题-高温作业专用服装设计": "A2018年A题大学生数模赛论文展示001",
+    "B294（聚类 层次分析 元胞自动机 模糊综合评价）": "2016年国赛MATLAB创新奖B题-中国人民大学-小区开放道路通行影响",
+    "[2016年国赛MATLAB创新奖B题]中国人民大学-小区开放道路通行影响": "2016年国赛MATLAB创新奖B题-中国人民大学-小区开放道路通行影响",
+    "B294-聚类-层次分析-元胞自动机-模糊综合评价": "2016年国赛MATLAB创新奖B题-中国人民大学-小区开放道路通行影响",
+    "因子分析应用-对恐怖袭击事件记录数据的量化分析": "因子分析应用：对恐怖袭击事件记录数据的量化分析 ",
+    "数模新版视频课程第11讲-时间序列分析": "数模新版视频课程第11讲.时间序列分析",
+    "A题-高温作业服设计": "A1541052741358",
+    "数模新版视频课程第1讲-层次分析法": "数模新版视频课程第1讲.层次分析法",
+    "B292-网络层次分析-一价定理": "B292（网络层次分析 一价定理）",
+    "0B题赛题评析-拍照赚钱-的任务定价-北大-邓明华": "0B题赛题评析——“拍照赚钱”的任务定价（北大 邓明华）",
+    "B题-智能-RGV-的动态调度策略": "B题-智能 RGV 的动态调度策略",
+    "2017年国赛高教杯奖B题-华中科技大学-基于聚类分析的双目标优化定价模型": "[2017年国赛高教杯奖B题]华中科技大学-基于聚类分析的双目标优化定价模型",
+    "皮尔逊相关系数-常州大学一等奖淡水养殖池塘水华发生及池水自净化研究": "皮尔逊相关系数：常州大学一等奖淡水养殖池塘水华发生及池水自净化研究",
+    "2017年全国大学生数学建模竞赛论文展示-D035": "2017年全国大学生数学建模竞赛论文展示（D035）",
+    "B题-基于-0-1-规划的单-RGV-动态调度模型": "B题-基于 0-1 规划的单 RGV 动态调度模型",
+    "数模新版视频课程第7讲-多元线性回归分析": "数模新版视频课程第7讲：多元线性回归分析",
+    "A201815016006-孟祥宇-吴淑晨-邱心宇": "A201815016006_孟祥宇_吴淑晨_邱心宇",
+    "C题-基于-RFMS-指标的大型百货商场会员画像数据挖掘": "C题-基于 RFMS 指标的大型百货商场会员画像数据挖掘",
+    "B题-基于多原则比较和蒙特卡洛模拟的-RGV-动态调度模型": "B题-基于多原则比较和蒙特卡洛模拟的 RGV 动态调度模型",
+    "B067-模糊综合评价-熵权法-多目标规划": "B067（模糊综合评价 熵权法 多目标规划）",
+    "A1541055151207": "A2018年A题大学生数模赛论文展示002",
+    "华中农大特等奖淡水养殖池塘水华发生及池水自净化研究": "华中农大特等奖淡水养殖池塘水华发生及池水自净化研究 ",
+    "数模新版视频课程第12讲-预测模型": "数模新版视频课程第12讲.预测模型",
+    "2017年全国大学生数学建模竞赛论文展示-D018": "2017年全国大学生数学建模竞赛论文展示（D018）",
+    "2008年国赛B题一等奖关于高等教育学费标准的评价及建议": "2008年国赛B题一等奖关于高等教育学费标准的评价及建议 ",
+    "2017年全国大学生数学建模竞赛论文展示-D002": "2017年全国大学生数学建模竞赛论文展示（D002）",
+    "C题-基于-RFMT-模型的百货商场会员画像描绘": "C题-基于 RFMT 模型的百货商场会员画像描绘",
+    "一等奖D题-武汉大学-王桐-蔡家骏-李默颖图像去噪中几类稀疏变换的矩阵表示": "一等奖D题_武汉大学_王桐_蔡家骏_李默颖图像去噪中几类稀疏变换的矩阵表示 ",
+    "2017年全国大学生数学建模竞赛论文展示-A156": "2017年全国大学生数学建模竞赛论文展示（A156）",
+    "数模新版视频课程第5讲-相关系数": "数模新版视频课程第5讲.相关系数",
+    "B044-高教社杯论文-元胞自动机-层次分析": "B044-高教社杯论文（元胞自动机 层次分析）",
+    "B022-非线性规划-微分方程-元胞自动机-模拟退火": "B022（非线性规划 微分方程 元胞自动机 模拟退火  ）",
+    "数模新版视频课程第9讲-分类模型": "数模新版视频课程第9讲.分类模型",
+    "数模新版视频课程第8讲-图论最短路径问题": "数模新版视频课程第8讲.图论最短路径问题",
+    "看大牛的文章怎么运用回归的-国内顶级经济学期刊-经济研究-借款人描述性信息对投资": "看大牛的文章怎么运用回归的：国内顶级经济学期刊：经济研究——借款人描述性信息对投资人决策的影响——基于P2P网络借贷平台",
+    "2016年国赛高教杯奖D题-蚌埠士官学院-风电场运行状况分析及优化研究": "[2016年国赛高教杯奖D题]蚌埠士官学院-风电场运行状况分析及优化研究",
+    "B题-RGV-的动态调度优化问题": "B题-RGV 的动态调度优化问题",
+    "2017年全国大学生数学建模竞赛论文展示-B264": "2017年全国大学生数学建模竞赛论文展示（B264）",
+    "A201827010009-马越好-任嘉睿-李美林": "A201827010009_马越好_任嘉睿_李美林",
+    "数模新版视频课程第14讲-主成分分析": "数模新版视频课程第14讲.主成分分析",
+    "2017年全国大学生数学建模竞赛论文展示-C002": "2017年全国大学生数学建模竞赛论文展示（C002）",
+    "2017年全国大学生数学建模竞赛论文展示-C007": "2017年全国大学生数学建模竞赛论文展示（C007）",
+    "更新15-微分方程模型": "更新15：微分方程模型",
+    "数模新版视频课程第2讲-TOPSIS法-优劣解距离法": "数模新版视频课程第2讲.TOPSIS法（优劣解距离法）",
+    "数模新版视频课程第3讲-插值算法": "数模新版视频课程第3讲：插值算法",
+    "2017年全国大学生数学建模竞赛论文展示-C047": "2017年全国大学生数学建模竞赛论文展示（C047）",
+    "C题-2016年全国大学生数学建模竞赛赛题讲评与经验交流会-广西南宁": "C题-2016年全国大学生数学建模竞赛赛题讲评与经验交流会_广西南宁",
+    "数模新版视频课程第13讲-奇异值分解SVD和图形处理": "数模新版视频课程第13讲.奇异值分解SVD和图形处理",
+    "粒子群算法稳定性的参数选择策略分析-张玮": "粒子群算法稳定性的参数选择策略分析_张玮",
+    "数模新版视频课程第10讲-聚类模型": "数模新版视频课程第10讲.聚类模型",
+    "数模新版视频课程第6讲-典型相关分析": "数模新版视频课程第6讲.典型相关分析",
+    "数模新版视频课程第4讲-拟合": "数模新版视频课程第4讲：拟合",
+    "番外篇-基于熵权法对Topsis模型的修正": "番外篇：基于熵权法对Topsis模型的修正",
+    "基础：文件后缀+网络后缀全解 （系统适配+真伪网站辨别）": "基础-文件后缀-网络后缀全解-系统适配-真伪网站辨别",
+    "王学民-对主成分分析中综合得分方法的质疑": "王学民：对主成分分析中综合得分方法的质疑",
+    "白板机器学习-线性分类": "白板机器学习：线性分类 ",
+    "手写讲义-ARCH类模型": "手写讲义：ARCH类模型",
+    "层次分析法在太阳镜产品质量评价中的应用": "层次分析法在太阳镜产品质量评价中的应用 ",
+    "更新9-Topsis代码为什么运行失败-得分结果怎么可视化以及权重的确定如何更加": "更新9_Topsis代码为什么运行失败_得分结果怎么可视化以及权重的确定如何更加准确",
+    "文件B-彻底理解样本方差为何除以n-1-Abner-CSDN博客": "文件B：彻底理解样本方差为何除以n-1 - Abner - CSDN博客"
+  },
+  "groups": [
+    {
+      "keep": "1952-2026高考历年数学真题答案 (未知) (z-library.sk, 1lib.sk, z-lib.sk)",
+      "drop": [
+        "1952-2026高考历年数学真题答案-未知"
+      ],
+      "n_chunks": 10249,
+      "gold_referenced": true
+    },
+    {
+      "keep": "数学手册-原书第10版-I-N-Bronshtein-布龙施泰因-etc",
+      "drop": [
+        "数学手册(原书第10版) (I. N. Bronshtein (布龙施泰因) etc.) (z-library.sk, "
+      ],
+      "n_chunks": 3007,
+      "gold_referenced": true
+    },
+    {
+      "keep": "清华丘班之数学分析讲义-香蕉空间修订版-104303",
+      "drop": [
+        "清华丘班之数学分析讲义（香蕉空间修订版）_104303"
+      ],
+      "n_chunks": 2375,
+      "gold_referenced": true
+    },
+    {
+      "keep": "数学建模算法与应用第3版 (司守奎,孙玺菁)",
+      "drop": [
+        "数学建模算法与应用第3版-司守奎-孙玺菁"
+      ],
+      "n_chunks": 2206,
+      "gold_referenced": false
+    },
+    {
+      "keep": "普通化学原理 第4版 (华彤文) (z-library.sk, 1lib.sk, z-lib.sk)",
+      "drop": [
+        "普通化学原理-第4版-华彤文"
+      ],
+      "n_chunks": 1497,
+      "gold_referenced": true
+    },
+    {
+      "keep": "荣辱（官场小说名家王跃文亲笔作序！近年来难得一见的官场反腐小说佳作，比《二号首长》更真实 ！ 比《人民的名义》更深入！）",
+      "drop": [
+        "荣辱-官场小说名家王跃文亲笔作序-近年来难得一见的官场反腐小说佳作-比-二号首长"
+      ],
+      "n_chunks": 876,
+      "gold_referenced": false
+    },
+    {
+      "keep": "forward_deployed_engineering_guide-v0.3.0",
+      "drop": [
+        "forward-deployed-engineering-guide-v0-3"
+      ],
+      "n_chunks": 769,
+      "gold_referenced": true
+    },
+    {
+      "keep": "hello-algo-1-3-0-zh-dart",
+      "drop": [
+        "hello-algo_1.3.0_zh_dart"
+      ],
+      "n_chunks": 608,
+      "gold_referenced": false
+    },
+    {
+      "keep": "hello-algo-1-3-0-zh-ruby",
+      "drop": [
+        "hello-algo_1.3.0_zh_ruby"
+      ],
+      "n_chunks": 607,
+      "gold_referenced": false
+    },
+    {
+      "keep": "hello-algo-1-3-0-zh-javascript",
+      "drop": [
+        "hello-algo_1.3.0_zh_javascript"
+      ],
+      "n_chunks": 605,
+      "gold_referenced": false
+    },
+    {
+      "keep": "hello-algo-1-3-0-zh-swift",
+      "drop": [
+        "hello-algo_1.3.0_zh_swift"
+      ],
+      "n_chunks": 605,
+      "gold_referenced": false
+    },
+    {
+      "keep": "hello-algo-1-3-0-zh-typescript",
+      "drop": [
+        "hello-algo_1.3.0_zh_typescript"
+      ],
+      "n_chunks": 604,
+      "gold_referenced": false
+    },
+    {
+      "keep": "hello-algo_1.3.0_zh_go",
+      "drop": [
+        "hello-algo-1-3-0-zh-go"
+      ],
+      "n_chunks": 603,
+      "gold_referenced": true
+    },
+    {
+      "keep": "hello-algo-1-3-0-zh-kotlin",
+      "drop": [
+        "hello-algo_1.3.0_zh_kotlin"
+      ],
+      "n_chunks": 602,
+      "gold_referenced": false
+    },
+    {
+      "keep": "hello-algo-1-3-0-zh-java",
+      "drop": [
+        "hello-algo_1.3.0_zh_java"
+      ],
+      "n_chunks": 601,
+      "gold_referenced": false
+    },
+    {
+      "keep": "hello-algo-1-3-0-zh-python",
+      "drop": [
+        "hello-algo_1.3.0_zh_python"
+      ],
+      "n_chunks": 601,
+      "gold_referenced": false
+    },
+    {
+      "keep": "hello-algo_1.3.0_zh_cpp",
+      "drop": [
+        "hello-algo-1-3-0-zh-cpp"
+      ],
+      "n_chunks": 598,
+      "gold_referenced": true
+    },
+    {
+      "keep": "hello-algo-1-3-0-zh-rust",
+      "drop": [
+        "hello-algo_1.3.0_zh_rust"
+      ],
+      "n_chunks": 593,
+      "gold_referenced": false
+    },
+    {
+      "keep": "hello-algo-1-3-0-zh-csharp",
+      "drop": [
+        "hello-algo_1.3.0_zh_csharp"
+      ],
+      "n_chunks": 593,
+      "gold_referenced": false
+    },
+    {
+      "keep": "hello-algo-1-3-0-zh-c",
+      "drop": [
+        "hello-algo_1.3.0_zh_c"
+      ],
+      "n_chunks": 578,
+      "gold_referenced": false
+    },
+    {
+      "keep": "stata软件教程（人大十八讲）",
+      "drop": [
+        "stata软件教程-人大十八讲"
+      ],
+      "n_chunks": 337,
+      "gold_referenced": false
+    },
+    {
+      "keep": "数学建模算法与应用习题解答 第3版 (司守奎, 孙玺青) ",
+      "drop": [
+        "数学建模算法与应用习题解答-第3版-司守奎-孙玺青"
+      ],
+      "n_chunks": 305,
+      "gold_referenced": true
+    },
+    {
+      "keep": "算法图解 (（美）巴尔加瓦（Aditya Bhargava）著, 袁国忠译) (z-library.sk, 1lib.s",
+      "drop": [
+        "算法图解-美-巴尔加瓦-Aditya-Bhargava-著-袁国忠译"
+      ],
+      "n_chunks": 270,
+      "gold_referenced": false
+    },
+    {
+      "keep": "淡水养殖池塘华发生及自净化研究",
+      "drop": [
+        "常州大学一等奖淡水养殖池塘水华发生及池水自净化研究"
+      ],
+      "n_chunks": 144,
+      "gold_referenced": false
+    },
+    {
+      "keep": "A2018年A题大学生数模赛论文展示001",
+      "drop": [
+        "A题-高温作业专用服装设计"
+      ],
+      "n_chunks": 128,
+      "gold_referenced": false
+    },
+    {
+      "keep": "2016年国赛MATLAB创新奖B题-中国人民大学-小区开放道路通行影响",
+      "drop": [
+        "B294（聚类 层次分析 元胞自动机 模糊综合评价）",
+        "[2016年国赛MATLAB创新奖B题]中国人民大学-小区开放道路通行影响",
+        "B294-聚类-层次分析-元胞自动机-模糊综合评价"
+      ],
+      "n_chunks": 56,
+      "gold_referenced": true
+    },
+    {
+      "keep": "因子分析应用：对恐怖袭击事件记录数据的量化分析 ",
+      "drop": [
+        "因子分析应用-对恐怖袭击事件记录数据的量化分析"
+      ],
+      "n_chunks": 90,
+      "gold_referenced": false
+    },
+    {
+      "keep": "数模新版视频课程第11讲.时间序列分析",
+      "drop": [
+        "数模新版视频课程第11讲-时间序列分析"
+      ],
+      "n_chunks": 88,
+      "gold_referenced": false
+    },
+    {
+      "keep": "A1541052741358",
+      "drop": [
+        "A题-高温作业服设计"
+      ],
+      "n_chunks": 86,
+      "gold_referenced": false
+    },
+    {
+      "keep": "数模新版视频课程第1讲.层次分析法",
+      "drop": [
+        "数模新版视频课程第1讲-层次分析法"
+      ],
+      "n_chunks": 84,
+      "gold_referenced": false
+    },
+    {
+      "keep": "B292（网络层次分析 一价定理）",
+      "drop": [
+        "B292-网络层次分析-一价定理"
+      ],
+      "n_chunks": 82,
+      "gold_referenced": false
+    },
+    {
+      "keep": "0B题赛题评析——“拍照赚钱”的任务定价（北大 邓明华）",
+      "drop": [
+        "0B题赛题评析-拍照赚钱-的任务定价-北大-邓明华"
+      ],
+      "n_chunks": 81,
+      "gold_referenced": false
+    },
+    {
+      "keep": "B题-智能 RGV 的动态调度策略",
+      "drop": [
+        "B题-智能-RGV-的动态调度策略"
+      ],
+      "n_chunks": 80,
+      "gold_referenced": false
+    },
+    {
+      "keep": "[2017年国赛高教杯奖B题]华中科技大学-基于聚类分析的双目标优化定价模型",
+      "drop": [
+        "2017年国赛高教杯奖B题-华中科技大学-基于聚类分析的双目标优化定价模型"
+      ],
+      "n_chunks": 74,
+      "gold_referenced": false
+    },
+    {
+      "keep": "皮尔逊相关系数：常州大学一等奖淡水养殖池塘水华发生及池水自净化研究",
+      "drop": [
+        "皮尔逊相关系数-常州大学一等奖淡水养殖池塘水华发生及池水自净化研究"
+      ],
+      "n_chunks": 72,
+      "gold_referenced": false
+    },
+    {
+      "keep": "2017年全国大学生数学建模竞赛论文展示（D035）",
+      "drop": [
+        "2017年全国大学生数学建模竞赛论文展示-D035"
+      ],
+      "n_chunks": 70,
+      "gold_referenced": false
+    },
+    {
+      "keep": "B题-基于 0-1 规划的单 RGV 动态调度模型",
+      "drop": [
+        "B题-基于-0-1-规划的单-RGV-动态调度模型"
+      ],
+      "n_chunks": 69,
+      "gold_referenced": false
+    },
+    {
+      "keep": "数模新版视频课程第7讲：多元线性回归分析",
+      "drop": [
+        "数模新版视频课程第7讲-多元线性回归分析"
+      ],
+      "n_chunks": 68,
+      "gold_referenced": false
+    },
+    {
+      "keep": "A201815016006_孟祥宇_吴淑晨_邱心宇",
+      "drop": [
+        "A201815016006-孟祥宇-吴淑晨-邱心宇"
+      ],
+      "n_chunks": 64,
+      "gold_referenced": false
+    },
+    {
+      "keep": "C题-基于 RFMS 指标的大型百货商场会员画像数据挖掘",
+      "drop": [
+        "C题-基于-RFMS-指标的大型百货商场会员画像数据挖掘"
+      ],
+      "n_chunks": 62,
+      "gold_referenced": false
+    },
+    {
+      "keep": "B题-基于多原则比较和蒙特卡洛模拟的 RGV 动态调度模型",
+      "drop": [
+        "B题-基于多原则比较和蒙特卡洛模拟的-RGV-动态调度模型"
+      ],
+      "n_chunks": 61,
+      "gold_referenced": false
+    },
+    {
+      "keep": "B067（模糊综合评价 熵权法 多目标规划）",
+      "drop": [
+        "B067-模糊综合评价-熵权法-多目标规划"
+      ],
+      "n_chunks": 60,
+      "gold_referenced": false
+    },
+    {
+      "keep": "A2018年A题大学生数模赛论文展示002",
+      "drop": [
+        "A1541055151207"
+      ],
+      "n_chunks": 58,
+      "gold_referenced": false
+    },
+    {
+      "keep": "华中农大特等奖淡水养殖池塘水华发生及池水自净化研究 ",
+      "drop": [
+        "华中农大特等奖淡水养殖池塘水华发生及池水自净化研究"
+      ],
+      "n_chunks": 57,
+      "gold_referenced": false
+    },
+    {
+      "keep": "数模新版视频课程第12讲.预测模型",
+      "drop": [
+        "数模新版视频课程第12讲-预测模型"
+      ],
+      "n_chunks": 55,
+      "gold_referenced": false
+    },
+    {
+      "keep": "2017年全国大学生数学建模竞赛论文展示（D018）",
+      "drop": [
+        "2017年全国大学生数学建模竞赛论文展示-D018"
+      ],
+      "n_chunks": 54,
+      "gold_referenced": false
+    },
+    {
+      "keep": "2008年国赛B题一等奖关于高等教育学费标准的评价及建议 ",
+      "drop": [
+        "2008年国赛B题一等奖关于高等教育学费标准的评价及建议"
+      ],
+      "n_chunks": 53,
+      "gold_referenced": false
+    },
+    {
+      "keep": "2017年全国大学生数学建模竞赛论文展示（D002）",
+      "drop": [
+        "2017年全国大学生数学建模竞赛论文展示-D002"
+      ],
+      "n_chunks": 52,
+      "gold_referenced": false
+    },
+    {
+      "keep": "C题-基于 RFMT 模型的百货商场会员画像描绘",
+      "drop": [
+        "C题-基于-RFMT-模型的百货商场会员画像描绘"
+      ],
+      "n_chunks": 52,
+      "gold_referenced": false
+    },
+    {
+      "keep": "一等奖D题_武汉大学_王桐_蔡家骏_李默颖图像去噪中几类稀疏变换的矩阵表示 ",
+      "drop": [
+        "一等奖D题-武汉大学-王桐-蔡家骏-李默颖图像去噪中几类稀疏变换的矩阵表示"
+      ],
+      "n_chunks": 51,
+      "gold_referenced": false
+    },
+    {
+      "keep": "2017年全国大学生数学建模竞赛论文展示（A156）",
+      "drop": [
+        "2017年全国大学生数学建模竞赛论文展示-A156"
+      ],
+      "n_chunks": 49,
+      "gold_referenced": false
+    },
+    {
+      "keep": "数模新版视频课程第5讲.相关系数",
+      "drop": [
+        "数模新版视频课程第5讲-相关系数"
+      ],
+      "n_chunks": 47,
+      "gold_referenced": false
+    },
+    {
+      "keep": "B044-高教社杯论文（元胞自动机 层次分析）",
+      "drop": [
+        "B044-高教社杯论文-元胞自动机-层次分析"
+      ],
+      "n_chunks": 46,
+      "gold_referenced": false
+    },
+    {
+      "keep": "B022（非线性规划 微分方程 元胞自动机 模拟退火  ）",
+      "drop": [
+        "B022-非线性规划-微分方程-元胞自动机-模拟退火"
+      ],
+      "n_chunks": 45,
+      "gold_referenced": false
+    },
+    {
+      "keep": "数模新版视频课程第9讲.分类模型",
+      "drop": [
+        "数模新版视频课程第9讲-分类模型"
+      ],
+      "n_chunks": 44,
+      "gold_referenced": false
+    },
+    {
+      "keep": "数模新版视频课程第8讲.图论最短路径问题",
+      "drop": [
+        "数模新版视频课程第8讲-图论最短路径问题"
+      ],
+      "n_chunks": 43,
+      "gold_referenced": false
+    },
+    {
+      "keep": "看大牛的文章怎么运用回归的：国内顶级经济学期刊：经济研究——借款人描述性信息对投资人决策的影响——基于P2P网络借贷平台",
+      "drop": [
+        "看大牛的文章怎么运用回归的-国内顶级经济学期刊-经济研究-借款人描述性信息对投资"
+      ],
+      "n_chunks": 43,
+      "gold_referenced": false
+    },
+    {
+      "keep": "[2016年国赛高教杯奖D题]蚌埠士官学院-风电场运行状况分析及优化研究",
+      "drop": [
+        "2016年国赛高教杯奖D题-蚌埠士官学院-风电场运行状况分析及优化研究"
+      ],
+      "n_chunks": 42,
+      "gold_referenced": false
+    },
+    {
+      "keep": "B题-RGV 的动态调度优化问题",
+      "drop": [
+        "B题-RGV-的动态调度优化问题"
+      ],
+      "n_chunks": 41,
+      "gold_referenced": false
+    },
+    {
+      "keep": "2017年全国大学生数学建模竞赛论文展示（B264）",
+      "drop": [
+        "2017年全国大学生数学建模竞赛论文展示-B264"
+      ],
+      "n_chunks": 40,
+      "gold_referenced": false
+    },
+    {
+      "keep": "A201827010009_马越好_任嘉睿_李美林",
+      "drop": [
+        "A201827010009-马越好-任嘉睿-李美林"
+      ],
+      "n_chunks": 38,
+      "gold_referenced": false
+    },
+    {
+      "keep": "数模新版视频课程第14讲.主成分分析",
+      "drop": [
+        "数模新版视频课程第14讲-主成分分析"
+      ],
+      "n_chunks": 38,
+      "gold_referenced": false
+    },
+    {
+      "keep": "2017年全国大学生数学建模竞赛论文展示（C002）",
+      "drop": [
+        "2017年全国大学生数学建模竞赛论文展示-C002"
+      ],
+      "n_chunks": 37,
+      "gold_referenced": false
+    },
+    {
+      "keep": "2017年全国大学生数学建模竞赛论文展示（C007）",
+      "drop": [
+        "2017年全国大学生数学建模竞赛论文展示-C007"
+      ],
+      "n_chunks": 36,
+      "gold_referenced": false
+    },
+    {
+      "keep": "更新15：微分方程模型",
+      "drop": [
+        "更新15-微分方程模型"
+      ],
+      "n_chunks": 36,
+      "gold_referenced": false
+    },
+    {
+      "keep": "数模新版视频课程第2讲.TOPSIS法（优劣解距离法）",
+      "drop": [
+        "数模新版视频课程第2讲-TOPSIS法-优劣解距离法"
+      ],
+      "n_chunks": 34,
+      "gold_referenced": false
+    },
+    {
+      "keep": "数模新版视频课程第3讲：插值算法",
+      "drop": [
+        "数模新版视频课程第3讲-插值算法"
+      ],
+      "n_chunks": 33,
+      "gold_referenced": false
+    },
+    {
+      "keep": "2017年全国大学生数学建模竞赛论文展示（C047）",
+      "drop": [
+        "2017年全国大学生数学建模竞赛论文展示-C047"
+      ],
+      "n_chunks": 31,
+      "gold_referenced": false
+    },
+    {
+      "keep": "C题-2016年全国大学生数学建模竞赛赛题讲评与经验交流会_广西南宁",
+      "drop": [
+        "C题-2016年全国大学生数学建模竞赛赛题讲评与经验交流会-广西南宁"
+      ],
+      "n_chunks": 31,
+      "gold_referenced": false
+    },
+    {
+      "keep": "数模新版视频课程第13讲.奇异值分解SVD和图形处理",
+      "drop": [
+        "数模新版视频课程第13讲-奇异值分解SVD和图形处理"
+      ],
+      "n_chunks": 30,
+      "gold_referenced": false
+    },
+    {
+      "keep": "粒子群算法稳定性的参数选择策略分析_张玮",
+      "drop": [
+        "粒子群算法稳定性的参数选择策略分析-张玮"
+      ],
+      "n_chunks": 27,
+      "gold_referenced": false
+    },
+    {
+      "keep": "数模新版视频课程第10讲.聚类模型",
+      "drop": [
+        "数模新版视频课程第10讲-聚类模型"
+      ],
+      "n_chunks": 26,
+      "gold_referenced": false
+    },
+    {
+      "keep": "数模新版视频课程第6讲.典型相关分析",
+      "drop": [
+        "数模新版视频课程第6讲-典型相关分析"
+      ],
+      "n_chunks": 25,
+      "gold_referenced": false
+    },
+    {
+      "keep": "数模新版视频课程第4讲：拟合",
+      "drop": [
+        "数模新版视频课程第4讲-拟合"
+      ],
+      "n_chunks": 22,
+      "gold_referenced": false
+    },
+    {
+      "keep": "番外篇：基于熵权法对Topsis模型的修正",
+      "drop": [
+        "番外篇-基于熵权法对Topsis模型的修正"
+      ],
+      "n_chunks": 17,
+      "gold_referenced": false
+    },
+    {
+      "keep": "基础-文件后缀-网络后缀全解-系统适配-真伪网站辨别",
+      "drop": [
+        "基础：文件后缀+网络后缀全解 （系统适配+真伪网站辨别）"
+      ],
+      "n_chunks": 15,
+      "gold_referenced": false
+    },
+    {
+      "keep": "王学民：对主成分分析中综合得分方法的质疑",
+      "drop": [
+        "王学民-对主成分分析中综合得分方法的质疑"
+      ],
+      "n_chunks": 12,
+      "gold_referenced": false
+    },
+    {
+      "keep": "白板机器学习：线性分类 ",
+      "drop": [
+        "白板机器学习-线性分类"
+      ],
+      "n_chunks": 11,
+      "gold_referenced": false
+    },
+    {
+      "keep": "手写讲义：ARCH类模型",
+      "drop": [
+        "手写讲义-ARCH类模型"
+      ],
+      "n_chunks": 9,
+      "gold_referenced": false
+    },
+    {
+      "keep": "层次分析法在太阳镜产品质量评价中的应用 ",
+      "drop": [
+        "层次分析法在太阳镜产品质量评价中的应用"
+      ],
+      "n_chunks": 8,
+      "gold_referenced": false
+    },
+    {
+      "keep": "更新9_Topsis代码为什么运行失败_得分结果怎么可视化以及权重的确定如何更加准确",
+      "drop": [
+        "更新9-Topsis代码为什么运行失败-得分结果怎么可视化以及权重的确定如何更加"
+      ],
+      "n_chunks": 4,
+      "gold_referenced": false
+    },
+    {
+      "keep": "文件B：彻底理解样本方差为何除以n-1 - Abner - CSDN博客",
+      "drop": [
+        "文件B-彻底理解样本方差为何除以n-1-Abner-CSDN博客"
+      ],
+      "n_chunks": 3,
+      "gold_referenced": false
+    }
+  ],
+  "removed_chunks": 32715,
+  "gold_conflicts": []
+}

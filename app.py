@@ -639,7 +639,7 @@ def _load_rag():
         from rag.embedder import BGE
         from rag import config as rc
 
-        s = Searcher(index_dir=str(rc.INDEX_V2))
+        s = Searcher(index_dir=str(rc.INDEX_V2), drop_dup_books=True)
         s.dense = None  # faiss 内已有副本，释放 npy 备份
         _rag["searcher"] = s
         with open(rc.CORPUS / "chunk_texts.pkl", "rb") as f:

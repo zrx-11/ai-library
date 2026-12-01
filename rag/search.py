@@ -19,7 +19,7 @@ def norm_scores(s):
 
 
 class Searcher:
-    def __init__(self, load_sparse=True, index_dir=None):
+    def __init__(self, load_sparse=True, index_dir=None, drop_dup_books=False):
         from pathlib import Path
 
         idx = Path(index_dir) if index_dir else config.INDEX
@@ -38,20 +38,42 @@ class Searcher:
         self.books = {}
         for m in self.meta:
             self.books.setdefault(m["book"], []).append(m["id"])
+        # 书目去重：同一 PDF 被两套书名清洗规则各解析一次，块重复。
+        # 判定与明细见 rag/book_dedup.py 与 data/book_dedup.json。
+        self.drop_books = set()
+        if drop_dup_books:
+            f = idx.parent / "book_dedup.json"
+            if f.exists():
+                keep_map = json.loads(f.read_text(encoding="utf-8"))["keep_map"]
+                self.drop_books = set(keep_map.keys())
 
     # ---------- 单路召回 ----------
-    def dense_search(self, qvec, k=20):
+    def dense_search(self, qvec, k=20, drop_books=None):
         q = np.asarray(qvec, dtype=np.float32)
         q = q.reshape(1, -1) if q.ndim == 1 else q
         faiss.normalize_L2(q)
-        scores, ids = self.index.search(q, k)
-        return {int(i): float(s) for i, s in zip(ids[0], scores[0]) if i >= 0}
+        drop = self.drop_books if drop_books is None else drop_books
+        fetch = k * 2 if drop else k
+        scores, ids = self.index.search(q, fetch)
+        out = {}
+        for i, s in zip(ids[0], scores[0]):
+            if i < 0:
+                continue
+            if drop and self.meta[i]["book"] in drop:
+                continue
+            out[int(i)] = float(s)
+            if len(out) >= k:
+                break
+        return out
 
-    def sparse_search(self, qlex, k=20):
+    def sparse_search(self, qlex, k=20, drop_books=None):
         score = defaultdict(float)
         for tok, w in qlex.items():
             for doc_id, dw in self.postings.get(tok, ()):
                 score[doc_id] += w * dw
+        drop = self.drop_books if drop_books is None else drop_books
+        if drop:
+            score = {d: v for d, v in score.items() if self.meta[d]["book"] not in drop}
         top = sorted(score.items(), key=lambda x: -x[1])[:k]
         return dict(top)
 
@@ -77,9 +99,10 @@ class Searcher:
                 out[doc_id] = s if rank < per_book else s * decay
         return out
 
-    def search(self, qvec, qlex, k=20, mode="rrf", weights=(1.0, 1.0)):
-        d = self.dense_search(qvec, k=max(k * 3, 60))
-        s = self.sparse_search(qlex, k=max(k * 3, 60)) if self.postings else {}
+    def search(self, qvec, qlex, k=20, mode="rrf", weights=(1.0, 1.0), drop_books=None):
+        drop = self.drop_books if drop_books is None else drop_books
+        d = self.dense_search(qvec, k=max(k * 3, 60), drop_books=drop)
+        s = self.sparse_search(qlex, k=max(k * 3, 60), drop_books=drop) if self.postings else {}
         if mode == "dense":
             return dict(sorted(d.items(), key=lambda x: -x[1])[:k])
         if mode == "sparse":
