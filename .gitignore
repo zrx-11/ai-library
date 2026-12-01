@@ -46,3 +46,6 @@ Desktop.ini
 .env
 *.pem
 *.key
+
+# ---------- 实验截图（大文件不入库） ----------
+docs/实验记录/screenshots/
