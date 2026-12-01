@@ -1,0 +1,599 @@
+{
+  "n": 30,
+  "hit": 3,
+  "detail": [
+    {
+      "q": "周志华那本机器学习里，讲包裹式特征选择的那一节，好像提到一个用赌城名字命名的算法，具体叫啥",
+      "pred": "机器学习 Machine Learning (Chinese Edition) (Zhou Zhihua 周志华) (z",
+      "gold": "机器学习-周志华-书签带目录",
+      "ok": false,
+      "score": 7.6,
+      "top3": [
+        [
+          "机器学习 Machine Learning (C",
+          7.6
+        ],
+        [
+          "机器学习-周志华-书签带目录",
+          7.6
+        ],
+        [
+          "机器学习个人笔记完整版v4-21",
+          5.8
+        ]
+      ]
+    },
+    {
+      "q": "特征选择时直接拿学习器的最终性能当评价标准、反复训练模型来挑特征子集的方法，周志华书里是怎么讲的",
+      "pred": null,
+      "gold": "机器学习-周志华-书签带目录",
+      "ok": false,
+      "score": 5.8,
+      "top3": [
+        [
+          "机器学习-周志华-书签带目录",
+          5.8
+        ],
+        [
+          "机器学习 Machine Learning (C",
+          1.8
+        ],
+        [
+          "ARCH和GARCH模型",
+          1.2
+        ]
+      ]
+    },
+    {
+      "q": "In Zhou Zhihua's machine learning book, how does wrapper feature selection work, and what is the LVW algorithm named after Las Vegas?",
+      "pred": "$\\text{H}_{\\infty}$ Tracking Control via Variable Gain Gradient Descent-Based Integral Reinforcement Learning for Unknown Continuous Time Nonlinear System",
+      "gold": "机器学习-周志华-书签带目录",
+      "ok": false,
+      "score": 8.0,
+      "top3": [
+        [
+          "$\\text{H}_{\\infty}$ Trac",
+          8.0
+        ],
+        [
+          "(Quasi-)linear time algo",
+          8.0
+        ],
+        [
+          "3D Intracranial Aneurysm",
+          8.0
+        ]
+      ]
+    },
+    {
+      "q": "C Primer Plus 里那个按用电量分段算电费的程序例子，用符号常量写的，在第几章来着",
+      "pred": "C-Primer-Plus-第6版-中文版-美-史蒂芬-普拉达-Stephen",
+      "gold": "C-Primer-Plus-第6版-中文版-美-史蒂芬-普拉达-Stephen",
+      "ok": true,
+      "score": 8.0,
+      "top3": [
+        [
+          "C-Primer-Plus-第6版-中文版-美-",
+          8.0
+        ],
+        [
+          "Additive functions on sh",
+          5.0
+        ],
+        [
+          "CHIMERA: a wide-field, m",
+          5.0
+        ]
+      ]
+    },
+    {
+      "q": "用预处理的符号常量表示阶梯电价的分界点和费率、让改电价时只需改一处的 C 语言示例程序",
+      "pred": null,
+      "gold": "C-Primer-Plus-第6版-中文版-美-史蒂芬-普拉达-Stephen",
+      "ok": false,
+      "score": 1.2,
+      "top3": [
+        [
+          "数模新版视频课程第13讲-奇异值分解SVD和图形",
+          1.2
+        ],
+        [
+          "数模新版视频课程第13讲.奇异值分解SVD和图形",
+          1.2
+        ]
+      ]
+    },
+    {
+      "q": "The C Primer Plus example that computes electricity charges by kWh tiers using symbolic constants BASE1 and BASE2",
+      "pred": "A Comparative Study of Factor Models for Different Periods of the Electricity Spot Price Market",
+      "gold": "C-Primer-Plus-第6版-中文版-美-史蒂芬-普拉达-Stephen",
+      "ok": false,
+      "score": 8.0,
+      "top3": [
+        [
+          "A Comparative Study of F",
+          8.0
+        ],
+        [
+          "A New Model For Incorpor",
+          8.0
+        ],
+        [
+          "A Pricing Mechanism to J",
+          8.0
+        ]
+      ]
+    },
+    {
+      "q": "数学分析里有个反例，说函数在某点导数大于零，也保证不了那点附近单调递增，是哪个函数",
+      "pred": null,
+      "gold": "清华丘班之数学分析讲义-香蕉空间修订版-104303",
+      "ok": false,
+      "score": 5.8,
+      "top3": [
+        [
+          "数学分析 II",
+          5.8
+        ],
+        [
+          "数学分析3期中卷-原件整理与订正",
+          5.8
+        ],
+        [
+          "数学分析II",
+          5.8
+        ]
+      ]
+    },
+    {
+      "q": "一点处导数为正却不存在单调邻域的经典反例，丘班讲义里是怎么构造的",
+      "pred": null,
+      "gold": "清华丘班之数学分析讲义-香蕉空间修订版-104303",
+      "ok": false,
+      "score": 1.2,
+      "top3": [
+        [
+          "清华丘班之数学分析讲义-香蕉空间修订版-1043",
+          1.2
+        ],
+        [
+          "清华丘班之数学分析讲义（香蕉空间修订版）_104",
+          1.2
+        ]
+      ]
+    },
+    {
+      "q": "A function with positive derivative at a point but not monotone in any neighborhood — the counterexample in the Tsinghua mathematical analysis notes",
+      "pred": "$L_1/\\ell_1$-to-$L_1/\\ell_1$ analysis of linear positive impulsive systems with application to the $L_1/\\ell_1$-to-$L_1/\\ell_1$ interval observation of linear impulsive and switched systems",
+      "gold": "清华丘班之数学分析讲义-香蕉空间修订版-104303",
+      "ok": false,
+      "score": 8.0,
+      "top3": [
+        [
+          "$L_1/\\ell_1$-to-$L_1/\\el",
+          8.0
+        ],
+        [
+          "$p$-Adic Mathematical Ph",
+          8.0
+        ],
+        [
+          "A Christ-Kiselev maximal",
+          8.0
+        ]
+      ]
+    },
+    {
+      "q": "Java 语言程序设计进阶篇里讲网络编程那章，客户端把半径发给服务器、服务器算面积再传回去的例子",
+      "pred": "《Java语言程序设计：进阶篇》[第5版][王镁译制][机械工业出版社][978-7-111-19193-5][2006",
+      "gold": "《Java语言程序设计：进阶篇》[第5版][王镁译制][机械工业出版社][978-7-111-19193-5][2006",
+      "ok": true,
+      "score": 13.4,
+      "top3": [
+        [
+          "《Java语言程序设计：进阶篇》[第5版][王镁",
+          13.4
+        ],
+        [
+          "《Java语言程序设计(基础篇)》[第10版][",
+          11.6
+        ],
+        [
+          "《Java语言程序设计：基础篇》[第6版][万波",
+          11.6
+        ]
+      ]
+    },
+    {
+      "q": "Java socket 编程的入门例子：客户程序传一个圆的半径，服务端算出面积再回传",
+      "pred": null,
+      "gold": "《Java语言程序设计：进阶篇》[第5版][王镁译制][机械工业出版社][978-7-111-19193-5][2006",
+      "ok": false,
+      "score": 5.0,
+      "top3": [
+        [
+          "All the Way There and Ba",
+          5.0
+        ],
+        [
+          "hello-algo-1-3-0-zh-java",
+          5.0
+        ],
+        [
+          "hello-algo_1.3.0_zh_java",
+          5.0
+        ]
+      ]
+    },
+    {
+      "q": "In Java Language Programming (Advanced), the socket example where a client sends a radius and the server returns the computed area",
+      "pred": "A Market-Oriented Programming Environment and its Application to Distributed Multicommodity Flow Problems",
+      "gold": "《Java语言程序设计：进阶篇》[第5版][王镁译制][机械工业出版社][978-7-111-19193-5][2006",
+      "ok": false,
+      "score": 8.0,
+      "top3": [
+        [
+          "A Market-Oriented Progra",
+          8.0
+        ],
+        [
+          "A Review of Methodologie",
+          8.0
+        ],
+        [
+          "A Study of Language and ",
+          8.0
+        ]
+      ]
+    },
+    {
+      "q": "那本讲 forward deployed engineering 的书里，有个案例说马来西亚运营商用爱立信做意图驱动的网络运营",
+      "pred": "3-D macro/microporous-nanofibrous bacterial cellulose scaffolds seeded with BMP-2 preconditioned mesenchymal stem cells exhibit remarkable potential for bone tissue engineering",
+      "gold": "forward_deployed_engineering_guide-v0.3.0",
+      "ok": false,
+      "score": 8.0,
+      "top3": [
+        [
+          "3-D macro/microporous-na",
+          8.0
+        ],
+        [
+          "A Use-Case Driven Approa",
+          8.0
+        ],
+        [
+          "A single layer artificia",
+          8.0
+        ]
+      ]
+    },
+    {
+      "q": "从数据驱动转向意图驱动的网络运维，DNB 与 Ericsson 的落地案例收在哪一节",
+      "pred": null,
+      "gold": "forward_deployed_engineering_guide-v0.3.0",
+      "ok": false,
+      "score": 5.0,
+      "top3": [
+        [
+          "Integrating Generic Sens",
+          5.0
+        ],
+        [
+          "On groups with definable",
+          5.0
+        ],
+        [
+          "3 Lessons from Hyperinfl",
+          4.0
+        ]
+      ]
+    },
+    {
+      "q": "那本讲前排部署工程的书里，马来西亚运营商和爱立信转向意图驱动网络运营的案例卡",
+      "pred": null,
+      "gold": "forward_deployed_engineering_guide-v0.3.0",
+      "ok": false,
+      "score": 0,
+      "top3": []
+    },
+    {
+      "q": "华彤文那本普通化学原理里，电池电动势和电极电势那一章，能斯特方程在哪",
+      "pred": "普通化学原理 第4版 (华彤文) (z-library.sk, 1lib.sk, z-lib.sk)",
+      "gold": "普通化学原理 第4版 (华彤文) (z-library.sk, 1lib.sk, z-lib.sk)",
+      "ok": true,
+      "score": 11.4,
+      "top3": [
+        [
+          "普通化学原理 第4版 (华彤文) (z-libr",
+          11.4
+        ],
+        [
+          "普通化学原理-第4版-华彤文",
+          11.4
+        ],
+        [
+          "《嵌入式计算系统设计原理》[第4版][宫晓利译制",
+          1.2
+        ]
+      ]
+    },
+    {
+      "q": "原电池电动势怎么算、标准电极电势与浓度的影响（能斯特方程）在化学教材的哪一章",
+      "pred": null,
+      "gold": "普通化学原理 第4版 (华彤文) (z-library.sk, 1lib.sk, z-lib.sk)",
+      "ok": false,
+      "score": 1.2,
+      "top3": [
+        [
+          "2016国赛B题推荐国家一等奖小区开放对道路通行",
+          1.2
+        ],
+        [
+          "常微分方程 (柳斌) (z-library.sk",
+          1.2
+        ],
+        [
+          "常微分方程（第四版）习题详解",
+          1.2
+        ]
+      ]
+    },
+    {
+      "q": "Where does Hua Tongwen's General Chemistry cover battery EMF, electrode potentials and the Nernst equation?",
+      "pred": "$N$-soliton formula and blowup result of the Wadati-Konno-Ichikawa equation",
+      "gold": "普通化学原理 第4版 (华彤文) (z-library.sk, 1lib.sk, z-lib.sk)",
+      "ok": false,
+      "score": 8.0,
+      "top3": [
+        [
+          "$N$-soliton formula and ",
+          8.0
+        ],
+        [
+          "3-D macro/microporous-na",
+          8.0
+        ],
+        [
+          "A $q$-anaolg of the sixt",
+          8.0
+        ]
+      ]
+    },
+    {
+      "q": "hello-algo 那本图解数据结构里讲栈的部分，为什么说栈是先进后出，入栈出栈怎么操作",
+      "pred": "hello-algo-1-3-0-zh-c",
+      "gold": "hello-algo_1.3.0_zh_cpp",
+      "ok": false,
+      "score": 8.0,
+      "top3": [
+        [
+          "hello-algo-1-3-0-zh-c",
+          8.0
+        ],
+        [
+          "hello-algo-1-3-0-zh-cpp",
+          8.0
+        ],
+        [
+          "hello-algo-1-3-0-zh-csha",
+          8.0
+        ]
+      ]
+    },
+    {
+      "q": "把一摞盘子做类比、只能从顶部取放的线性结构，图解算法书里怎么解释",
+      "pred": null,
+      "gold": "hello-algo_1.3.0_zh_cpp",
+      "ok": false,
+      "score": 1.2,
+      "top3": [
+        [
+          "floyd算法",
+          1.2
+        ],
+        [
+          "算法详解-卷2-图算法和数据结构-美-蒂姆-拉夫",
+          1.2
+        ],
+        [
+          "粒子群算法",
+          1.2
+        ]
+      ]
+    },
+    {
+      "q": "How does the hello-algo book explain the stack as a LIFO structure, with push, pop and peek operations?",
+      "pred": "3D-structure of the Canes Venatici I Cloud",
+      "gold": "hello-algo_1.3.0_zh_cpp",
+      "ok": false,
+      "score": 8.0,
+      "top3": [
+        [
+          "3D-structure of the Cane",
+          8.0
+        ],
+        [
+          "A Butterfly in the Makin",
+          8.0
+        ],
+        [
+          "A Hybrid Framework for T",
+          8.0
+        ]
+      ]
+    },
+    {
+      "q": "数学手册里讲变分法的那一节，一阶变分和二阶变分是怎么推的，欧拉方程怎么来的",
+      "pred": null,
+      "gold": "数学手册-原书第10版-I-N-Bronshtein-布龙施泰因-etc",
+      "ok": false,
+      "score": 5.8,
+      "top3": [
+        [
+          "数学手册(原书第10版) (I. N. Bron",
+          5.8
+        ],
+        [
+          "数学手册-原书第10版-I-N-Bronshte",
+          5.8
+        ],
+        [
+          "常微分方程 (柳斌) (z-library.sk",
+          1.2
+        ]
+      ]
+    },
+    {
+      "q": "泛函极值问题里，把被积函数做泰勒展开、保留一次项与二次项分别得到什么",
+      "pred": null,
+      "gold": "数学手册-原书第10版-I-N-Bronshtein-布龙施泰因-etc",
+      "ok": false,
+      "score": 1.2,
+      "top3": [
+        [
+          "数模新版视频课程第8讲-图论最短路径问题",
+          1.2
+        ],
+        [
+          "数模新版视频课程第8讲.图论最短路径问题",
+          1.2
+        ]
+      ]
+    },
+    {
+      "q": "In the math handbook, the section on first and second variations in the calculus of variations — how is the Euler equation derived?",
+      "pred": "$N$-soliton formula and blowup result of the Wadati-Konno-Ichikawa equation",
+      "gold": "数学手册-原书第10版-I-N-Bronshtein-布龙施泰因-etc",
+      "ok": false,
+      "score": 8.0,
+      "top3": [
+        [
+          "$N$-soliton formula and ",
+          8.0
+        ],
+        [
+          "A $q$-anaolg of the sixt",
+          8.0
+        ],
+        [
+          "A Cycle-GAN Approach to ",
+          8.0
+        ]
+      ]
+    },
+    {
+      "q": "数学手册概率统计部分，学生 t 分布的密度函数和期望方差是怎么写的",
+      "pred": null,
+      "gold": "数学手册-原书第10版-I-N-Bronshtein-布龙施泰因-etc",
+      "ok": false,
+      "score": 5.8,
+      "top3": [
+        [
+          "数学手册(原书第10版) (I. N. Bron",
+          5.8
+        ],
+        [
+          "数学手册-原书第10版-I-N-Bronshte",
+          5.8
+        ],
+        [
+          "强基计划知识点-数学",
+          1.2
+        ]
+      ]
+    },
+    {
+      "q": "一个标准正态变量与独立的卡方变量相除得到的分布，自由度 m 的密度函数长什么样",
+      "pred": null,
+      "gold": "数学手册-原书第10版-I-N-Bronshtein-布龙施泰因-etc",
+      "ok": false,
+      "score": 1.2,
+      "top3": [
+        [
+          "一个64位操作系统的设计与实现",
+          1.2
+        ]
+      ]
+    },
+    {
+      "q": "Student's t distribution: its density function, expectation and variance in the probability section of the math handbook",
+      "pred": "3D Intracranial Aneurysm Classification and Segmentation via Unsupervised Dual-branch Learning",
+      "gold": "数学手册-原书第10版-I-N-Bronshtein-布龙施泰因-etc",
+      "ok": false,
+      "score": 8.0,
+      "top3": [
+        [
+          "3D Intracranial Aneurysm",
+          8.0
+        ],
+        [
+          "A Bias-Variance Framewor",
+          8.0
+        ],
+        [
+          "A Characterization of th",
+          8.0
+        ]
+      ]
+    },
+    {
+      "q": "吴恩达机器学习笔记里讲学习曲线那节，怎么用训练误差和验证误差判断是偏差还是方差问题",
+      "pred": null,
+      "gold": "机器学习个人笔记完整版v4-21",
+      "ok": false,
+      "score": 5.8,
+      "top3": [
+        [
+          "机器学习 Machine Learning (C",
+          5.8
+        ],
+        [
+          "机器学习-周志华-书签带目录",
+          5.8
+        ],
+        [
+          "机器学习个人笔记完整版v4-21",
+          5.8
+        ]
+      ]
+    },
+    {
+      "q": "把训练集误差与交叉验证误差画成样本量函数，用来诊断欠拟合的那张图叫什么",
+      "pred": null,
+      "gold": "机器学习个人笔记完整版v4-21",
+      "ok": false,
+      "score": 1.2,
+      "top3": [
+        [
+          "数模新版视频课程第4讲-拟合",
+          1.2
+        ],
+        [
+          "数模新版视频课程第4讲：拟合",
+          1.2
+        ]
+      ]
+    },
+    {
+      "q": "Andrew Ng's notes on learning curves: how to diagnose high bias versus variance from training and validation error plots",
+      "pred": "$\\text{H}_{\\infty}$ Tracking Control via Variable Gain Gradient Descent-Based Integral Reinforcement Learning for Unknown Continuous Time Nonlinear System",
+      "gold": "机器学习个人笔记完整版v4-21",
+      "ok": false,
+      "score": 8.0,
+      "top3": [
+        [
+          "$\\text{H}_{\\infty}$ Trac",
+          8.0
+        ],
+        [
+          "3D Intracranial Aneurysm",
+          8.0
+        ],
+        [
+          "A 1.6-mW Sparse Deep Lea",
+          8.0
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,347 @@
+{
+  "n": 30,
+  "flat": 0.4478,
+  "hier_no_rerank": {
+    "R": 0.1,
+    "MRR": 0.05,
+    "nDCG": 0.0669
+  },
+  "hier_rerank": {
+    "R": 0.1,
+    "MRR": 0.05,
+    "nDCG": 0.0689
+  },
+  "avg_candidates": 40.2,
+  "detail": [
+    {
+      "q": "周志华那本机器学习里，讲包裹式特征选择的那一节，好像提到一个用赌城名字命名的算法，具体叫啥",
+      "subtype": "oral",
+      "R_no": 0.0,
+      "MRR_no": 0.0,
+      "nDCG_no": 0.0,
+      "n_allowed": 31,
+      "R_re": 0.0,
+      "MRR_re": 0.0,
+      "nDCG_re": 0.0
+    },
+    {
+      "q": "特征选择时直接拿学习器的最终性能当评价标准、反复训练模型来挑特征子集的方法，周志华书里是怎么讲的",
+      "subtype": "paraphrase",
+      "R_no": 0.0,
+      "MRR_no": 0.0,
+      "nDCG_no": 0.0,
+      "n_allowed": 31,
+      "R_re": 0.0,
+      "MRR_re": 0.0,
+      "nDCG_re": 0.0
+    },
+    {
+      "q": "In Zhou Zhihua's machine learning book, how does wrapper feature selection work, and what is the LVW algorithm named after Las Vegas?",
+      "subtype": "crosslingual",
+      "R_no": 0.0,
+      "MRR_no": 0.0,
+      "nDCG_no": 0.0,
+      "n_allowed": 39,
+      "R_re": 0.0,
+      "MRR_re": 0.0,
+      "nDCG_re": 0.0
+    },
+    {
+      "q": "C Primer Plus 里那个按用电量分段算电费的程序例子，用符号常量写的，在第几章来着",
+      "subtype": "oral",
+      "R_no": 0.0,
+      "MRR_no": 0.0,
+      "nDCG_no": 0.0,
+      "n_allowed": 16,
+      "R_re": 0.0,
+      "MRR_re": 0.0,
+      "nDCG_re": 0.0
+    },
+    {
+      "q": "用预处理的符号常量表示阶梯电价的分界点和费率、让改电价时只需改一处的 C 语言示例程序",
+      "subtype": "paraphrase",
+      "R_no": 0.0,
+      "MRR_no": 0.0,
+      "nDCG_no": 0.0,
+      "n_allowed": 18,
+      "R_re": 0.0,
+      "MRR_re": 0.0,
+      "nDCG_re": 0.0
+    },
+    {
+      "q": "The C Primer Plus example that computes electricity charges by kWh tiers using symbolic constants BASE1 and BASE2",
+      "subtype": "crosslingual",
+      "R_no": 0.0,
+      "MRR_no": 0.0,
+      "nDCG_no": 0.0,
+      "n_allowed": 23,
+      "R_re": 0.0,
+      "MRR_re": 0.0,
+      "nDCG_re": 0.0
+    },
+    {
+      "q": "数学分析里有个反例，说函数在某点导数大于零，也保证不了那点附近单调递增，是哪个函数",
+      "subtype": "oral",
+      "R_no": 0.0,
+      "MRR_no": 0.0,
+      "nDCG_no": 0.0,
+      "n_allowed": 33,
+      "R_re": 0.0,
+      "MRR_re": 0.0,
+      "nDCG_re": 0.0
+    },
+    {
+      "q": "一点处导数为正却不存在单调邻域的经典反例，丘班讲义里是怎么构造的",
+      "subtype": "paraphrase",
+      "R_no": 0.0,
+      "MRR_no": 0.0,
+      "nDCG_no": 0.0,
+      "n_allowed": 81,
+      "R_re": 0.0,
+      "MRR_re": 0.0,
+      "nDCG_re": 0.0
+    },
+    {
+      "q": "A function with positive derivative at a point but not monotone in any neighborhood — the counterexample in the Tsinghua mathematical analysis notes",
+      "subtype": "crosslingual",
+      "R_no": 0.0,
+      "MRR_no": 0.0,
+      "nDCG_no": 0.0,
+      "n_allowed": 49,
+      "R_re": 0.0,
+      "MRR_re": 0.0,
+      "nDCG_re": 0.0
+    },
+    {
+      "q": "Java 语言程序设计进阶篇里讲网络编程那章，客户端把半径发给服务器、服务器算面积再传回去的例子",
+      "subtype": "oral",
+      "R_no": 0.0,
+      "MRR_no": 0.0,
+      "nDCG_no": 0.0,
+      "n_allowed": 34,
+      "R_re": 0.0,
+      "MRR_re": 0.0,
+      "nDCG_re": 0.0
+    },
+    {
+      "q": "Java socket 编程的入门例子：客户程序传一个圆的半径，服务端算出面积再回传",
+      "subtype": "paraphrase",
+      "R_no": 0.0,
+      "MRR_no": 0.0,
+      "nDCG_no": 0.0,
+      "n_allowed": 17,
+      "R_re": 0.0,
+      "MRR_re": 0.0,
+      "nDCG_re": 0.0
+    },
+    {
+      "q": "In Java Language Programming (Advanced), the socket example where a client sends a radius and the server returns the computed area",
+      "subtype": "crosslingual",
+      "R_no": 0.0,
+      "MRR_no": 0.0,
+      "nDCG_no": 0.0,
+      "n_allowed": 44,
+      "R_re": 0.0,
+      "MRR_re": 0.0,
+      "nDCG_re": 0.0
+    },
+    {
+      "q": "那本讲 forward deployed engineering 的书里，有个案例说马来西亚运营商用爱立信做意图驱动的网络运营",
+      "subtype": "oral",
+      "R_no": 1.0,
+      "MRR_no": 0.5,
+      "nDCG_no": 0.6766372988929881,
+      "n_allowed": 24,
+      "R_re": 1.0,
+      "MRR_re": 0.5,
+      "nDCG_re": 0.7226387152952866
+    },
+    {
+      "q": "从数据驱动转向意图驱动的网络运维，DNB 与 Ericsson 的落地案例收在哪一节",
+      "subtype": "paraphrase",
+      "R_no": 1.0,
+      "MRR_no": 0.5,
+      "nDCG_no": 0.6766372988929881,
+      "n_allowed": 34,
+      "R_re": 1.0,
+      "MRR_re": 0.5,
+      "nDCG_re": 0.6595293808496758
+    },
+    {
+      "q": "那本讲前排部署工程的书里，马来西亚运营商和爱立信转向意图驱动网络运营的案例卡",
+      "subtype": "crosslingual",
+      "R_no": 1.0,
+      "MRR_no": 0.5,
+      "nDCG_no": 0.653894291235738,
+      "n_allowed": 20,
+      "R_re": 1.0,
+      "MRR_re": 0.5,
+      "nDCG_re": 0.6836127878533236
+    },
+    {
+      "q": "华彤文那本普通化学原理里，电池电动势和电极电势那一章，能斯特方程在哪",
+      "subtype": "oral",
+      "R_no": 0.0,
+      "MRR_no": 0.0,
+      "nDCG_no": 0.0,
+      "n_allowed": 47,
+      "R_re": 0.0,
+      "MRR_re": 0.0,
+      "nDCG_re": 0.0
+    },
+    {
+      "q": "原电池电动势怎么算、标准电极电势与浓度的影响（能斯特方程）在化学教材的哪一章",
+      "subtype": "paraphrase",
+      "R_no": 0.0,
+      "MRR_no": 0.0,
+      "nDCG_no": 0.0,
+      "n_allowed": 124,
+      "R_re": 0.0,
+      "MRR_re": 0.0,
+      "nDCG_re": 0.0
+    },
+    {
+      "q": "Where does Hua Tongwen's General Chemistry cover battery EMF, electrode potentials and the Nernst equation?",
+      "subtype": "crosslingual",
+      "R_no": 0.0,
+      "MRR_no": 0.0,
+      "nDCG_no": 0.0,
+      "n_allowed": 38,
+      "R_re": 0.0,
+      "MRR_re": 0.0,
+      "nDCG_re": 0.0
+    },
+    {
+      "q": "hello-algo 那本图解数据结构里讲栈的部分，为什么说栈是先进后出，入栈出栈怎么操作",
+      "subtype": "oral",
+      "R_no": 0.0,
+      "MRR_no": 0.0,
+      "nDCG_no": 0.0,
+      "n_allowed": 25,
+      "R_re": 0.0,
+      "MRR_re": 0.0,
+      "nDCG_re": 0.0
+    },
+    {
+      "q": "把一摞盘子做类比、只能从顶部取放的线性结构，图解算法书里怎么解释",
+      "subtype": "paraphrase",
+      "R_no": 0.0,
+      "MRR_no": 0.0,
+      "nDCG_no": 0.0,
+      "n_allowed": 8,
+      "R_re": 0.0,
+      "MRR_re": 0.0,
+      "nDCG_re": 0.0
+    },
+    {
+      "q": "How does the hello-algo book explain the stack as a LIFO structure, with push, pop and peek operations?",
+      "subtype": "crosslingual",
+      "R_no": 0.0,
+      "MRR_no": 0.0,
+      "nDCG_no": 0.0,
+      "n_allowed": 43,
+      "R_re": 0.0,
+      "MRR_re": 0.0,
+      "nDCG_re": 0.0
+    },
+    {
+      "q": "数学手册里讲变分法的那一节，一阶变分和二阶变分是怎么推的，欧拉方程怎么来的",
+      "subtype": "oral",
+      "R_no": 0.0,
+      "MRR_no": 0.0,
+      "nDCG_no": 0.0,
+      "n_allowed": 16,
+      "R_re": 0.0,
+      "MRR_re": 0.0,
+      "nDCG_re": 0.0
+    },
+    {
+      "q": "泛函极值问题里，把被积函数做泰勒展开、保留一次项与二次项分别得到什么",
+      "subtype": "paraphrase",
+      "R_no": 0.0,
+      "MRR_no": 0.0,
+      "nDCG_no": 0.0,
+      "n_allowed": 21,
+      "R_re": 0.0,
+      "MRR_re": 0.0,
+      "nDCG_re": 0.0
+    },
+    {
+      "q": "In the math handbook, the section on first and second variations in the calculus of variations — how is the Euler equation derived?",
+      "subtype": "crosslingual",
+      "R_no": 0.0,
+      "MRR_no": 0.0,
+      "nDCG_no": 0.0,
+      "n_allowed": 37,
+      "R_re": 0.0,
+      "MRR_re": 0.0,
+      "nDCG_re": 0.0
+    },
+    {
+      "q": "数学手册概率统计部分，学生 t 分布的密度函数和期望方差是怎么写的",
+      "subtype": "oral",
+      "R_no": 0.0,
+      "MRR_no": 0.0,
+      "nDCG_no": 0.0,
+      "n_allowed": 25,
+      "R_re": 0.0,
+      "MRR_re": 0.0,
+      "nDCG_re": 0.0
+    },
+    {
+      "q": "一个标准正态变量与独立的卡方变量相除得到的分布，自由度 m 的密度函数长什么样",
+      "subtype": "paraphrase",
+      "R_no": 0.0,
+      "MRR_no": 0.0,
+      "nDCG_no": 0.0,
+      "n_allowed": 26,
+      "R_re": 0.0,
+      "MRR_re": 0.0,
+      "nDCG_re": 0.0
+    },
+    {
+      "q": "Student's t distribution: its density function, expectation and variance in the probability section of the math handbook",
+      "subtype": "crosslingual",
+      "R_no": 0.0,
+      "MRR_no": 0.0,
+      "nDCG_no": 0.0,
+      "n_allowed": 191,
+      "R_re": 0.0,
+      "MRR_re": 0.0,
+      "nDCG_re": 0.0
+    },
+    {
+      "q": "吴恩达机器学习笔记里讲学习曲线那节，怎么用训练误差和验证误差判断是偏差还是方差问题",
+      "subtype": "oral",
+      "R_no": 0.0,
+      "MRR_no": 0.0,
+      "nDCG_no": 0.0,
+      "n_allowed": 24,
+      "R_re": 0.0,
+      "MRR_re": 0.0,
+      "nDCG_re": 0.0
+    },
+    {
+      "q": "把训练集误差与交叉验证误差画成样本量函数，用来诊断欠拟合的那张图叫什么",
+      "subtype": "paraphrase",
+      "R_no": 0.0,
+      "MRR_no": 0.0,
+      "nDCG_no": 0.0,
+      "n_allowed": 47,
+      "R_re": 0.0,
+      "MRR_re": 0.0,
+      "nDCG_re": 0.0
+    },
+    {
+      "q": "Andrew Ng's notes on learning curves: how to diagnose high bias versus variance from training and validation error plots",
+      "subtype": "crosslingual",
+      "R_no": 0.0,
+      "MRR_no": 0.0,
+      "nDCG_no": 0.0,
+      "n_allowed": 40,
+      "R_re": 0.0,
+      "MRR_re": 0.0,
+      "nDCG_re": 0.0
+    }
+  ]
+}
