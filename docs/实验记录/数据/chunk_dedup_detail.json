@@ -1,0 +1,126 @@
+{
+  "alive_chunks": 304607,
+  "groups": 7199,
+  "redundant": 8775,
+  "category": {
+    "series": {
+      "groups": 608,
+      "redundant": 1796
+    },
+    "cross_book": {
+      "groups": 972,
+      "redundant": 1350
+    },
+    "inner": {
+      "groups": 5611,
+      "redundant": 5621
+    },
+    "paper": {
+      "groups": 8,
+      "redundant": 8
+    }
+  },
+  "cross_pairs_top": [
+    {
+      "pair": "AI机理深度研习系列_全五册合订本 × 第二册-从信息论做科研",
+      "n": 168
+    },
+    {
+      "pair": "AI机理深度研习系列_全五册合订本 × 第五册-AI时代下的运筹学",
+      "n": 164
+    },
+    {
+      "pair": "AI机理深度研习系列_全五册合订本 × 第一册-Transformer推导30讲",
+      "n": 159
+    },
+    {
+      "pair": "B4 × [2017年国赛高教杯奖B题]华中科技大学-",
+      "n": 148
+    },
+    {
+      "pair": "淡水养殖池塘华发生及自净化研究 × 皮尔逊相关系数：常州大学一等奖淡水养殖池塘水",
+      "n": 142
+    },
+    {
+      "pair": "A201815016006_孟祥宇_吴淑晨_ × A2018年A题大学生数模赛论文展示001",
+      "n": 128
+    },
+    {
+      "pair": "AI机理深度研习系列_全五册合订本 × 第四册-Agent你需要懂什么",
+      "n": 103
+    },
+    {
+      "pair": "2017年全国大学生数学建模竞赛论文展示（A × A3",
+      "n": 98
+    },
+    {
+      "pair": "D1 × [2016年国赛高教杯奖D题]蚌埠士官学院-",
+      "n": 84
+    },
+    {
+      "pair": "2017年全国大学生数学建模竞赛论文展示（B × B1",
+      "n": 80
+    },
+    {
+      "pair": "A201827010009_马越好_任嘉睿_ × A题-基于非稳态导热的高温作业专用服装设计",
+      "n": 76
+    }
+  ],
+  "gold_conflicts": [
+    {
+      "q": "hello-algo 那本图解数据结构里讲栈的部分，为什么说栈是先进",
+      "type": "chapter",
+      "n_gold": 9,
+      "n_hit": 3
+    },
+    {
+      "q": "把一摞盘子做类比、只能从顶部取放的线性结构，图解算法书里怎么解释",
+      "type": "chapter",
+      "n_gold": 9,
+      "n_hit": 3
+    },
+    {
+      "q": "How does the hello-algo book expla",
+      "type": "chapter",
+      "n_gold": 9,
+      "n_hit": 3
+    },
+    {
+      "q": "Transformer 里前馈网络为什么叫逐位置的 MLP，中间层维",
+      "type": "content",
+      "n_gold": 1,
+      "n_hit": 1
+    },
+    {
+      "q": "注意力负责交换信息，那 FFN 负责什么，同一个两层网络在序列每个位",
+      "type": "content",
+      "n_gold": 1,
+      "n_hit": 1
+    },
+    {
+      "q": "Why is the Transformer FFN called ",
+      "type": "content",
+      "n_gold": 1,
+      "n_hit": 1
+    },
+    {
+      "q": "hello-algo 的 Go 版里，为什么说哈希表既是线性结构又是",
+      "type": "content",
+      "n_gold": 1,
+      "n_hit": 1
+    },
+    {
+      "q": "哈希表底层数组的桶里可能挂链表也可能挂红黑树，这种结构到底算什么类型",
+      "type": "content",
+      "n_gold": 1,
+      "n_hit": 1
+    },
+    {
+      "q": "Why does hello-algo say a hash tab",
+      "type": "content",
+      "n_gold": 1,
+      "n_hit": 1
+    }
+  ],
+  "net_deletable": 8770
+}

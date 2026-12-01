@@ -38,42 +38,55 @@ class Searcher:
         self.books = {}
         for m in self.meta:
             self.books.setdefault(m["book"], []).append(m["id"])
-        # 书目去重：同一 PDF 被两套书名清洗规则各解析一次，块重复。
-        # 判定与明细见 rag/book_dedup.py 与 data/book_dedup.json。
+        # 语料去重：书目级（同一 PDF 被两套书名各解析一次）+ 块级（完全重复的正文）。
+        # 明细见 rag/book_dedup.py、rag/chunk_dedup.py 与 data/dedup_manifest.json。
         self.drop_books = set()
+        self.drop_chunks = set()
         if drop_dup_books:
-            f = idx.parent / "book_dedup.json"
-            if f.exists():
-                keep_map = json.loads(f.read_text(encoding="utf-8"))["keep_map"]
-                self.drop_books = set(keep_map.keys())
+            man = idx.parent / "dedup_manifest.json"
+            if man.exists():
+                j = json.loads(man.read_text(encoding="utf-8"))
+                self.drop_books = set(j.get("drop_books", []))
+                self.drop_chunks = set(j.get("drop_chunks", []))
+            else:
+                f = idx.parent / "book_dedup.json"
+                if f.exists():
+                    self.drop_books = set(json.loads(f.read_text(encoding="utf-8"))["keep_map"].keys())
 
     # ---------- 单路召回 ----------
-    def dense_search(self, qvec, k=20, drop_books=None):
+    def dense_search(self, qvec, k=20, drop_books=None, drop_chunks=None):
         q = np.asarray(qvec, dtype=np.float32)
         q = q.reshape(1, -1) if q.ndim == 1 else q
         faiss.normalize_L2(q)
-        drop = self.drop_books if drop_books is None else drop_books
-        fetch = k * 2 if drop else k
+        dropb = self.drop_books if drop_books is None else drop_books
+        dropc = self.drop_chunks if drop_chunks is None else drop_chunks
+        fetch = k * 10 if (dropb or dropc) else k
         scores, ids = self.index.search(q, fetch)
         out = {}
         for i, s in zip(ids[0], scores[0]):
             if i < 0:
                 continue
-            if drop and self.meta[i]["book"] in drop:
+            ii = int(i)
+            if dropb and self.meta[ii]["book"] in dropb:
                 continue
-            out[int(i)] = float(s)
+            if dropc and ii in dropc:
+                continue
+            out[ii] = float(s)
             if len(out) >= k:
                 break
         return out
 
-    def sparse_search(self, qlex, k=20, drop_books=None):
+    def sparse_search(self, qlex, k=20, drop_books=None, drop_chunks=None):
         score = defaultdict(float)
         for tok, w in qlex.items():
             for doc_id, dw in self.postings.get(tok, ()):
                 score[doc_id] += w * dw
-        drop = self.drop_books if drop_books is None else drop_books
-        if drop:
-            score = {d: v for d, v in score.items() if self.meta[d]["book"] not in drop}
+        dropb = self.drop_books if drop_books is None else drop_books
+        dropc = self.drop_chunks if drop_chunks is None else drop_chunks
+        if dropb:
+            score = {d: v for d, v in score.items() if self.meta[d]["book"] not in dropb}
+        if dropc:
+            score = {d: v for d, v in score.items() if d not in dropc}
         top = sorted(score.items(), key=lambda x: -x[1])[:k]
         return dict(top)
 
@@ -99,10 +112,13 @@ class Searcher:
                 out[doc_id] = s if rank < per_book else s * decay
         return out
 
-    def search(self, qvec, qlex, k=20, mode="rrf", weights=(1.0, 1.0), drop_books=None):
-        drop = self.drop_books if drop_books is None else drop_books
-        d = self.dense_search(qvec, k=max(k * 3, 60), drop_books=drop)
-        s = self.sparse_search(qlex, k=max(k * 3, 60), drop_books=drop) if self.postings else {}
+    def search(self, qvec, qlex, k=20, mode="rrf", weights=(1.0, 1.0),
+               drop_books=None, drop_chunks=None):
+        dropb = self.drop_books if drop_books is None else drop_books
+        dropc = self.drop_chunks if drop_chunks is None else drop_chunks
+        d = self.dense_search(qvec, k=max(k * 3, 60), drop_books=dropb, drop_chunks=dropc)
+        s = (self.sparse_search(qlex, k=max(k * 3, 60), drop_books=dropb, drop_chunks=dropc)
+             if self.postings else {})
         if mode == "dense":
             return dict(sorted(d.items(), key=lambda x: -x[1])[:k])
         if mode == "sparse":
