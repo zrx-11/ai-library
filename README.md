@@ -49,13 +49,15 @@ graph TD
     APP --> PROB["problems.py · OCR"]
     APP --> AGENT["agent.py · L1 关键词 / L2 向量"]
     APP --> DT["agent_dt.py · DeepTutor 桥"]
+    APP --> RAG["rag/ · 33.7 万块检索（课程实验）"]
     AGENT --> DB
     AGENT --> VEC["Chroma + bge-small-zh-v1.5"]
+    RAG --> IDX2["data/index_v2 · FAISS + 学习型稀疏"]
     BOOKS --> FS["data/：books、covers、snapshots、problems"]
     LINKS --> FS
 ```
 
-九个业务模块，2,460 行；前端两个模板，1,631 行；37 个路由。模块之间的实际依赖（236 节点、503 边）见 `docs/graph/架构总览.html`。
+九个业务模块，2,460 行；前端三个模板（index、reader、rag_search），1,631 + 6 行；41 个路由。模块之间的实际依赖（236 节点、503 边）见 `docs/graph/架构总览.html`。检索语料是独立的 54.9 GB 书库（6,608 个文件），与 items 表里的 519 条不是同一套数据。
 
 ---
 
