@@ -1,0 +1,1441 @@
+{
+  "weights": [
+    0.1,
+    0.15,
+    0.2,
+    0.25,
+    0.3,
+    0.35,
+    0.4,
+    0.45,
+    0.5,
+    0.55,
+    0.6,
+    0.65,
+    0.7,
+    0.75,
+    0.8,
+    0.85,
+    0.9
+  ],
+  "metrics": {
+    "R": {
+      "grid": {
+        "0.10": 0.3981,
+        "0.15": 0.4689,
+        "0.20": 0.4724,
+        "0.25": 0.4933,
+        "0.30": 0.5029,
+        "0.35": 0.5085,
+        "0.40": 0.514,
+        "0.45": 0.5046,
+        "0.50": 0.5046,
+        "0.55": 0.5083,
+        "0.60": 0.5101,
+        "0.65": 0.5101,
+        "0.70": 0.5092,
+        "0.75": 0.4992,
+        "0.80": 0.4881,
+        "0.85": 0.4881,
+        "0.90": 0.4881
+      },
+      "global_best": {
+        "w": 0.4,
+        "avg": 0.514
+      },
+      "loo": {
+        "avg": 0.5085,
+        "gain": -0.0056
+      },
+      "subtype_policy": {
+        "w": {
+          "crosslingual": 0.55,
+          "oral": 0.75,
+          "paraphrase": 0.4
+        },
+        "avg": 0.5168,
+        "gain": 0.0028
+      },
+      "type_policy": {
+        "w": {
+          "chapter": 0.25,
+          "content": 0.15,
+          "paper_topic": 0.7
+        },
+        "avg": 0.5214
+      },
+      "oracle": {
+        "avg": 0.5446,
+        "gain": 0.0306,
+        "n_sensitive": 37,
+        "avg_on_sensitive": 0.6156
+      },
+      "curves": {
+        "by_subtype": {
+          "crosslingual": [
+            0.3489,
+            0.4867,
+            0.4683,
+            0.472,
+            0.4831,
+            0.4943,
+            0.5054,
+            0.5054,
+            0.5054,
+            0.5109,
+            0.5109,
+            0.5109,
+            0.5026,
+            0.5026,
+            0.5026,
+            0.5026,
+            0.5026
+          ],
+          "oral": [
+            0.4511,
+            0.5078,
+            0.5167,
+            0.5478,
+            0.5533,
+            0.5589,
+            0.5589,
+            0.5472,
+            0.5472,
+            0.5472,
+            0.5528,
+            0.5528,
+            0.5583,
+            0.5617,
+            0.5617,
+            0.5617,
+            0.5617
+          ],
+          "paraphrase": [
+            0.3944,
+            0.4122,
+            0.4322,
+            0.46,
+            0.4722,
+            0.4722,
+            0.4778,
+            0.4611,
+            0.4611,
+            0.4667,
+            0.4667,
+            0.4667,
+            0.4667,
+            0.4333,
+            0.4,
+            0.4,
+            0.4
+          ]
+        },
+        "by_type": {
+          "chapter": [
+            0.32,
+            0.39,
+            0.3928,
+            0.4054,
+            0.4054,
+            0.4054,
+            0.4054,
+            0.377,
+            0.377,
+            0.377,
+            0.377,
+            0.377,
+            0.3687,
+            0.372,
+            0.3387,
+            0.3387,
+            0.3387
+          ],
+          "content": [
+            0.7667,
+            0.8,
+            0.7667,
+            0.8,
+            0.8,
+            0.8,
+            0.8,
+            0.8,
+            0.8,
+            0.8,
+            0.8,
+            0.8,
+            0.8,
+            0.7667,
+            0.7667,
+            0.7667,
+            0.7667
+          ],
+          "paper_topic": [
+            0.1078,
+            0.2167,
+            0.2578,
+            0.2744,
+            0.3033,
+            0.32,
+            0.3367,
+            0.3367,
+            0.3367,
+            0.3478,
+            0.3533,
+            0.3533,
+            0.3589,
+            0.3589,
+            0.3589,
+            0.3589,
+            0.3589
+          ]
+        }
+      }
+    },
+    "MRR": {
+      "grid": {
+        "0.10": 0.2632,
+        "0.15": 0.286,
+        "0.20": 0.3059,
+        "0.25": 0.3301,
+        "0.30": 0.3401,
+        "0.35": 0.3752,
+        "0.40": 0.3794,
+        "0.45": 0.3859,
+        "0.50": 0.4781,
+        "0.55": 0.4888,
+        "0.60": 0.5034,
+        "0.65": 0.5168,
+        "0.70": 0.5272,
+        "0.75": 0.5274,
+        "0.80": 0.5384,
+        "0.85": 0.5356,
+        "0.90": 0.5276
+      },
+      "global_best": {
+        "w": 0.8,
+        "avg": 0.5384
+      },
+      "loo": {
+        "avg": 0.5328,
+        "gain": -0.0056
+      },
+      "subtype_policy": {
+        "w": {
+          "crosslingual": 0.8,
+          "oral": 0.85,
+          "paraphrase": 0.7
+        },
+        "avg": 0.5495,
+        "gain": 0.0112
+      },
+      "type_policy": {
+        "w": {
+          "chapter": 0.8,
+          "content": 0.7,
+          "paper_topic": 0.8
+        },
+        "avg": 0.5417
+      },
+      "oracle": {
+        "avg": 0.5671,
+        "gain": 0.0288,
+        "n_sensitive": 52,
+        "avg_on_sensitive": 0.7027
+      },
+      "curves": {
+        "by_subtype": {
+          "crosslingual": [
+            0.1315,
+            0.18,
+            0.2059,
+            0.2478,
+            0.2629,
+            0.3239,
+            0.3364,
+            0.3448,
+            0.4948,
+            0.5242,
+            0.5242,
+            0.5464,
+            0.5556,
+            0.5548,
+            0.5937,
+            0.5926,
+            0.5926
+          ],
+          "oral": [
+            0.3773,
+            0.3887,
+            0.4061,
+            0.4291,
+            0.4344,
+            0.4542,
+            0.4517,
+            0.4589,
+            0.5187,
+            0.527,
+            0.5537,
+            0.5704,
+            0.5917,
+            0.5972,
+            0.6028,
+            0.6206,
+            0.6039
+          ],
+          "paraphrase": [
+            0.2807,
+            0.2893,
+            0.3057,
+            0.3134,
+            0.3229,
+            0.3476,
+            0.3502,
+            0.3541,
+            0.4208,
+            0.4153,
+            0.4324,
+            0.4335,
+            0.4344,
+            0.4303,
+            0.4187,
+            0.3937,
+            0.3864
+          ]
+        },
+        "by_type": {
+          "chapter": [
+            0.2786,
+            0.2916,
+            0.3026,
+            0.309,
+            0.3166,
+            0.3257,
+            0.3254,
+            0.3288,
+            0.3367,
+            0.3503,
+            0.3536,
+            0.3557,
+            0.3806,
+            0.3914,
+            0.4075,
+            0.392,
+            0.3737
+          ],
+          "content": [
+            0.4554,
+            0.4668,
+            0.4739,
+            0.4968,
+            0.5056,
+            0.5298,
+            0.5348,
+            0.5353,
+            0.6187,
+            0.6206,
+            0.6206,
+            0.6362,
+            0.637,
+            0.627,
+            0.627,
+            0.6343,
+            0.6287
+          ],
+          "paper_topic": [
+            0.0556,
+            0.0997,
+            0.1412,
+            0.1846,
+            0.1981,
+            0.2703,
+            0.2781,
+            0.2937,
+            0.4789,
+            0.4956,
+            0.5361,
+            0.5583,
+            0.5639,
+            0.5639,
+            0.5806,
+            0.5806,
+            0.5806
+          ]
+        }
+      }
+    },
+    "nDCG": {
+      "grid": {
+        "0.10": 0.3417,
+        "0.15": 0.3912,
+        "0.20": 0.4114,
+        "0.25": 0.4382,
+        "0.30": 0.4496,
+        "0.35": 0.4722,
+        "0.40": 0.479,
+        "0.45": 0.4838,
+        "0.50": 0.5331,
+        "0.55": 0.5432,
+        "0.60": 0.5512,
+        "0.65": 0.5588,
+        "0.70": 0.5654,
+        "0.75": 0.5655,
+        "0.80": 0.5673,
+        "0.85": 0.5652,
+        "0.90": 0.5604
+      },
+      "global_best": {
+        "w": 0.8,
+        "avg": 0.5673
+      },
+      "loo": {
+        "avg": 0.5566,
+        "gain": -0.0107
+      },
+      "subtype_policy": {
+        "w": {
+          "crosslingual": 0.8,
+          "oral": 0.85,
+          "paraphrase": 0.7
+        },
+        "avg": 0.5821,
+        "gain": 0.0148
+      },
+      "type_policy": {
+        "w": {
+          "chapter": 0.75,
+          "content": 0.7,
+          "paper_topic": 0.85
+        },
+        "avg": 0.5734
+      },
+      "oracle": {
+        "avg": 0.6094,
+        "gain": 0.0421,
+        "n_sensitive": 57,
+        "avg_on_sensitive": 0.7647
+      },
+      "curves": {
+        "by_subtype": {
+          "crosslingual": [
+            0.2103,
+            0.317,
+            0.3293,
+            0.3709,
+            0.3886,
+            0.433,
+            0.4442,
+            0.4526,
+            0.5361,
+            0.5588,
+            0.5615,
+            0.5776,
+            0.5834,
+            0.5829,
+            0.6069,
+            0.6064,
+            0.6059
+          ],
+          "oral": [
+            0.4569,
+            0.4801,
+            0.4994,
+            0.5313,
+            0.5381,
+            0.5493,
+            0.5536,
+            0.5568,
+            0.5844,
+            0.5971,
+            0.6111,
+            0.6165,
+            0.6302,
+            0.6395,
+            0.6439,
+            0.6569,
+            0.6493
+          ],
+          "paraphrase": [
+            0.3579,
+            0.3765,
+            0.4055,
+            0.4123,
+            0.422,
+            0.4342,
+            0.4391,
+            0.4421,
+            0.4787,
+            0.4737,
+            0.481,
+            0.4823,
+            0.4825,
+            0.4742,
+            0.4511,
+            0.4321,
+            0.4259
+          ]
+        },
+        "by_type": {
+          "chapter": [
+            0.345,
+            0.3781,
+            0.3899,
+            0.401,
+            0.408,
+            0.414,
+            0.414,
+            0.4139,
+            0.4206,
+            0.4324,
+            0.4349,
+            0.436,
+            0.4546,
+            0.4656,
+            0.463,
+            0.4513,
+            0.4419
+          ],
+          "content": [
+            0.5274,
+            0.545,
+            0.5447,
+            0.5711,
+            0.5782,
+            0.5977,
+            0.6016,
+            0.602,
+            0.6635,
+            0.6651,
+            0.6651,
+            0.6763,
+            0.6771,
+            0.6619,
+            0.6619,
+            0.6665,
+            0.6617
+          ],
+          "paper_topic": [
+            0.1527,
+            0.2504,
+            0.2997,
+            0.3424,
+            0.3626,
+            0.4048,
+            0.4213,
+            0.4356,
+            0.515,
+            0.5321,
+            0.5535,
+            0.564,
+            0.5645,
+            0.5691,
+            0.577,
+            0.5777,
+            0.5776
+          ]
+        }
+      }
+    }
+  },
+  "detail": [
+    {
+      "i": 0,
+      "type": "chapter",
+      "subtype": "oral",
+      "R_global": 0.3333,
+      "R_oracle": 0.3333,
+      "MRR_global": 1.0,
+      "MRR_oracle": 1.0,
+      "best_w_mrr": 0.1
+    },
+    {
+      "i": 1,
+      "type": "chapter",
+      "subtype": "paraphrase",
+      "R_global": 0.0,
+      "R_oracle": 0.3333,
+      "MRR_global": 0.0,
+      "MRR_oracle": 0.25,
+      "best_w_mrr": 0.1
+    },
+    {
+      "i": 2,
+      "type": "chapter",
+      "subtype": "crosslingual",
+      "R_global": 0.6667,
+      "R_oracle": 0.6667,
+      "MRR_global": 1.0,
+      "MRR_oracle": 1.0,
+      "best_w_mrr": 0.1
+    },
+    {
+      "i": 3,
+      "type": "chapter",
+      "subtype": "oral",
+      "R_global": 0.2,
+      "R_oracle": 0.2,
+      "MRR_global": 0.3333,
+      "MRR_oracle": 0.3333,
+      "best_w_mrr": 0.7
+    },
+    {
+      "i": 4,
+      "type": "chapter",
+      "subtype": "paraphrase",
+      "R_global": 0.2,
+      "R_oracle": 0.2,
+      "MRR_global": 1.0,
+      "MRR_oracle": 1.0,
+      "best_w_mrr": 0.1
+    },
+    {
+      "i": 5,
+      "type": "chapter",
+      "subtype": "crosslingual",
+      "R_global": 0.8,
+      "R_oracle": 0.8,
+      "MRR_global": 1.0,
+      "MRR_oracle": 1.0,
+      "best_w_mrr": 0.1
+    },
+    {
+      "i": 6,
+      "type": "chapter",
+      "subtype": "oral",
+      "R_global": 0.0,
+      "R_oracle": 0.0,
+      "MRR_global": 0.0,
+      "MRR_oracle": 0.0,
+      "best_w_mrr": 0.1
+    },
+    {
+      "i": 7,
+      "type": "chapter",
+      "subtype": "paraphrase",
+      "R_global": 0.0,
+      "R_oracle": 0.0,
+      "MRR_global": 0.0,
+      "MRR_oracle": 0.0,
+      "best_w_mrr": 0.1
+    },
+    {
+      "i": 8,
+      "type": "chapter",
+      "subtype": "crosslingual",
+      "R_global": 0.0,
+      "R_oracle": 0.0,
+      "MRR_global": 0.0,
+      "MRR_oracle": 0.0,
+      "best_w_mrr": 0.1
+    },
+    {
+      "i": 9,
+      "type": "chapter",
+      "subtype": "oral",
+      "R_global": 0.1,
+      "R_oracle": 0.1,
+      "MRR_global": 1.0,
+      "MRR_oracle": 1.0,
+      "best_w_mrr": 0.7
+    },
+    {
+      "i": 10,
+      "type": "chapter",
+      "subtype": "paraphrase",
+      "R_global": 0.1,
+      "R_oracle": 0.1,
+      "MRR_global": 0.5,
+      "MRR_oracle": 0.5,
+      "best_w_mrr": 0.55
+    },
+    {
+      "i": 11,
+      "type": "chapter",
+      "subtype": "crosslingual",
+      "R_global": 0.1,
+      "R_oracle": 0.1,
+      "MRR_global": 1.0,
+      "MRR_oracle": 1.0,
+      "best_w_mrr": 0.8
+    },
+    {
+      "i": 12,
+      "type": "chapter",
+      "subtype": "oral",
+      "R_global": 1.0,
+      "R_oracle": 1.0,
+      "MRR_global": 0.5,
+      "MRR_oracle": 0.5,
+      "best_w_mrr": 0.1
+    },
+    {
+      "i": 13,
+      "type": "chapter",
+      "subtype": "paraphrase",
+      "R_global": 1.0,
+      "R_oracle": 1.0,
+      "MRR_global": 0.5,
+      "MRR_oracle": 0.5,
+      "best_w_mrr": 0.1
+    },
+    {
+      "i": 14,
+      "type": "chapter",
+      "subtype": "crosslingual",
+      "R_global": 0.75,
+      "R_oracle": 1.0,
+      "MRR_global": 0.5,
+      "MRR_oracle": 0.5,
+      "best_w_mrr": 0.1
+    },
+    {
+      "i": 15,
+      "type": "chapter",
+      "subtype": "oral",
+      "R_global": 0.2,
+      "R_oracle": 0.2,
+      "MRR_global": 0.1667,
+      "MRR_oracle": 0.3333,
+      "best_w_mrr": 0.1
+    },
+    {
+      "i": 16,
+      "type": "chapter",
+      "subtype": "paraphrase",
+      "R_global": 0.1,
+      "R_oracle": 0.1,
+      "MRR_global": 0.1429,
+      "MRR_oracle": 0.1429,
+      "best_w_mrr": 0.8
+    },
+    {
+      "i": 17,
+      "type": "chapter",
+      "subtype": "crosslingual",
+      "R_global": 0.0,
+      "R_oracle": 0.0,
+      "MRR_global": 0.0,
+      "MRR_oracle": 0.0,
+      "best_w_mrr": 0.1
+    },
+    {
+      "i": 18,
+      "type": "chapter",
+      "subtype": "oral",
+      "R_global": 0.0,
+      "R_oracle": 0.0,
+      "MRR_global": 0.0,
+      "MRR_oracle": 0.0,
+      "best_w_mrr": 0.1
+    },
+    {
+      "i": 19,
+      "type": "chapter",
+      "subtype": "paraphrase",
+      "R_global": 0.0,
+      "R_oracle": 0.0,
+      "MRR_global": 0.0,
+      "MRR_oracle": 0.0,
+      "best_w_mrr": 0.1
+    },
+    {
+      "i": 20,
+      "type": "chapter",
+      "subtype": "crosslingual",
+      "R_global": 0.1111,
+      "R_oracle": 0.1111,
+      "MRR_global": 0.3333,
+      "MRR_oracle": 0.3333,
+      "best_w_mrr": 0.65
+    },
+    {
+      "i": 21,
+      "type": "chapter",
+      "subtype": "oral",
+      "R_global": 0.5,
+      "R_oracle": 1.0,
+      "MRR_global": 0.5,
+      "MRR_oracle": 0.5,
+      "best_w_mrr": 0.75
+    },
+    {
+      "i": 22,
+      "type": "chapter",
+      "subtype": "paraphrase",
+      "R_global": 0.5,
+      "R_oracle": 0.5,
+      "MRR_global": 0.0,
+      "MRR_oracle": 0.2,
+      "best_w_mrr": 0.1
+    },
+    {
+      "i": 23,
+      "type": "chapter",
+      "subtype": "crosslingual",
+      "R_global": 0.0,
+      "R_oracle": 0.0,
+      "MRR_global": 0.0,
+      "MRR_oracle": 0.0,
+      "best_w_mrr": 0.1
+    },
+    {
+      "i": 24,
+      "type": "chapter",
+      "subtype": "oral",
+      "R_global": 1.0,
+      "R_oracle": 1.0,
+      "MRR_global": 0.5,
+      "MRR_oracle": 0.5,
+      "best_w_mrr": 0.75
+    },
+    {
+      "i": 25,
+      "type": "chapter",
+      "subtype": "paraphrase",
+      "R_global": 1.0,
+      "R_oracle": 1.0,
+      "MRR_global": 0.25,
+      "MRR_oracle": 0.25,
+      "best_w_mrr": 0.7
+    },
+    {
+      "i": 26,
+      "type": "chapter",
+      "subtype": "crosslingual",
+      "R_global": 1.0,
+      "R_oracle": 1.0,
+      "MRR_global": 0.5,
+      "MRR_oracle": 0.5,
+      "best_w_mrr": 0.55
+    },
+    {
+      "i": 27,
+      "type": "chapter",
+      "subtype": "oral",
+      "R_global": 1.0,
+      "R_oracle": 1.0,
+      "MRR_global": 1.0,
+      "MRR_oracle": 1.0,
+      "best_w_mrr": 0.1
+    },
+    {
+      "i": 28,
+      "type": "chapter",
+      "subtype": "paraphrase",
+      "R_global": 1.0,
+      "R_oracle": 1.0,
+      "MRR_global": 0.0,
+      "MRR_oracle": 0.2,
+      "best_w_mrr": 0.1
+    },
+    {
+      "i": 29,
+      "type": "chapter",
+      "subtype": "crosslingual",
+      "R_global": 0.5,
+      "R_oracle": 0.5,
+      "MRR_global": 0.5,
+      "MRR_oracle": 0.5,
+      "best_w_mrr": 0.8
+    },
+    {
+      "i": 30,
+      "type": "content",
+      "subtype": "oral",
+      "R_global": 1.0,
+      "R_oracle": 1.0,
+      "MRR_global": 1.0,
+      "MRR_oracle": 1.0,
+      "best_w_mrr": 0.1
+    },
+    {
+      "i": 31,
+      "type": "content",
+      "subtype": "paraphrase",
+      "R_global": 0.0,
+      "R_oracle": 0.0,
+      "MRR_global": 0.0,
+      "MRR_oracle": 0.0,
+      "best_w_mrr": 0.1
+    },
+    {
+      "i": 32,
+      "type": "content",
+      "subtype": "crosslingual",
+      "R_global": 1.0,
+      "R_oracle": 1.0,
+      "MRR_global": 1.0,
+      "MRR_oracle": 1.0,
+      "best_w_mrr": 0.5
+    },
+    {
+      "i": 33,
+      "type": "content",
+      "subtype": "oral",
+      "R_global": 1.0,
+      "R_oracle": 1.0,
+      "MRR_global": 0.5,
+      "MRR_oracle": 0.5,
+      "best_w_mrr": 0.1
+    },
+    {
+      "i": 34,
+      "type": "content",
+      "subtype": "paraphrase",
+      "R_global": 1.0,
+      "R_oracle": 1.0,
+      "MRR_global": 0.5,
+      "MRR_oracle": 0.5,
+      "best_w_mrr": 0.1
+    },
+    {
+      "i": 35,
+      "type": "content",
+      "subtype": "crosslingual",
+      "R_global": 0.0,
+      "R_oracle": 0.0,
+      "MRR_global": 0.0,
+      "MRR_oracle": 0.0,
+      "best_w_mrr": 0.1
+    },
+    {
+      "i": 36,
+      "type": "content",
+      "subtype": "oral",
+      "R_global": 1.0,
+      "R_oracle": 1.0,
+      "MRR_global": 0.3333,
+      "MRR_oracle": 0.5,
+      "best_w_mrr": 0.1
+    },
+    {
+      "i": 37,
+      "type": "content",
+      "subtype": "paraphrase",
+      "R_global": 1.0,
+      "R_oracle": 1.0,
+      "MRR_global": 0.5,
+      "MRR_oracle": 0.5,
+      "best_w_mrr": 0.1
+    },
+    {
+      "i": 38,
+      "type": "content",
+      "subtype": "crosslingual",
+      "R_global": 1.0,
+      "R_oracle": 1.0,
+      "MRR_global": 0.1429,
+      "MRR_oracle": 0.1667,
+      "best_w_mrr": 0.7
+    },
+    {
+      "i": 39,
+      "type": "content",
+      "subtype": "oral",
+      "R_global": 1.0,
+      "R_oracle": 1.0,
+      "MRR_global": 1.0,
+      "MRR_oracle": 1.0,
+      "best_w_mrr": 0.1
+    },
+    {
+      "i": 40,
+      "type": "content",
+      "subtype": "paraphrase",
+      "R_global": 1.0,
+      "R_oracle": 1.0,
+      "MRR_global": 0.3333,
+      "MRR_oracle": 1.0,
+      "best_w_mrr": 0.1
+    },
+    {
+      "i": 41,
+      "type": "content",
+      "subtype": "crosslingual",
+      "R_global": 1.0,
+      "R_oracle": 1.0,
+      "MRR_global": 1.0,
+      "MRR_oracle": 1.0,
+      "best_w_mrr": 0.65
+    },
+    {
+      "i": 42,
+      "type": "content",
+      "subtype": "oral",
+      "R_global": 0.0,
+      "R_oracle": 0.0,
+      "MRR_global": 0.0,
+      "MRR_oracle": 0.0,
+      "best_w_mrr": 0.1
+    },
+    {
+      "i": 43,
+      "type": "content",
+      "subtype": "paraphrase",
+      "R_global": 0.0,
+      "R_oracle": 0.0,
+      "MRR_global": 0.0,
+      "MRR_oracle": 0.0,
+      "best_w_mrr": 0.1
+    },
+    {
+      "i": 44,
+      "type": "content",
+      "subtype": "crosslingual",
+      "R_global": 0.0,
+      "R_oracle": 1.0,
+      "MRR_global": 0.0,
+      "MRR_oracle": 0.1667,
+      "best_w_mrr": 0.1
+    },
+    {
+      "i": 45,
+      "type": "content",
+      "subtype": "oral",
+      "R_global": 1.0,
+      "R_oracle": 1.0,
+      "MRR_global": 0.5,
+      "MRR_oracle": 1.0,
+      "best_w_mrr": 0.85
+    },
+    {
+      "i": 46,
+      "type": "content",
+      "subtype": "paraphrase",
+      "R_global": 1.0,
+      "R_oracle": 1.0,
+      "MRR_global": 0.0,
+      "MRR_oracle": 0.25,
+      "best_w_mrr": 0.1
+    },
+    {
+      "i": 47,
+      "type": "content",
+      "subtype": "crosslingual",
+      "R_global": 1.0,
+      "R_oracle": 1.0,
+      "MRR_global": 1.0,
+      "MRR_oracle": 1.0,
+      "best_w_mrr": 0.5
+    },
+    {
+      "i": 48,
+      "type": "content",
+      "subtype": "oral",
+      "R_global": 1.0,
+      "R_oracle": 1.0,
+      "MRR_global": 1.0,
+      "MRR_oracle": 1.0,
+      "best_w_mrr": 0.1
+    },
+    {
+      "i": 49,
+      "type": "content",
+      "subtype": "paraphrase",
+      "R_global": 1.0,
+      "R_oracle": 1.0,
+      "MRR_global": 1.0,
+      "MRR_oracle": 1.0,
+      "best_w_mrr": 0.1
+    },
+    {
+      "i": 50,
+      "type": "content",
+      "subtype": "crosslingual",
+      "R_global": 1.0,
+      "R_oracle": 1.0,
+      "MRR_global": 1.0,
+      "MRR_oracle": 1.0,
+      "best_w_mrr": 0.55
+    },
+    {
+      "i": 51,
+      "type": "content",
+      "subtype": "oral",
+      "R_global": 1.0,
+      "R_oracle": 1.0,
+      "MRR_global": 1.0,
+      "MRR_oracle": 1.0,
+      "best_w_mrr": 0.1
+    },
+    {
+      "i": 52,
+      "type": "content",
+      "subtype": "paraphrase",
+      "R_global": 1.0,
+      "R_oracle": 1.0,
+      "MRR_global": 1.0,
+      "MRR_oracle": 1.0,
+      "best_w_mrr": 0.1
+    },
+    {
+      "i": 53,
+      "type": "content",
+      "subtype": "crosslingual",
+      "R_global": 1.0,
+      "R_oracle": 1.0,
+      "MRR_global": 1.0,
+      "MRR_oracle": 1.0,
+      "best_w_mrr": 0.5
+    },
+    {
+      "i": 54,
+      "type": "content",
+      "subtype": "oral",
+      "R_global": 1.0,
+      "R_oracle": 1.0,
+      "MRR_global": 1.0,
+      "MRR_oracle": 1.0,
+      "best_w_mrr": 0.1
+    },
+    {
+      "i": 55,
+      "type": "content",
+      "subtype": "paraphrase",
+      "R_global": 1.0,
+      "R_oracle": 1.0,
+      "MRR_global": 1.0,
+      "MRR_oracle": 1.0,
+      "best_w_mrr": 0.5
+    },
+    {
+      "i": 56,
+      "type": "content",
+      "subtype": "crosslingual",
+      "R_global": 1.0,
+      "R_oracle": 1.0,
+      "MRR_global": 1.0,
+      "MRR_oracle": 1.0,
+      "best_w_mrr": 0.5
+    },
+    {
+      "i": 57,
+      "type": "content",
+      "subtype": "oral",
+      "R_global": 1.0,
+      "R_oracle": 1.0,
+      "MRR_global": 1.0,
+      "MRR_oracle": 1.0,
+      "best_w_mrr": 0.1
+    },
+    {
+      "i": 58,
+      "type": "content",
+      "subtype": "paraphrase",
+      "R_global": 1.0,
+      "R_oracle": 1.0,
+      "MRR_global": 1.0,
+      "MRR_oracle": 1.0,
+      "best_w_mrr": 0.1
+    },
+    {
+      "i": 59,
+      "type": "content",
+      "subtype": "crosslingual",
+      "R_global": 0.0,
+      "R_oracle": 0.0,
+      "MRR_global": 0.0,
+      "MRR_oracle": 0.0,
+      "best_w_mrr": 0.1
+    },
+    {
+      "i": 60,
+      "type": "paper_topic",
+      "subtype": "oral",
+      "R_global": 0.0,
+      "R_oracle": 0.0,
+      "MRR_global": 0.0,
+      "MRR_oracle": 0.0,
+      "best_w_mrr": 0.1
+    },
+    {
+      "i": 61,
+      "type": "paper_topic",
+      "subtype": "paraphrase",
+      "R_global": 0.3333,
+      "R_oracle": 0.3333,
+      "MRR_global": 0.3333,
+      "MRR_oracle": 0.3333,
+      "best_w_mrr": 0.65
+    },
+    {
+      "i": 62,
+      "type": "paper_topic",
+      "subtype": "crosslingual",
+      "R_global": 0.3333,
+      "R_oracle": 0.3333,
+      "MRR_global": 0.3333,
+      "MRR_oracle": 0.3333,
+      "best_w_mrr": 0.65
+    },
+    {
+      "i": 63,
+      "type": "paper_topic",
+      "subtype": "oral",
+      "R_global": 0.1667,
+      "R_oracle": 0.1667,
+      "MRR_global": 0.25,
+      "MRR_oracle": 0.25,
+      "best_w_mrr": 0.6
+    },
+    {
+      "i": 64,
+      "type": "paper_topic",
+      "subtype": "paraphrase",
+      "R_global": 0.1667,
+      "R_oracle": 0.1667,
+      "MRR_global": 1.0,
+      "MRR_oracle": 1.0,
+      "best_w_mrr": 0.5
+    },
+    {
+      "i": 65,
+      "type": "paper_topic",
+      "subtype": "crosslingual",
+      "R_global": 0.1667,
+      "R_oracle": 0.3333,
+      "MRR_global": 1.0,
+      "MRR_oracle": 1.0,
+      "best_w_mrr": 0.5
+    },
+    {
+      "i": 66,
+      "type": "paper_topic",
+      "subtype": "oral",
+      "R_global": 0.3333,
+      "R_oracle": 0.3333,
+      "MRR_global": 1.0,
+      "MRR_oracle": 1.0,
+      "best_w_mrr": 0.5
+    },
+    {
+      "i": 67,
+      "type": "paper_topic",
+      "subtype": "paraphrase",
+      "R_global": 0.3333,
+      "R_oracle": 0.3333,
+      "MRR_global": 1.0,
+      "MRR_oracle": 1.0,
+      "best_w_mrr": 0.5
+    },
+    {
+      "i": 68,
+      "type": "paper_topic",
+      "subtype": "crosslingual",
+      "R_global": 0.3333,
+      "R_oracle": 0.3333,
+      "MRR_global": 1.0,
+      "MRR_oracle": 1.0,
+      "best_w_mrr": 0.5
+    },
+    {
+      "i": 69,
+      "type": "paper_topic",
+      "subtype": "oral",
+      "R_global": 0.0,
+      "R_oracle": 0.0,
+      "MRR_global": 0.0,
+      "MRR_oracle": 0.0,
+      "best_w_mrr": 0.1
+    },
+    {
+      "i": 70,
+      "type": "paper_topic",
+      "subtype": "paraphrase",
+      "R_global": 0.0,
+      "R_oracle": 0.0,
+      "MRR_global": 0.0,
+      "MRR_oracle": 0.0,
+      "best_w_mrr": 0.1
+    },
+    {
+      "i": 71,
+      "type": "paper_topic",
+      "subtype": "crosslingual",
+      "R_global": 0.0,
+      "R_oracle": 0.0,
+      "MRR_global": 0.0,
+      "MRR_oracle": 0.0,
+      "best_w_mrr": 0.1
+    },
+    {
+      "i": 72,
+      "type": "paper_topic",
+      "subtype": "oral",
+      "R_global": 0.5,
+      "R_oracle": 0.6667,
+      "MRR_global": 0.5,
+      "MRR_oracle": 0.5,
+      "best_w_mrr": 0.55
+    },
+    {
+      "i": 73,
+      "type": "paper_topic",
+      "subtype": "paraphrase",
+      "R_global": 0.0,
+      "R_oracle": 0.0,
+      "MRR_global": 0.0,
+      "MRR_oracle": 0.0,
+      "best_w_mrr": 0.1
+    },
+    {
+      "i": 74,
+      "type": "paper_topic",
+      "subtype": "crosslingual",
+      "R_global": 0.8333,
+      "R_oracle": 0.8333,
+      "MRR_global": 1.0,
+      "MRR_oracle": 1.0,
+      "best_w_mrr": 0.5
+    },
+    {
+      "i": 75,
+      "type": "paper_topic",
+      "subtype": "oral",
+      "R_global": 0.0,
+      "R_oracle": 0.0,
+      "MRR_global": 0.0,
+      "MRR_oracle": 0.0,
+      "best_w_mrr": 0.1
+    },
+    {
+      "i": 76,
+      "type": "paper_topic",
+      "subtype": "paraphrase",
+      "R_global": 0.0,
+      "R_oracle": 0.0,
+      "MRR_global": 0.0,
+      "MRR_oracle": 0.0,
+      "best_w_mrr": 0.1
+    },
+    {
+      "i": 77,
+      "type": "paper_topic",
+      "subtype": "crosslingual",
+      "R_global": 0.0,
+      "R_oracle": 0.0,
+      "MRR_global": 0.0,
+      "MRR_oracle": 0.0,
+      "best_w_mrr": 0.1
+    },
+    {
+      "i": 78,
+      "type": "paper_topic",
+      "subtype": "oral",
+      "R_global": 0.3333,
+      "R_oracle": 0.5,
+      "MRR_global": 1.0,
+      "MRR_oracle": 1.0,
+      "best_w_mrr": 0.5
+    },
+    {
+      "i": 79,
+      "type": "paper_topic",
+      "subtype": "paraphrase",
+      "R_global": 0.0,
+      "R_oracle": 0.0,
+      "MRR_global": 0.0,
+      "MRR_oracle": 0.0,
+      "best_w_mrr": 0.1
+    },
+    {
+      "i": 80,
+      "type": "paper_topic",
+      "subtype": "crosslingual",
+      "R_global": 0.5,
+      "R_oracle": 0.5,
+      "MRR_global": 1.0,
+      "MRR_oracle": 1.0,
+      "best_w_mrr": 0.5
+    },
+    {
+      "i": 81,
+      "type": "paper_topic",
+      "subtype": "oral",
+      "R_global": 0.8333,
+      "R_oracle": 0.8333,
+      "MRR_global": 1.0,
+      "MRR_oracle": 1.0,
+      "best_w_mrr": 0.5
+    },
+    {
+      "i": 82,
+      "type": "paper_topic",
+      "subtype": "paraphrase",
+      "R_global": 0.8333,
+      "R_oracle": 0.8333,
+      "MRR_global": 1.0,
+      "MRR_oracle": 1.0,
+      "best_w_mrr": 0.5
+    },
+    {
+      "i": 83,
+      "type": "paper_topic",
+      "subtype": "crosslingual",
+      "R_global": 1.0,
+      "R_oracle": 1.0,
+      "MRR_global": 1.0,
+      "MRR_oracle": 1.0,
+      "best_w_mrr": 0.5
+    },
+    {
+      "i": 84,
+      "type": "paper_topic",
+      "subtype": "oral",
+      "R_global": 0.6667,
+      "R_oracle": 0.6667,
+      "MRR_global": 1.0,
+      "MRR_oracle": 1.0,
+      "best_w_mrr": 0.6
+    },
+    {
+      "i": 85,
+      "type": "paper_topic",
+      "subtype": "paraphrase",
+      "R_global": 0.1667,
+      "R_oracle": 0.3333,
+      "MRR_global": 0.5,
+      "MRR_oracle": 0.5,
+      "best_w_mrr": 0.55
+    },
+    {
+      "i": 86,
+      "type": "paper_topic",
+      "subtype": "crosslingual",
+      "R_global": 0.6667,
+      "R_oracle": 0.6667,
+      "MRR_global": 0.5,
+      "MRR_oracle": 0.5,
+      "best_w_mrr": 0.55
+    },
+    {
+      "i": 87,
+      "type": "paper_topic",
+      "subtype": "oral",
+      "R_global": 0.6,
+      "R_oracle": 0.6,
+      "MRR_global": 1.0,
+      "MRR_oracle": 1.0,
+      "best_w_mrr": 0.65
+    },
+    {
+      "i": 88,
+      "type": "paper_topic",
+      "subtype": "paraphrase",
+      "R_global": 0.6,
+      "R_oracle": 0.6,
+      "MRR_global": 1.0,
+      "MRR_oracle": 1.0,
+      "best_w_mrr": 0.6
+    },
+    {
+      "i": 89,
+      "type": "paper_topic",
+      "subtype": "crosslingual",
+      "R_global": 0.4,
+      "R_oracle": 0.4,
+      "MRR_global": 1.0,
+      "MRR_oracle": 1.0,
+      "best_w_mrr": 0.8
+    }
+  ]
+}
