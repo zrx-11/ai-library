@@ -628,7 +628,7 @@ def delete_item(iid):
 
 # ---------- RAG 检索（rag 包：33.7 万块索引，首次访问懒加载） ----------
 _rag = {"state": "idle", "error": "", "note": "",
-        "searcher": None, "emb": None, "rr": None, "texts": None}
+        "searcher": None, "emb": None, "rr": None, "texts": None, "versions": {}}
 _rag_lock = threading.Lock()
 
 
@@ -644,6 +644,17 @@ def _load_rag():
         _rag["searcher"] = s
         with open(rc.CORPUS / "chunk_texts.pkl", "rb") as f:
             _rag["texts"] = pickle.load(f)
+
+        # 版本组：同一本书的多副本 / 多版次 / 多语言版本，只在结果卡片上标注，不参与排序。
+        # 明细见 rag/book_versions.py 与 docs/实验记录/12_版本组与结果折叠.md。
+        _rag["versions"] = {}
+        vfile = rc.DATA / "book_versions.json"
+        if vfile.exists():
+            j = json.loads(vfile.read_text(encoding="utf-8"))
+            for g in j.get("groups", []):
+                mem = g["members"]
+                for m in mem:
+                    _rag["versions"][m] = [x for x in mem if x != m]
 
         dev = "cpu"
         try:
@@ -687,6 +698,41 @@ def rag_status():
                    rerank=_rag["rr"] is not None)
 
 
+@app.get("/api/rag_books")
+def rag_books():
+    """可选书列表：书名、分类、块数、章数、同书版本数。用于检索页的选书入口。"""
+    if _rag["state"] != "ready":
+        return jsonify(ok=False, msg="索引未就绪", state=_rag["state"]), 503
+    meta = _rag["searcher"].meta
+    drop = _rag["searcher"].drop_books
+    # chapter 字段不总是干净：有的书把公式碎片、正文片段也标成了 chapter。
+    # 只认三种：第 N 章（可带短标题）、11.4.1 这类层级编号（可带短标题）、Chapter N。
+    ch_re = re.compile(
+        r"^第\s*[0-9一二三四五六七八九十百]{1,4}\s*[章节部]"
+        r"|^[0-9]{1,3}(?:\.(?:[0-9]{1,2})){1,3}\s*[\u4e00-\u9fa5A-Za-z]{0,16}$"
+        r"|^chapter\s*[0-9]{1,3}$", re.I)
+    agg = {}
+    for m in meta:
+        if m.get("type") != "book":
+            continue
+        b = m.get("book", "")
+        if not b or b in drop:
+            continue
+        a = agg.setdefault(b, {"book": b, "cat": m.get("cat", ""), "n": 0, "chapters": set()})
+        a["n"] += 1
+        ch = str(m.get("chapter", "") or "").strip()
+        if ch and len(ch) <= 26 and ch_re.match(ch):
+            a["chapters"].add(ch)
+    items = []
+    for b, a in agg.items():
+        chs = sorted(a["chapters"])
+        items.append({"book": b, "cat": a["cat"], "n": a["n"],
+                      "n_chapters": len(chs), "chapters": chs[:400],
+                      "n_versions": len(_rag["versions"].get(b, []))})
+    items.sort(key=lambda x: (-x["n"], x["book"]))
+    return jsonify(ok=True, n=len(items), books=items)
+
+
 @app.post("/api/rag_search")
 def rag_search():
     if _rag["state"] != "ready":
@@ -696,11 +742,13 @@ def rag_search():
     if not q:
         return jsonify(ok=False, msg="请输入查询"), 400
     k = max(1, min(int(body.get("k", 10)), 30))
+    only_book = (body.get("book") or "").strip() or None
     use_rr = bool(body.get("rerank", True)) and _rag["rr"] is not None
     cand_k = 50 if use_rr else k
     t0 = time.time()
     d, l = _rag["emb"].encode([q], batch_size=1, max_length=128)
-    hits = _rag["searcher"].search(d[0], l[0], k=cand_k, mode="hybrid", qtext=q)
+    hits = _rag["searcher"].search(d[0], l[0], k=cand_k, mode="hybrid", qtext=q,
+                                   only_book=only_book)
     ids = list(hits.keys())
     texts = _rag["texts"]
     if use_rr and ids:
@@ -710,6 +758,7 @@ def rag_search():
     else:
         ids = ids[:k]
     meta = _rag["searcher"].meta
+    vers = _rag["versions"]
     out = []
     for i in ids:
         m = meta[i]
@@ -719,13 +768,15 @@ def rag_search():
             "cat": m.get("cat", ""),
             "book": m.get("book", ""),
             "title": m.get("title", ""),
-            "chapter": m.get("chapter", ""),
+            "chapter": str(m.get("chapter", "") or ""),
             "year": m.get("year", ""),
             "page_start": m.get("page_start", 0),
             "page_end": m.get("page_end", 0),
             "text": texts[i][:600],
+            "versions": vers.get(m.get("book", ""), []),
         })
-    return jsonify(ok=True, q=q, rerank=use_rr, ms=int((time.time() - t0) * 1000), hits=out)
+    return jsonify(ok=True, q=q, book=only_book, rerank=use_rr,
+                   ms=int((time.time() - t0) * 1000), hits=out)
 
 
 if __name__ == "__main__":

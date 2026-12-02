@@ -71,19 +71,21 @@ class Searcher:
                         self.version_of[m] = g["group"]
 
     # ---------- 单路召回 ----------
-    def dense_search(self, qvec, k=20, drop_books=None, drop_chunks=None):
+    def dense_search(self, qvec, k=20, drop_books=None, drop_chunks=None, only_book=None):
         q = np.asarray(qvec, dtype=np.float32)
         q = q.reshape(1, -1) if q.ndim == 1 else q
         faiss.normalize_L2(q)
         dropb = self.drop_books if drop_books is None else drop_books
         dropc = self.drop_chunks if drop_chunks is None else drop_chunks
-        fetch = k * 10 if (dropb or dropc) else k
+        fetch = k * 10 if (dropb or dropc or only_book is not None) else k
         scores, ids = self.index.search(q, fetch)
         out = {}
         for i, s in zip(ids[0], scores[0]):
             if i < 0:
                 continue
             ii = int(i)
+            if only_book is not None and self.meta[ii]["book"] != only_book:
+                continue
             if dropb and self.meta[ii]["book"] in dropb:
                 continue
             if dropc and ii in dropc:
@@ -93,13 +95,15 @@ class Searcher:
                 break
         return out
 
-    def sparse_search(self, qlex, k=20, drop_books=None, drop_chunks=None):
+    def sparse_search(self, qlex, k=20, drop_books=None, drop_chunks=None, only_book=None):
         score = defaultdict(float)
         for tok, w in qlex.items():
             for doc_id, dw in self.postings.get(tok, ()):
                 score[doc_id] += w * dw
         dropb = self.drop_books if drop_books is None else drop_books
         dropc = self.drop_chunks if drop_chunks is None else drop_chunks
+        if only_book is not None:
+            score = {d: v for d, v in score.items() if self.meta[d]["book"] == only_book}
         if dropb:
             score = {d: v for d, v in score.items() if self.meta[d]["book"] not in dropb}
         if dropc:
@@ -131,7 +135,7 @@ class Searcher:
 
     def search(self, qvec, qlex, k=20, mode="rrf", weights=(1.0, 1.0),
                drop_books=None, drop_chunks=None, qtext=None, wa=0.6, wb=0.4,
-               collapse=None):
+               collapse=None, only_book=None):
         dropb = self.drop_books if drop_books is None else drop_books
         dropc = self.drop_chunks if drop_chunks is None else drop_chunks
         if collapse is None:
@@ -145,8 +149,9 @@ class Searcher:
                 raise ValueError("mode=hybrid 需要 qtext（BM25 走原文分词）")
             n = max(k * 4, 200)
             b = self.bm25.search(qtext, k=n, drop_books=dropb,
-                                 drop_chunks=dropc, meta=self.meta)
-            d = self.dense_search(qvec, k=n, drop_books=dropb, drop_chunks=dropc)
+                                 drop_chunks=dropc, meta=self.meta, only_book=only_book)
+            d = self.dense_search(qvec, k=n, drop_books=dropb, drop_chunks=dropc,
+                                  only_book=only_book)
             nb, nd = norm_scores(b), norm_scores(d)
             fused = defaultdict(float)
             for i, v in nb.items():
@@ -154,8 +159,10 @@ class Searcher:
             for i, v in nd.items():
                 fused[i] += wb * v
             return self._finish(fused, k, collapse)
-        d = self.dense_search(qvec, k=max(k * 3, 60), drop_books=dropb, drop_chunks=dropc)
-        s = (self.sparse_search(qlex, k=max(k * 3, 60), drop_books=dropb, drop_chunks=dropc)
+        d = self.dense_search(qvec, k=max(k * 3, 60), drop_books=dropb, drop_chunks=dropc,
+                              only_book=only_book)
+        s = (self.sparse_search(qlex, k=max(k * 3, 60), drop_books=dropb, drop_chunks=dropc,
+                                only_book=only_book)
              if self.postings else {})
         if mode == "dense":
             res = d

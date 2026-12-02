@@ -6,65 +6,55 @@
 <title>书库检索 · 33.7 万块</title>
 <style>
   :root {
-    --bg: #fafaf8;
-    --card: #ffffff;
-    --line: #e4e2dd;
-    --ink: #1f2328;
-    --muted: #6b7280;
-    --accent: #2f5d8a;
-    --book: #2f5d8a;
-    --paper: #8a5a2f;
+    --bg: #fafaf8; --card: #ffffff; --line: #e4e2dd; --ink: #1f2328;
+    --muted: #6b7280; --accent: #2f5d8a; --book: #2f5d8a; --paper: #8a5a2f;
+    --warm: #8a6a3f;
   }
   * { box-sizing: border-box; }
-  body {
-    margin: 0; background: var(--bg); color: var(--ink);
-    font: 15px/1.7 -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
-  }
-  .wrap { max-width: 900px; margin: 0 auto; padding: 36px 20px 80px; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 15px/1.7 -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; }
+  .wrap { max-width: 920px; margin: 0 auto; padding: 36px 20px 80px; }
   h1 { font-size: 20px; font-weight: 600; margin: 0 0 6px; letter-spacing: .5px; }
-  .sub { color: var(--muted); font-size: 13px; margin-bottom: 24px; }
-  .panel {
-    background: var(--card); border: 1px solid var(--line); border-radius: 10px;
-    padding: 16px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center;
-  }
-  input[type=text] {
-    flex: 1 1 320px; min-width: 220px; padding: 10px 12px; font-size: 15px;
-    border: 1px solid var(--line); border-radius: 8px; background: #fff; outline: none;
-  }
+  .sub { color: var(--muted); font-size: 13px; margin-bottom: 20px; }
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+    padding: 14px 16px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  input[type=text] { flex: 1 1 300px; min-width: 200px; padding: 10px 12px; font-size: 15px;
+    border: 1px solid var(--line); border-radius: 8px; background: #fff; outline: none; }
   input[type=text]:focus { border-color: var(--accent); }
-  button {
-    padding: 10px 18px; font-size: 15px; border: 0; border-radius: 8px;
-    background: var(--accent); color: #fff; cursor: pointer;
-  }
+  button { padding: 10px 18px; font-size: 15px; border: 0; border-radius: 8px;
+    background: var(--accent); color: #fff; cursor: pointer; }
   button:disabled { opacity: .45; cursor: default; }
+  button.ghost { background: transparent; color: var(--muted); border: 1px solid var(--line); padding: 6px 10px; font-size: 13px; }
   .opt { color: var(--muted); font-size: 13px; display: flex; gap: 4px; align-items: center; }
   .opt select { padding: 6px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
-  .status { margin: 12px 0 18px; font-size: 13px; color: var(--muted); min-height: 20px; }
+  .scope { margin: 10px 0 0; font-size: 13px; color: var(--warm); display: none; }
+  .scope.on { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .scope b { font-weight: 600; }
+  .status { margin: 12px 0 16px; font-size: 13px; color: var(--muted); min-height: 20px; }
   .status.err { color: #b3261e; }
-  .hit {
-    background: var(--card); border: 1px solid var(--line); border-radius: 10px;
-    padding: 14px 16px; margin-bottom: 12px;
-  }
-  .hit-h { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 6px; }
-  .tag {
-    font-size: 11px; padding: 2px 7px; border-radius: 4px; color: #fff; letter-spacing: .5px;
-  }
+  .hit { background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+    padding: 13px 16px; margin-bottom: 10px; }
+  .hit-h { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 4px; }
+  .tag { font-size: 11px; padding: 2px 7px; border-radius: 4px; color: #fff; letter-spacing: .5px; }
   .tag.book { background: var(--book); }
   .tag.paper { background: var(--paper); }
   .cat { font-size: 11px; color: var(--muted); border: 1px solid var(--line); padding: 1px 6px; border-radius: 4px; }
   .name { font-weight: 600; font-size: 15px; }
-  .meta { font-size: 12px; color: var(--muted); }
-  .text {
-    margin-top: 8px; font-size: 13.5px; color: #3a3f45; white-space: pre-wrap;
-    border-left: 3px solid var(--line); padding-left: 10px; max-height: 180px; overflow: hidden;
-  }
+  .more { font-size: 12px; color: var(--warm); cursor: pointer; border-bottom: 1px dashed var(--warm); }
+  .more-list { margin: 6px 0 0 0; padding-left: 14px; font-size: 12.5px; color: var(--muted); display: none;
+  border-left: 2px solid var(--line); width: 100%; }
+  .more-list.on { display: block; }
+  .text { margin-top: 6px; font-size: 13.5px; color: #3a3f45; white-space: pre-wrap;
+    border-left: 3px solid var(--line); padding-left: 10px; max-height: 150px; overflow: hidden; }
+  .grp-h { font-size: 12px; color: var(--muted); margin: 18px 0 8px; letter-spacing: .4px; }
   .empty { color: var(--muted); font-size: 14px; text-align: center; padding: 30px 0; }
+  .chip { font-size: 12px; color: var(--accent); background: #eef3f8; border-radius: 4px; padding: 2px 7px; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>书库检索</h1>
-  <div class="sub">33.7 万块统一索引 · bge-m3 三表征 · 词法召回 + 交叉编码器重排 · 905 本书 + 5,022 篇论文</div>
+  <div class="sub">33.7 万块统一索引 · bge-m3 三表征 · BM25 + dense 6:4 · 交叉编码器重排 · 已去重 84 本 / 8,775 块</div>
 
   <div class="panel">
     <input id="q" type="text" placeholder="输入书名、章节名，或者正文里的一句话" autocomplete="off">
@@ -77,13 +67,34 @@
     <button id="go" disabled>检索</button>
   </div>
 
+  <div class="panel" style="margin-top:10px">
+    <input id="bookPick" type="text" list="booklist" placeholder="限定在某本书里搜（可输入书名片段，留空为全库）" autocomplete="off">
+    <datalist id="booklist"></datalist>
+    <button id="clearBook" class="ghost">清除</button>
+  </div>
+  <div id="scope" class="scope"></div>
+
   <div id="status" class="status">正在加载索引，首次需要 1–2 分钟……</div>
   <div id="list"></div>
 </div>
 
 <script>
 const $ = (id) => document.getElementById(id);
-let ready = false;
+let ready = false, BOOKS = [], SCOPE = null;
+const INIT_Q = new URLSearchParams(location.search).get('q') || '';
+
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+}
+
+// chapter 字段不总是干净（有的书把公式碎片标成了 chapter）
+// 只认三种：第 N 章（可带短标题）、11.4.1 这类层级编号（可带短标题）、Chapter N
+function isCh(ch) {
+  if (!ch || ch.length > 26) return false;
+  return /^第\s*[0-9一二三四五六七八九十百]{1,4}\s*[章节部]/.test(ch)
+      || /^[0-9]{1,3}(\.(?:[0-9]{1,2})){1,3}\s*[\u4e00-\u9fa5A-Za-z]{0,16}$/.test(ch)
+      || /^chapter\s*[0-9]{1,3}$/i.test(ch);
+}
 
 async function poll() {
   try {
@@ -94,6 +105,8 @@ async function poll() {
       $('go').disabled = false;
       $('status').className = 'status';
       $('status').textContent = '索引就绪' + (s.note ? '（' + s.note + '）' : '');
+      loadBooks();
+      if (INIT_Q) { $('q').value = INIT_Q; search(); }
     } else if (s.state === 'error') {
       $('status').className = 'status err';
       $('status').textContent = '索引加载失败：' + (s.error || '未知错误');
@@ -108,6 +121,53 @@ async function poll() {
   }
 }
 
+async function loadBooks() {
+  try {
+    const r = await fetch('/api/rag_books');
+    const d = await r.json();
+    if (!d.ok) return;
+    BOOKS = d.books || [];
+    $('booklist').innerHTML = BOOKS.map(b =>
+      `<option value="${esc(b.book)}">${esc(b.cat)} · ${b.n} 块 · ${b.n_chapters} 章</option>`).join('');
+  } catch (e) { /* 选书失败不影响主检索 */ }
+}
+
+function pickBook() {
+  const v = $('bookPick').value.trim();
+  if (!v) { clearScope(); return; }
+  let hit = BOOKS.find(b => b.book === v);
+  if (!hit) {
+    const low = v.toLowerCase();
+    const cands = BOOKS.filter(b => b.book.toLowerCase().includes(low));
+    if (cands.length === 1) { hit = cands[0]; $('bookPick').value = hit.book; }
+    else if (cands.length > 1) {
+      SCOPE = null;
+      $('scope').className = 'scope on';
+      $('scope').innerHTML = `<span>匹配到 ${cands.length} 本，请从下拉里选一本：</span>` +
+        cands.slice(0, 6).map(b => `<span class="chip" data-b="${esc(b.book)}">${esc(b.book.slice(0, 26))}</span>`).join('');
+      $('scope').querySelectorAll('.chip').forEach(c => c.onclick = () => { $('bookPick').value = c.dataset.b; pickBook(); });
+      return;
+    } else {
+      SCOPE = null; clearScope(); return;
+    }
+  }
+  SCOPE = hit;
+  $('scope').className = 'scope on';
+  const vs = hit.n_versions ? ` · 另有 ${hit.n_versions} 个版本` : '';
+  $('scope').innerHTML = `<span>已限定：<b>${esc(hit.book)}</b></span>` +
+    `<span class="cat">${esc(hit.cat)}</span>` +
+    `<span class="cat">${hit.n} 块</span>` +
+    `<span class="cat">${hit.n_chapters} 章</span>` +
+    (hit.n_versions ? `<span class="cat">${vs.slice(3)}</span>` : '');
+}
+
+function clearScope() {
+  SCOPE = null;
+  $('bookPick').value = '';
+  $('scope').className = 'scope';
+  $('scope').innerHTML = '';
+}
+
 async function search() {
   const q = $('q').value.trim();
   if (!q) return;
@@ -116,35 +176,17 @@ async function search() {
   $('status').textContent = '检索中……';
   $('list').innerHTML = '';
   try {
+    const body = { q, k: Number($('k').value), rerank: $('rerank').checked };
+    if (SCOPE) body.book = SCOPE.book;
     const r = await fetch('/api/rag_search', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ q, k: Number($('k').value), rerank: $('rerank').checked })
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
     });
     const d = await r.json();
     if (!d.ok) throw new Error(d.msg || '检索失败');
-    $('status').textContent = `${d.hits.length} 条 · ${d.ms} ms · ${d.rerank ? '已重排' : '未重排'}`;
-    if (!d.hits.length) {
-      $('list').innerHTML = '<div class="empty">没有找到结果</div>';
-      return;
-    }
-    $('list').innerHTML = d.hits.map(h => {
-      const isPaper = h.type === 'paper';
-      const name = isPaper ? (h.title || h.book) : h.book;
-      const parts = [];
-      if (h.cat) parts.push(h.cat);
-      if (!isPaper && h.chapter) parts.push('第 ' + h.chapter + ' 章');
-      if (isPaper && h.year) parts.push(h.year);
-      if (h.page_start) parts.push('p.' + h.page_start + (h.page_end && h.page_end !== h.page_start ? '–' + h.page_end : ''));
-      return `<div class="hit">
-        <div class="hit-h">
-          <span class="tag ${isPaper ? 'paper' : 'book'}">${isPaper ? '论文' : '书籍'}</span>
-          <span class="name">${esc(name)}</span>
-        ${parts.map(p => `<span class="cat">${esc(p)}</span>`).join('')}
-        </div>
-        <div class="text">${esc(h.text)}</div>
-      </div>`;
-    }).join('');
+    $('status').textContent = `${d.hits.length} 条 · ${d.ms} ms · ${d.rerank ? '已重排' : '未重排'}` +
+      (d.book ? ` · 限《${d.book.slice(0, 20)}》` : '');
+    if (!d.hits.length) { $('list').innerHTML = '<div class="empty">没有找到结果</div>'; return; }
+    render(d.hits);
   } catch (e) {
     $('status').className = 'status err';
     $('status').textContent = String(e.message || e);
@@ -153,12 +195,56 @@ async function search() {
   }
 }
 
-function esc(s) {
-  return String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function render(hits) {
+  // 同书同章合并：先分组，组内按页码排
+  const groups = new Map();
+  for (const h of hits) {
+    const cleanCh = isCh(h.chapter) ? h.chapter : '';
+    const key = (h.type === 'paper' ? 'P|' + (h.title || h.book) : 'B|' + h.book + '|' + cleanCh);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(h);
+  }
+  const html = [];
+  for (const [key, arr] of groups) {
+    const h0 = arr[0];
+    const isPaper = h0.type === 'paper';
+    const name = isPaper ? (h0.title || h0.book) : h0.book;
+    const parts = [];
+    if (h0.cat) parts.push(h0.cat);
+    if (!isPaper && isCh(h0.chapter)) parts.push(h0.chapter);
+    if (isPaper && h0.year) parts.push(h0.year);
+    if (arr.length > 1) parts.push(arr.length + ' 块');
+
+    let more = '';
+    if (h0.versions && h0.versions.length) {
+      const vid = 'v_' + Math.random().toString(36).slice(2, 8);
+      more = `<span class="more" onclick="document.getElementById('${vid}').classList.toggle('on')">另有 ${h0.versions.length} 个版本 ▾</span>
+        <ul class="more-list" id="${vid}">${h0.versions.map(v => `<li>${esc(v)}</li>`).join('')}</ul>`;
+    }
+
+    const blocks = arr.map(h => {
+      const pg = h.page_start ? `p.${h.page_start}${h.page_end && h.page_end !== h.page_start ? '–' + h.page_end : ''}` : '';
+      return `<div class="text">${pg ? `<span class="cat" style="border:0;padding:0;margin-right:6px">${pg}</span>` : ''}${esc(h.text)}</div>`;
+    }).join('');
+
+    html.push(`<div class="hit">
+      <div class="hit-h">
+        <span class="tag ${isPaper ? 'paper' : 'book'}">${isPaper ? '论文' : '书籍'}</span>
+        <span class="name">${esc(name)}</span>
+        ${parts.map(p => `<span class="cat">${esc(p)}</span>`).join('')}
+        ${more}
+      </div>
+      ${blocks}
+    </div>`);
+  }
+  $('list').innerHTML = html.join('');
 }
 
 $('go').onclick = search;
 $('q').onkeydown = (e) => { if (e.key === 'Enter') search(); };
+$('bookPick').oninput = () => { if (!SCOPE) return; if ($('bookPick').value.trim() !== SCOPE.book) clearScope(); };
+$('bookPick').onchange = pickBook;
+$('clearBook').onclick = clearScope;
 fetch('/api/rag_warmup', { method: 'POST' }).then(poll);
 </script>
 </body>

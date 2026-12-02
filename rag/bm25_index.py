@@ -88,7 +88,8 @@ class BM25:
             print("[bm25] built docs=%d terms=%d avgdl=%.1f %.0fs"
                   % (n, len(self.post), avgdl, time.time() - t0), flush=True)
 
-    def search(self, query, k=50, drop_books=None, drop_chunks=None, meta=None):
+    def search(self, query, k=50, drop_books=None, drop_chunks=None, meta=None,
+               only_book=None):
         sc = defaultdict(float)
         post, idf, dl, avgdl = self.post, self.idf, self.dl, self.avgdl
         for t in tok_ids(query):
@@ -98,6 +99,8 @@ class BM25:
             w_idf = idf[t]
             for did, tf in zip(pl[0], pl[1]):
                 sc[did] += w_idf * tf * (K1 + 1) / (tf + K1 * (1 - B + B * dl[did] / avgdl))
+        if only_book is not None and meta is not None:
+            sc = {d: v for d, v in sc.items() if meta[d]["book"] == only_book}
         if drop_books and meta is not None:
             sc = {d: v for d, v in sc.items() if meta[d]["book"] not in drop_books}
         if drop_chunks:
