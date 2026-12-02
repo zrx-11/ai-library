@@ -3,6 +3,25 @@
 按时间倒序，只记影响使用或值得回看的内容。
 
 
+## 2026-12-02 深夜二：解答改成流式，支持追问
+
+### 改动
+
+- `app.py` 新增 `POST /api/ask_stream`：`Popen` 逐行读 DeepTutor 的 NDJSON，把 `content`（`trace_kind=llm_chunk`，模型文本增量）转成 SSE，`sources` / `sid` / `stage` 各有独立事件，`end` 用 `result` 的整段答案校正后再渲染。`Response(stream_with_context(...), mimetype="text/event-stream")`，断开时 `GeneratorExit` 释放锁，超 300 s 主动 kill。
+- 抽出 `_ask_argv()` 与 `_slim_sources()`，`/api/ask` 与 `/api/ask_stream` 共用；`/api/ask` 补 `session` 入参与返回，作为流式不可用时的降级入口。
+- `templates/rag_search.html`：`runAsk()` 用 `fetch` + `ReadableStream` 消费 SSE，每 70 ms 重渲染一次并带闪烁光标，结束统一渲染 KaTeX；答案区底部加追问输入框，复用 `ASID`（`--session`），主按钮始终新开会话。
+- `mdLite()` 支持 `--` 打头的列表项（LLM 常用两个连字符当项目符号）。
+- 新增截图 `figs/UI_DeepTutor流式_答案.png`、`figs/UI_DeepTutor流式_追问.png`；`13_接入DeepTutor.md` 新增 13.8 两节。
+
+### 结果
+
+全库问核技巧：首字 12.85 s、26.3 s 完成、1,229 个增量、2,814 字、52 处 KaTeX。追问「和多项式核比什么时候用高斯核」：首字 6.54 s、11.4–17.8 s 完成，同一 session 且答案开头写明"上一轮已经回答过了"，给出两核对照表。会话 id 在 2.1–4.9 s 就先到，早于检索进度。
+
+### 原因
+
+之前整段生成完才返回，20 多秒里页面只有一行"正在咨询"。CLI 本身已经在吐 token（1,577 行事件里 1,538 行是增量），中间转发一层就能逐字出；顺手把 `--session` 接上，追问不用重复问题。
+
+
 ## 2026-12-02 深夜：DeepTutor 嵌回书库检索页
 
 ### 改动

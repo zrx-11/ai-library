@@ -135,9 +135,50 @@ Invoke-RestMethod -Uri "http://127.0.0.1:8001/api/knowledge-bases/connect-ai-lib
 
 ### 13.7.6 边界
 
-1. **非流式**。要等整段答案生成完才一次性返回，20 多秒里前端只有一行"正在咨询 DeepTutor"。要逐字输出得改接 DeepTutor 的 `/ws`（`StartTurnCommand` + `subscribe_turn` 事件流，协议 2.0）或自己做 SSE 转发，这一版没做。
-2. **串行**。`_ask_lock` 保证同一时刻只有一个问答，第二个请求排队。单用户场景够用，多人同时用会明显卡。
-3. **不能带上下文**。每次都是新 session（`unified_<ts>_<hex>`），上一轮问了什么它不知道。要连续追问得固定 `--session` 复用会话 id。
-4. **依赖 DeepTutor 的 site-packages 补丁**。`pip install --upgrade deeptutor` 会覆盖 `_patch_ai_library/` 里那六个文件，重装后要覆盖回去，`/api/ask` 才有 KB 可指。
-5. **KaTeX 走 CDN**。断网环境下公式退回 LaTeX 原文，其余显示正常。
+1. **串行**。`_ask_lock` 保证同一时刻只有一个问答，第二个请求排队。单用户场景够用，多人同时用会明显卡。
+2. **依赖 DeepTutor 的 site-packages 补丁**。`pip install --upgrade deeptutor` 会覆盖 `_patch_ai_library/` 里那六个文件，重装后要覆盖回去，`/api/ask` 才有 KB 可指。
+3. **KaTeX 走 CDN**。断网环境下公式退回 LaTeX 原文，其余显示正常。
+4. **首字仍有 6–13 s 空窗**。这段时间是 DeepTutor 起进程、载入 workspace、跑第一轮检索，前端只有"正在咨询"一行字。要压下去得让 DeepTutor 常驻（`python -m deeptutor_cli start`）再走它的 HTTP/WS 接口，不再每次都起进程。
+
+## 13.8 流式与多轮追问
+
+### 13.8.1 增量从哪来
+
+先摸了一遍 CLI 的事件流：`--format json` 是 NDJSON 逐行输出，一次问答 1,577 行事件，其中 1,538 行是 `content`，`metadata.trace_kind` 为 `llm_chunk`，`content` 字段就是模型的文本增量（几个字一条）。另外还有 `session`（会话 id）、`sources`（引用块）、`progress`（检索进度）、`result`（最终整段答案）、`done`。
+
+也就是说不需要接 DeepTutor 的 WebSocket：CLI 本身已经在吐 token，只要在中间转发一层。
+
+### 13.8.2 `POST /api/ask_stream`
+
+`subprocess.Popen` 起进程，逐行读 stdout，按事件类型转成 SSE：
+
+| 事件 | 前端动作 |
+| --- | --- |
+| `sid` | 记下 `unified_...`，供追问复用 |
+| `d` | 追加文本，每 70 ms 重渲染一次（带闪烁光标） |
+| `src` | 渲染引用 chip（`sources` 事件在首字之前就到，不必等答案） |
+| `stage` | 状态行显示"检索 ai-library-全库……" |
+| `end` | 用 `result` 的整段答案校正（增量拼接偶尔与最终版有出入），再统一渲染 KaTeX |
+| `err` | 报错 |
+
+`Response(stream_with_context(gen()), mimetype="text/event-stream")`，带 `X-Accel-Buffering: no`。锁在生成器内部持有，客户端断开时 `GeneratorExit` 触发 `finally` 释放；超过 300 s 主动 kill。
+
+前端用 `fetch` + `ReadableStream` 读，不用 `EventSource`（它不支持 POST）。
+
+### 13.8.3 追问复用会话
+
+`run chat --session <id>` 能接着上一轮说。实测同一 session 问"那它和多项式核比，什么时候用高斯核更好"，答案开头就是"这个问题我上一轮已经回答过了"，并且直接给出两种核的对照表——上下文确实带上了。
+
+界面上的分工：主按钮「让 DeepTutor 解读这几条」永远新开一轮（`ASID = null`），不让上一次的主题污染新检索；答案区底部的追问框复用当前 `ASID`，`meta` 会标一个"· 追问"。
+
+### 13.8.4 实测
+
+| 场景 | 首字 | 完成 | 结果 |
+| --- | --- | --- | --- |
+| 全库「支持向量机的核技巧是什么」 | 12.85 s | 26.3 s | 1,229 个增量、2,814 字，7 个 `##`、1 个表格、52 处 KaTeX |
+| 追问「和多项式核比什么时候用高斯核」 | 6.54 s | 11.4–17.8 s | 同一 session id，答案开头点明"上一轮已回答"，含两核对照表 |
+| 会话建立 | 2.1–4.9 s | — | `session` 事件先于检索进度到达 |
+
+首字比整段等待快了一倍多：原来要等 20 多秒才有第一行字，现在 6–13 s 开始出字，之后的 2,000–4,000 字是连续的。
+
 

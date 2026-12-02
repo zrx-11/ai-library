@@ -75,6 +75,13 @@
   .asksrc { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line);
     font-size: 12px; color: var(--muted); display: flex; gap: 6px; flex-wrap: wrap; }
   .mathblk { margin: 10px 0; overflow-x: auto; text-align: center; }
+  .askfollow { display: flex; gap: 8px; margin-top: 12px; }
+  .askfollow input { flex: 1; padding: 7px 10px; border: 1px solid var(--line); border-radius: 6px;
+    font-size: 13px; background: #fff; }
+  .askfollow button { padding: 7px 14px; font-size: 13px; white-space: nowrap; }
+  .caret { display: inline-block; width: 7px; height: 1em; margin-left: 2px; vertical-align: -2px;
+    background: var(--accent); animation: blink 1s steps(2) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
   #askGo { background: var(--accent); color: #fff; border-color: var(--accent); }
   #askGo:disabled { opacity: .55; }
 </style>
@@ -113,6 +120,10 @@
       <button id="askClose" class="ghost" style="margin-left:auto">收起</button></div>
     <div id="askBody" class="askbody"></div>
     <div id="askSrc" class="asksrc"></div>
+    <div class="askfollow">
+      <input id="askFollow" type="text" placeholder="接着问 —— 会带上刚才这轮的内容，不用重复问题" autocomplete="off">
+      <button id="askFollowGo" class="ghost">追问</button>
+    </div>
   </div>
 
   <div id="list"></div>
@@ -346,7 +357,7 @@ function mdLite(src) {
     const h = line.match(/^(#{1,4})\s+(.*)$/);
     if (h) { flushList(); const lv = Math.min(h[1].length, 3); out.push(`<h${lv}>${inline(h[2])}</h${lv}>`); continue; }
     if (/^>\s?/.test(line)) { flushList(); out.push(`<blockquote>${inline(line.replace(/^>\s?/, ''))}</blockquote>`); continue; }
-    if (/^[-*]\s+/.test(line)) { (list = list || { tag: 'ul', items: [] }).items.push(`<li>${inline(line.replace(/^[-*]\s+/, ''))}</li>`); continue; }
+    if (/^(?:-{1,3}|\*)\s+/.test(line)) { (list = list || { tag: 'ul', items: [] }).items.push(`<li>${inline(line.replace(/^(?:-{1,3}|\*)\s+/, ''))}</li>`); continue; }
     if (/^\d+\.\s+/.test(line)) { (list = list || { tag: 'ol', items: [] }).items.push(`<li>${inline(line.replace(/^\d+\.\s+/, ''))}</li>`); continue; }
     if (line.trim().startsWith('$$')) { flushList(); mathBuf = [line.trim()]; continue; }
     flushList();
@@ -374,52 +385,118 @@ function renderMath(root) {
   } catch (e) { /* 公式渲染失败不影响正文 */ }
 }
 
-async function askDeepTutor() {
-  const q = $('q').value.trim();
-  if (!q) return;
-  const btn = $('askGo');
-  btn.disabled = true;
+let ASID = null, ASKING = false;
+
+function sourceChips(list) {
+  const seen = new Set();
+  return (list || []).filter(s => {
+    const k = [s.book, s.chapter, s.page].join('|');
+    if (seen.has(k)) return false;
+    seen.add(k); return true;
+  }).slice(0, 8).map(s => {
+    const name = (s.book || '').replace(/^机器学习 Machine Learning.*$/i, '机器学习(英文版)');
+    // chapter 有时是整段正文碎片，过长或带公式符号的丢掉，别塞进 chip
+    let ch = (s.chapter || '').trim();
+    if (ch.length > 22 || /[％%]|令|则|，/.test(ch)) ch = '';
+    const tail = [ch, s.page ? `p.${s.page}` : ''].filter(Boolean).join(' · ');
+    return `<span class="cat">${esc(name)}${tail ? ' · ' + esc(tail) : ''}</span>`;
+  }).join('');
+}
+
+async function runAsk(q, follow) {
+  if (ASKING || !q) return;
+  ASKING = true;
+  $('askGo').disabled = true;
+  $('askFollowGo').disabled = true;
   $('askBox').style.display = 'block';
   $('askBox').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-  $('askMeta').textContent = '正在咨询 DeepTutor，通常 15–30 秒……';
-  $('askBody').innerHTML = '<p class="hint">它是独立进程，启动比检索慢，请稍候。</p>';
+  $('askMeta').textContent = follow ? '追问中……' : '正在咨询 DeepTutor，第一次约 20 秒……';
+  $('askBody').innerHTML = '<p class="hint">DeepTutor 正在检索并组织答案，文本会一段段蹦出来。</p>';
   $('askSrc').innerHTML = '';
+  let text = '', painted = Date.now();
+
+  const paint = (force) => {
+    if (!force && Date.now() - painted < 70) return;
+    painted = Date.now();
+    $('askBody').innerHTML = mdLite(text) + '<span class="caret"></span>';
+  };
+
   try {
     const body = { q };
     if (SCOPE) body.book = SCOPE.book;
-    const r = await fetch('/api/ask', {
+    if (follow && ASID) body.session = ASID;
+    const res = await fetch('/api/ask_stream', {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
     });
-    const d = await r.json();
-    if (!d.ok) throw new Error(d.msg || '问答失败');
-    $('askMeta').textContent = `${d.ms} ms · ${d.kb}`;
-    $('askBody').innerHTML = mdLite(d.answer);
-    renderMath($('askBody'));
-    if (d.sources && d.sources.length) {
-      const seen = new Set();
-      const chips = d.sources.filter(s => {
-        const k = [s.book, s.chapter, s.page].join('|');
-        if (seen.has(k)) return false;
-        seen.add(k); return true;
-      }).slice(0, 8).map(s => {
-        const name = (s.book || '').replace(/^机器学习 Machine Learning.*$/i, '机器学习(英文版)');
-        // chapter 有时是整段正文碎片，过长或带公式符号的丢掉，别塞进 chip
-        let ch = (s.chapter || '').trim();
-        if (ch.length > 22 || /[％%]|令|则|，/.test(ch)) ch = '';
-        const tail = [ch, s.page ? `p.${s.page}` : ''].filter(Boolean).join(' · ');
-        return `<span class="cat">${esc(name)}${tail ? ' · ' + esc(tail) : ''}</span>`;
-      }).join('');
-      $('askSrc').innerHTML = '<span>引用：</span>' + chips;
+    if (!res.ok || !res.body) {
+      const t = await res.text();
+      throw new Error((t || '').slice(0, 240) || ('HTTP ' + res.status));
+    }
+
+    const reader = res.body.getReader();
+    const dec = new TextDecoder('utf-8');
+    let buf = '', finished = false;
+    while (!finished) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      const parts = buf.split('\n\n');
+      buf = parts.pop();
+      for (const part of parts) {
+        const line = part.trim();
+        if (!line.startsWith('data:')) continue;
+        let ev;
+        try { ev = JSON.parse(line.slice(5).trim()); } catch (e) { continue; }
+
+        if (ev.t === 'sid') {
+          ASID = ev.v;
+        } else if (ev.t === 'd') {
+          text += ev.v;
+          paint(false);
+        } else if (ev.t === 'src') {
+          if (ev.v && ev.v.length) $('askSrc').innerHTML = '<span>引用：</span>' + sourceChips(ev.v);
+        } else if (ev.t === 'stage') {
+          $('askMeta').textContent = ev.v + '……';
+        } else if (ev.t === 'err') {
+          throw new Error(ev.v || '问答失败');
+        } else if (ev.t === 'end') {
+          const d = ev.v || {};
+          if (d.answer) text = d.answer;
+          if (d.session) ASID = d.session;
+          $('askBody').innerHTML = mdLite(text);
+          renderMath($('askBody'));
+          $('askMeta').textContent = `${d.ms} ms · ${d.kb}` + (follow ? ' · 追问' : '');
+          finished = true;
+        }
+      }
+    }
+    if (!finished) {
+      // 流被意外截断：手里有多少先渲染多少，不假装成功
+      $('askBody').innerHTML = mdLite(text);
+      renderMath($('askBody'));
+      $('askMeta').textContent = '连接中断，以上为已收到的部分';
     }
   } catch (e) {
     $('askMeta').textContent = '';
     $('askBody').innerHTML = `<p style="color:#b3261e">${esc(String(e.message || e))}</p>`;
   } finally {
-    btn.disabled = false;
+    ASKING = false;
+    $('askGo').disabled = false;
+    $('askFollowGo').disabled = false;
   }
 }
 
-$('askGo').onclick = askDeepTutor;
+$('askGo').onclick = () => {
+  ASID = null;                        // 主按钮永远新开一轮，不带旧上下文
+  runAsk($('q').value.trim(), false);
+};
+$('askFollowGo').onclick = () => {
+  const q = $('askFollow').value.trim();
+  if (!q) { $('askFollow').focus(); return; }
+  runAsk(q, true);
+  $('askFollow').value = '';
+};
+$('askFollow').onkeydown = (e) => { if (e.key === 'Enter') $('askFollowGo').click(); };
 $('askClose').onclick = () => { $('askBox').style.display = 'none'; };
 
 $('go').onclick = search;

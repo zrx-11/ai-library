@@ -12,7 +12,7 @@ import webbrowser
 from pathlib import Path
 
 import requests
-from flask import Flask, request, jsonify, render_template, abort, send_file, send_from_directory, Response
+from flask import Flask, request, jsonify, render_template, abort, send_file, send_from_directory, Response, stream_with_context
 
 import paths
 import db
@@ -817,6 +817,29 @@ def _bind_scoped_kb(book: str) -> str:
     return _SCOPED_KB
 
 
+def _ask_argv(q: str, kb: str, book: str, session: str | None = None):
+    """组装一次 DeepTutor 单轮问答的命令行。返回 (cmd, kb, dt_root)。"""
+    dt_root = os.environ.get("DEEPTUTOR_ROOT", r"D:\AI-Projects\DeepTutor")
+    dt_py = os.environ.get("DEEPTUTOR_PYTHON",
+                           os.path.join(dt_root, ".venv-dt", "Scripts", "python.exe"))
+    if not os.path.exists(dt_py):
+        raise RuntimeError(f"找不到 DeepTutor 解释器：{dt_py}")
+    if book:
+        kb = _bind_scoped_kb(book)
+    cmd = [dt_py, "-m", "deeptutor_cli", "run", "chat", q,
+           "--kb", kb, "--language", "zh", "--format", "json"]
+    if session:
+        cmd.extend(["--session", session])
+    return cmd, kb, dt_root
+
+
+def _slim_sources(sources: list) -> list:
+    return [{"book": s.get("book") or s.get("title", ""),
+             "chapter": s.get("chapter", ""),
+             "page": s.get("page_start"),
+             "source": s.get("source", "")} for s in sources]
+
+
 @app.post("/api/ask")
 def rag_ask():
     """让 DeepTutor 基于本次检索结果作答。
@@ -833,20 +856,12 @@ def rag_ask():
         return jsonify(ok=False, msg="请输入问题"), 400
     book = (body.get("book") or "").strip()
     kb = (body.get("kb") or "ai-library-全库").strip()
+    session = (body.get("session") or "").strip() or None
 
-    dt_root = os.environ.get("DEEPTUTOR_ROOT", r"D:\AI-Projects\DeepTutor")
-    dt_py = os.environ.get("DEEPTUTOR_PYTHON", os.path.join(dt_root, ".venv-dt", "Scripts", "python.exe"))
-    if not os.path.exists(dt_py):
-        return jsonify(ok=False, msg=f"找不到 DeepTutor 解释器：{dt_py}"), 500
-
-    if book:
-        try:
-            kb = _bind_scoped_kb(book)
-        except Exception as e:
-            return jsonify(ok=False, msg=f"限定书失败：{e}"), 500
-
-    cmd = [dt_py, "-m", "deeptutor_cli", "run", "chat", q,
-           "--kb", kb, "--language", "zh", "--format", "json"]
+    try:
+        cmd, kb, dt_root = _ask_argv(q, kb, book, session)
+    except Exception as e:
+        return jsonify(ok=False, msg=str(e)), 500
 
     t0 = time.time()
     env = dict(os.environ, PYTHONIOENCODING="utf-8")
@@ -860,7 +875,7 @@ def rag_ask():
         tail = (proc.stderr or "").strip().splitlines()[-3:]
         return jsonify(ok=False, msg="DeepTutor 退出异常：" + " | ".join(tail)), 500
 
-    answer, sources, err = "", [], ""
+    answer, sources, err, sid = "", [], "", ""
     for line in (proc.stdout or "").splitlines():
         line = line.strip()
         if not line.startswith("{"):
@@ -874,17 +889,115 @@ def rag_ask():
             answer = (evt.get("metadata") or {}).get("response") or answer
         elif kind == "sources":
             sources = (evt.get("metadata") or {}).get("sources") or sources
+        elif kind == "session":
+            sid = (evt.get("metadata") or {}).get("session_id") or evt.get("session_id") or sid
         elif kind == "error":
             err = evt.get("content") or err
     if not answer:
         return jsonify(ok=False, msg=err or "DeepTutor 没有返回答案"), 502
 
-    slim = [{"book": s.get("book") or s.get("title", ""),
-             "chapter": s.get("chapter", ""),
-             "page": s.get("page_start"),
-             "source": s.get("source", "")} for s in sources]
-    return jsonify(ok=True, q=q, kb=kb, answer=answer, sources=slim,
-                   ms=int((time.time() - t0) * 1000))
+    return jsonify(ok=True, q=q, kb=kb, answer=answer, sources=_slim_sources(sources),
+                   session=sid, ms=int((time.time() - t0) * 1000))
+
+
+@app.post("/api/ask_stream")
+def rag_ask_stream():
+    """同 /api/ask，但把 DeepTutor 的 token 增量用 SSE 逐条推给前端。
+
+    CLI 的 --format json 本来就是逐行 NDJSON，content 事件是 LLM 的
+    文本增量（trace_kind=llm_chunk），所以这里只是在中间做一次转发，
+    不需要接 DeepTutor 的 WebSocket。
+    """
+    if _rag["state"] != "ready":
+        return jsonify(ok=False, msg="索引未就绪", state=_rag["state"]), 503
+    body = request.get_json(silent=True) or {}
+    q = (body.get("q") or "").strip()
+    if not q:
+        return jsonify(ok=False, msg="请输入问题"), 400
+    book = (body.get("book") or "").strip()
+    kb = (body.get("kb") or "ai-library-全库").strip()
+    session = (body.get("session") or "").strip() or None
+
+    try:
+        cmd, kb, dt_root = _ask_argv(q, kb, book, session)
+    except Exception as e:
+        return jsonify(ok=False, msg=str(e)), 500
+
+    def sse(payload: dict) -> str:
+        return "data: " + json.dumps(payload, ensure_ascii=False) + "\n\n"
+
+    def gen():
+        t0 = time.time()
+        env = dict(os.environ, PYTHONIOENCODING="utf-8")
+        proc = None
+        answer, sources, sid, err, usage = "", [], "", "", {}
+        try:
+            with _ask_lock:
+                proc = subprocess.Popen(cmd, cwd=dt_root, stdout=subprocess.PIPE,
+                                        stderr=subprocess.DEVNULL, text=True,
+                                        encoding="utf-8", errors="replace",
+                                        bufsize=1, env=env)
+                for line in proc.stdout:
+                    if time.time() - t0 > 300:
+                        proc.kill()
+                        yield sse({"t": "err", "v": "DeepTutor 超时（300s）"})
+                        return
+                    line = line.strip()
+                    if not line.startswith("{"):
+                        continue
+                    try:
+                        evt = json.loads(line)
+                    except Exception:
+                        continue
+                    kind = evt.get("type")
+                    if kind == "session":
+                        sid = (evt.get("metadata") or {}).get("session_id") or evt.get("session_id") or sid
+                        if sid:
+                            yield sse({"t": "sid", "v": sid})
+                    elif kind == "content":
+                        piece = evt.get("content") or ""
+                        if piece:
+                            answer += piece
+                            yield sse({"t": "d", "v": piece})
+                    elif kind == "sources":
+                        raw = (evt.get("metadata") or {}).get("sources") or []
+                        sources = raw or sources
+                        yield sse({"t": "src", "v": _slim_sources(sources)})
+                    elif kind == "progress":
+                        meta = evt.get("metadata") or {}
+                        if meta.get("trace_kind") == "status" and meta.get("kb_name"):
+                            yield sse({"t": "stage", "v": f"检索 {meta['kb_name']}"})
+                    elif kind == "result":
+                        final = (evt.get("metadata") or {}).get("response") or ""
+                        usage = (evt.get("metadata") or {}).get("usage") or {}
+                        if final:
+                            answer = final
+                    elif kind == "error":
+                        err = evt.get("content") or err
+                proc.wait(timeout=10)
+        except GeneratorExit:
+            raise
+        except Exception as e:
+            err = err or str(e)
+        finally:
+            if proc is not None and proc.poll() is None:
+                try:
+                    proc.kill()
+                except Exception:
+                    pass
+        if err and not answer:
+            yield sse({"t": "err", "v": err})
+            return
+        yield sse({"t": "end", "v": {"answer": answer,
+                                     "kb": kb,
+                                     "session": sid,
+                                     "usage": usage,
+                                     "ms": int((time.time() - t0) * 1000)}})
+
+    resp = Response(stream_with_context(gen()), mimetype="text/event-stream")
+    resp.headers["Cache-Control"] = "no-cache"
+    resp.headers["X-Accel-Buffering"] = "no"
+    return resp
 
 
 if __name__ == "__main__":
