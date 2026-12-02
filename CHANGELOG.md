@@ -3,6 +3,23 @@
 按时间倒序，只记影响使用或值得回看的内容。
 
 
+## 2026-12-02 夜：书库检索接进 DeepTutor
+
+### 改动
+
+- DeepTutor（pip 安装的 site-packages）新增 `ai_library` RAG provider：`services/rag/pipelines/ai_library/pipeline.py` 把检索转发到 `POST http://127.0.0.1:5077/api/rag_search`，不动本地索引。
+- `factory.py` / `kb_types.py` / `manager.py` / `api/routers/knowledge.py` 各加一处注册点，KB 走"连接指针"路径（跳过建索引、孤块清理、embedding 对齐）。
+- 新增 `docs/实验记录/13_接入DeepTutor.md`、`figs/UI_DeepTutor知识库.png`、`figs/UI_DeepTutor首页.png`。
+
+### 结果
+
+注册两个指针 `ai-library-全库`、`ai-library-机器学习`（后者绑定周志华《机器学习》）。`deeptutor kb search ai-library-全库 "梯度下降 学习率"` 命中我们书库的块，延迟 776–864 ms；Knowledge Center 三个库并列显示，两个指针带 `Ai_library` 标签。
+
+### 原因
+
+DeepTutor 自带 llamaindex 会重新切块、重新 embedding，等于把 6,608 份 PDF 再索引一遍，E8–E11 的数据层成果全作废。它本来就有 `lightrag-server` / `ima` / `weknora` / `kiwix` 这类外部指针的先例，照此加 provider 是改动面最小、所有权最清晰的接法。
+
+
 ## 2026-12-02 深夜：版本标注与选书入口落到界面
 
 ### 改动
