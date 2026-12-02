@@ -834,7 +834,8 @@ def _ask_argv(q: str, kb: str, book: str, session: str | None = None):
 
 
 def _slim_sources(sources: list) -> list:
-    return [{"book": s.get("book") or s.get("title", ""),
+    return [{"id": s.get("id") or s.get("chunk_id") or "",
+             "book": s.get("book") or s.get("title", ""),
              "chapter": s.get("chapter", ""),
              "page": s.get("page_start"),
              "source": s.get("source", "")} for s in sources]

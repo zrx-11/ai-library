@@ -42,6 +42,8 @@
   .tag.book { background: var(--book); }
   .tag.paper { background: var(--paper); }
   .cat { font-size: 11px; color: var(--muted); border: 1px solid var(--line); padding: 1px 6px; border-radius: 4px; }
+  .cat.link { cursor: pointer; border-color: #cfe0ef; color: var(--accent); }
+  .cat.link:hover { background: #eef3f8; }
   .name { font-weight: 600; font-size: 15px; }
   .more { font-size: 12px; color: var(--warm); cursor: pointer; border-bottom: 1px dashed var(--warm); }
   .more-list { margin: 6px 0 0 0; padding-left: 14px; font-size: 12.5px; color: var(--muted); display: none;
@@ -79,8 +81,19 @@
   .askfollow input { flex: 1; padding: 7px 10px; border: 1px solid var(--line); border-radius: 6px;
     font-size: 13px; background: #fff; }
   .askfollow button { padding: 7px 14px; font-size: 13px; white-space: nowrap; }
+  .blkact { margin: 2px 0 0 13px; }
+  button.mini { font-size: 11.5px; padding: 2px 8px; color: var(--muted); background: none;
+    border: 1px solid var(--line); border-radius: 4px; cursor: pointer; }
+  button.mini:hover { color: var(--accent); border-color: var(--accent); }
+  .text.flash, .hit.flash { background: #fdf6e3; box-shadow: 0 0 0 2px #f0e0b0 inset; }
+  .asktools { display: flex; gap: 8px; margin-left: auto; }
+  .asktools button { font-size: 11.5px; padding: 2px 8px; }
   .caret { display: inline-block; width: 7px; height: 1em; margin-left: 2px; vertical-align: -2px;
     background: var(--accent); animation: blink 1s steps(2) infinite; }
+  .dot { display: inline-block; width: 4px; height: 4px; margin: 0 1px; border-radius: 50%;
+    background: var(--muted); animation: pulse 1.2s ease-in-out infinite; }
+  .dot:nth-child(2) { animation-delay: .2s; } .dot:nth-child(3) { animation-delay: .4s; }
+  @keyframes pulse { 0%, 100% { opacity: .2; } 50% { opacity: 1; } }
   @keyframes blink { 50% { opacity: 0; } }
   #askGo { background: var(--accent); color: #fff; border-color: var(--accent); }
   #askGo:disabled { opacity: .55; }
@@ -117,7 +130,11 @@
   </div>
   <div id="askBox" class="askbox" style="display:none">
     <div class="askh"><span class="tag ai">DeepTutor</span><span id="askMeta" class="hint"></span>
-      <button id="askClose" class="ghost" style="margin-left:auto">收起</button></div>
+      <div class="asktools">
+        <button id="askCopy" class="ghost" title="复制 Markdown 原文">复制</button>
+        <button id="askAgain" class="ghost" title="用同一个问题重新生成">重答</button>
+        <button id="askClose" class="ghost">收起</button>
+      </div></div>
     <div id="askBody" class="askbody"></div>
     <div id="askSrc" class="asksrc"></div>
     <div class="askfollow">
@@ -132,6 +149,8 @@
 <script>
 const $ = (id) => document.getElementById(id);
 let ready = false, BOOKS = [], SCOPE = null;
+const BLK = {};     // 命中块 id → 原始 hit，供「就这条问」与引用跳转用
+const HASPAGE = {}; // 书名|页码 → 块 id，引用里 id 对不上时靠书页兜底
 const INIT_Q = new URLSearchParams(location.search).get('q') || '';
 
 function esc(s) {
@@ -158,6 +177,7 @@ async function poll() {
       $('status').textContent = '索引就绪' + (s.note ? '（' + s.note + '）' : '');
       loadBooks();
       if (INIT_Q) { $('q').value = INIT_Q; search(); }
+      restoreLast();
     } else if (s.state === 'error') {
       $('status').className = 'status err';
       $('status').textContent = '索引加载失败：' + (s.error || '未知错误');
@@ -240,6 +260,7 @@ async function search() {
     if (!d.hits.length) { $('list').innerHTML = '<div class="empty">没有找到结果</div>'; $('askBar').style.display = 'none'; return; }
     render(d.hits);
     $('askBar').style.display = 'flex';
+    $('askGo').textContent = d.book ? `解读《${d.book.slice(0, 12)}》这几条` : '让 DeepTutor 解读这几条';
     $('askBar').querySelector('.hint').textContent =
       `答案由 DeepTutor 生成，检索仍走本库索引` + (d.book ? `（限《${d.book.slice(0, 16)}》）` : '');
   } catch (e) {
@@ -252,6 +273,8 @@ async function search() {
 
 function render(hits) {
   // 同书同章合并：先分组，组内按页码排
+  for (const k in BLK) delete BLK[k];
+  for (const k in HASPAGE) delete HASPAGE[k];
   const groups = new Map();
   for (const h of hits) {
     const cleanCh = isCh(h.chapter) ? h.chapter : '';
@@ -279,10 +302,15 @@ function render(hits) {
 
     const blocks = arr.map(h => {
       const pg = h.page_start ? `p.${h.page_start}${h.page_end && h.page_end !== h.page_start ? '–' + h.page_end : ''}` : '';
-      return `<div class="text">${pg ? `<span class="cat" style="border:0;padding:0;margin-right:6px">${pg}</span>` : ''}${esc(h.text)}</div>`;
+      const cid = h.id ? 'c_' + h.id : '';
+      BLK[h.id] = h;
+      const bk = String(h.book || h.title || '');
+      if (h.page_start && !HASPAGE[bk + '|' + h.page_start]) HASPAGE[bk + '|' + h.page_start] = h.id;
+      return `<div class="text"${h.id ? ` id="blk_${h.id}"` : ''} data-book="${esc(bk)}" data-page="${h.page_start || ''}">${pg ? `<span class="cat" style="border:0;padding:0;margin-right:6px">${pg}</span>` : ''}${esc(h.text)}</div>` +
+        (cid ? `<div class="blkact"><button class="mini" onclick="askBlock('${h.id}')">就这条问 DeepTutor</button></div>` : '');
     }).join('');
 
-    html.push(`<div class="hit">
+    html.push(`<div class="hit"${h0.id ? ` id="c_${h0.id}"` : ''}>
       <div class="hit-h">
         <span class="tag ${isPaper ? 'paper' : 'book'}">${isPaper ? '论文' : '书籍'}</span>
         <span class="name">${esc(name)}</span>
@@ -386,6 +414,57 @@ function renderMath(root) {
 }
 
 let ASID = null, ASKING = false;
+const LAST = { q: '', markdown: '', meta: '', sid: null, sources: [] };
+const LAST_KEY = 'ailib_last_ask_v1';
+
+function saveLast() {
+  try {
+    localStorage.setItem(LAST_KEY, JSON.stringify({
+      q: LAST.q, md: LAST.markdown, meta: LAST.meta, sid: LAST.sid,
+      sources: LAST.sources, t: Date.now()
+    }));
+  } catch (e) { /* 隐私模式或配额满时静默 */ }
+}
+
+function restoreLast() {
+  let d = null;
+  try { d = JSON.parse(localStorage.getItem(LAST_KEY) || 'null'); } catch (e) { return; }
+  if (!d || !d.md) return;
+  LAST.q = d.q || ''; LAST.markdown = d.md; LAST.meta = d.meta || '';
+  LAST.sid = d.sid || null; LAST.sources = d.sources || [];
+  const t = new Date(d.t || Date.now());
+  const hh = String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0');
+  $('askBox').style.display = 'block';
+  $('askMeta').textContent = `${LAST.meta} · 上次 ${hh}`;
+  $('askBody').innerHTML = mdLite(LAST.markdown);
+  renderMath($('askBody'));
+  if (LAST.sources.length) $('askSrc').innerHTML = '<span>引用：</span>' + sourceChips(LAST.sources);
+}
+
+function jumpTo(id, book, page) {
+  // 先按块 id；对不上就按「书名 + 页码」兜底（DeepTutor 的引用常来自另一轮检索）
+  let el = id ? document.getElementById('blk_' + id) : null;
+  if (!el && book) {
+    const all = Array.from(document.querySelectorAll('.text[data-page]'));
+    el = all.find(e => e.dataset.book === book && (!page || e.dataset.page === String(page))) || null;
+  }
+  if (!el) return false;
+  el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  el.classList.add('flash');
+  setTimeout(() => el.classList.remove('flash'), 1800);
+  return true;
+}
+
+function askBlock(id) {
+  const h = BLK[id];
+  if (!h) return;
+  // 只带一小段引文：太长会让 agent 反复检索，单次问答能拖到一分半
+  const brief = String(h.text || '').replace(/\s+/g, ' ').slice(0, 70);
+  const where = `《${h.book || h.title || ''}》` +
+    (h.chapter ? h.chapter + ' ' : '') + (h.page_start ? `p.${h.page_start} ` : '');
+  ASID = null;
+  runAsk(`解释 ${where}这一段讲的是什么，控制在 300 字以内，只讲要点：${brief}`, false);
+}
 
 function sourceChips(list) {
   const seen = new Set();
@@ -399,7 +478,12 @@ function sourceChips(list) {
     let ch = (s.chapter || '').trim();
     if (ch.length > 22 || /[％%]|令|则|，/.test(ch)) ch = '';
     const tail = [ch, s.page ? `p.${s.page}` : ''].filter(Boolean).join(' · ');
-    return `<span class="cat">${esc(name)}${tail ? ' · ' + esc(tail) : ''}</span>`;
+    const label = `${esc(name)}${tail ? ' · ' + esc(tail) : ''}`;
+    const bk = String(s.book || '');
+    const has = BLK[s.id] || HASPAGE[bk + '|' + (s.page || '')];
+    if (!has) return `<span class="cat" title="这块不在当前结果里">${label}</span>`;
+    const bkArg = bk.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    return `<span class="cat link" onclick="jumpTo('${s.id || ''}','${bkArg}','${s.page || ''}')">${label}</span>`;
   }).join('');
 }
 
@@ -411,8 +495,9 @@ async function runAsk(q, follow) {
   $('askBox').style.display = 'block';
   $('askBox').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   $('askMeta').textContent = follow ? '追问中……' : '正在咨询 DeepTutor，第一次约 20 秒……';
-  $('askBody').innerHTML = '<p class="hint">DeepTutor 正在检索并组织答案，文本会一段段蹦出来。</p>';
+  $('askBody').innerHTML = '<p class="hint">DeepTutor 正在检索并组织答案<span class="dot"></span><span class="dot"></span><span class="dot"></span></p>';
   $('askSrc').innerHTML = '';
+  LAST.q = q;
   let text = '', painted = Date.now();
 
   const paint = (force) => {
@@ -454,7 +539,10 @@ async function runAsk(q, follow) {
           text += ev.v;
           paint(false);
         } else if (ev.t === 'src') {
-          if (ev.v && ev.v.length) $('askSrc').innerHTML = '<span>引用：</span>' + sourceChips(ev.v);
+          if (ev.v && ev.v.length) {
+            LAST.sources = ev.v;
+            $('askSrc').innerHTML = '<span>引用：</span>' + sourceChips(ev.v);
+          }
         } else if (ev.t === 'stage') {
           $('askMeta').textContent = ev.v + '……';
         } else if (ev.t === 'err') {
@@ -466,6 +554,10 @@ async function runAsk(q, follow) {
           $('askBody').innerHTML = mdLite(text);
           renderMath($('askBody'));
           $('askMeta').textContent = `${d.ms} ms · ${d.kb}` + (follow ? ' · 追问' : '');
+          LAST.markdown = text;
+          LAST.meta = $('askMeta').textContent;
+          LAST.sid = ASID;
+          saveLast();
           finished = true;
         }
       }
@@ -498,6 +590,28 @@ $('askFollowGo').onclick = () => {
 };
 $('askFollow').onkeydown = (e) => { if (e.key === 'Enter') $('askFollowGo').click(); };
 $('askClose').onclick = () => { $('askBox').style.display = 'none'; };
+$('askCopy').onclick = async () => {
+  if (!LAST.markdown) return;
+  const btn = $('askCopy');
+  try {
+    await navigator.clipboard.writeText(LAST.markdown);
+    btn.textContent = '已复制';
+  } catch (e) {
+    // 非安全上下文时 navigator.clipboard 不可用，退回老办法
+    const ta = document.createElement('textarea');
+    ta.value = LAST.markdown; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); btn.textContent = '已复制'; }
+    catch (e2) { btn.textContent = '复制失败'; }
+    document.body.removeChild(ta);
+  }
+  setTimeout(() => { btn.textContent = '复制'; }, 1600);
+};
+$('askAgain').onclick = () => {
+  if (!LAST.q) return;
+  ASID = null;
+  runAsk(LAST.q, false);
+};
 
 $('go').onclick = search;
 $('q').onkeydown = (e) => { if (e.key === 'Enter') search(); };
