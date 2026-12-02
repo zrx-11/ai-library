@@ -1,0 +1,13 @@
+{
+  "inner_groups": 5619,
+  "inner_redundant": 5629,
+  "size_dist": {
+    "2": 5612,
+    "4": 3,
+    "3": 4
+  },
+  "short_hi_redundant": 5,
+  "two_groups": 5612,
+  "rule_groups": 19,
+  "rule_upper": 101
+}
