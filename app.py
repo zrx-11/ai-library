@@ -639,7 +639,7 @@ def _load_rag():
         from rag.embedder import BGE
         from rag import config as rc
 
-        s = Searcher(index_dir=str(rc.INDEX_V2), drop_dup_books=True)
+        s = Searcher(index_dir=str(rc.INDEX_V2), drop_dup_books=True, load_bm25=True)
         s.dense = None  # faiss 内已有副本，释放 npy 备份
         _rag["searcher"] = s
         with open(rc.CORPUS / "chunk_texts.pkl", "rb") as f:
@@ -700,7 +700,7 @@ def rag_search():
     cand_k = 50 if use_rr else k
     t0 = time.time()
     d, l = _rag["emb"].encode([q], batch_size=1, max_length=128)
-    hits = _rag["searcher"].search(d[0], l[0], k=cand_k, mode="sparse")
+    hits = _rag["searcher"].search(d[0], l[0], k=cand_k, mode="hybrid", qtext=q)
     ids = list(hits.keys())
     texts = _rag["texts"]
     if use_rr and ids:

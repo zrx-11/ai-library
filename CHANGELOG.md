@@ -3,6 +3,27 @@
 按时间倒序，只记影响使用或值得回看的内容。
 
 
+## 2026-12-02 傍晚：检索入口与评测管线对齐
+
+### 改动
+
+- 新增 `rag/bm25_index.py`：生产侧 BM25 倒排（jieba + crc32 + k1=1.2 / b=0.75，与 `rag/bm25_eval.py` 同口径）。首次构建 785,854 个词项，缓存到 `data/index_v2/bm25_post.pkl`，之后加载 2 秒。
+- `rag/search.py`：`Searcher(..., load_bm25=False)`；`search(..., mode="hybrid", qtext=...)`，两路各取 200 候选、min-max 归一、0.6 : 0.4 加权后取 top-k。
+- `app.py`：`Searcher(..., load_bm25=True)`；`/api/rag_search` 从 `mode="sparse"` 改为 `mode="hybrid"`。
+
+### 原因
+
+评测用的是「BM25 + dense 6:4 + 重排 + 去重」，而入口一直是纯学习型稀疏单路。两者不是一套东西，报告里的 .5933 在应用里跑不出来。这一轮把入口对齐。
+
+### 验证
+
+- `py_compile` 通过；`Searcher(load_bm25=True)` 加载 21 秒（含 dense.npy 与 faiss）。
+- 12 条 v3 query 抽样：top-1 命中正确书 9 条，R@10 8/12。前 12 条都是 chapter 类，样本有偏，只用于验证管线能跑通，不作指标引用。
+- 单条混合召回 0.2–0.6 秒。
+
+---
+
+
 ## 2026-12-02 下午：项目报告收口
 
 ### 新增

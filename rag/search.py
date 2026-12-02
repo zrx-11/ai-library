@@ -19,7 +19,8 @@ def norm_scores(s):
 
 
 class Searcher:
-    def __init__(self, load_sparse=True, index_dir=None, drop_dup_books=False):
+    def __init__(self, load_sparse=True, index_dir=None, drop_dup_books=False,
+                 load_bm25=False):
         from pathlib import Path
 
         idx = Path(index_dir) if index_dir else config.INDEX
@@ -52,6 +53,11 @@ class Searcher:
                 f = idx.parent / "book_dedup.json"
                 if f.exists():
                     self.drop_books = set(json.loads(f.read_text(encoding="utf-8"))["keep_map"].keys())
+        # BM25 倒排（生产侧与评测口径一致）。懒加载：只有显式要求时才构建/读缓存。
+        self.bm25 = None
+        if load_bm25:
+            from .bm25_index import BM25
+            self.bm25 = BM25(index_dir=idx)
 
     # ---------- 单路召回 ----------
     def dense_search(self, qvec, k=20, drop_books=None, drop_chunks=None):
@@ -113,9 +119,27 @@ class Searcher:
         return out
 
     def search(self, qvec, qlex, k=20, mode="rrf", weights=(1.0, 1.0),
-               drop_books=None, drop_chunks=None):
+               drop_books=None, drop_chunks=None, qtext=None, wa=0.6, wb=0.4):
         dropb = self.drop_books if drop_books is None else drop_books
         dropc = self.drop_chunks if drop_chunks is None else drop_chunks
+        if mode == "hybrid":
+            # 与评测脚本 evaluate_dedup_stack.docfuse 同口径：
+            # BM25 与 dense 各取 5k 候选，min-max 归一后按 0.6 : 0.4 加权。
+            if self.bm25 is None:
+                raise RuntimeError("mode=hybrid 需要 Searcher(load_bm25=True)")
+            if not (qtext or "").strip():
+                raise ValueError("mode=hybrid 需要 qtext（BM25 走原文分词）")
+            n = max(k * 4, 200)
+            b = self.bm25.search(qtext, k=n, drop_books=dropb,
+                                 drop_chunks=dropc, meta=self.meta)
+            d = self.dense_search(qvec, k=n, drop_books=dropb, drop_chunks=dropc)
+            nb, nd = norm_scores(b), norm_scores(d)
+            fused = defaultdict(float)
+            for i, v in nb.items():
+                fused[i] += wa * v
+            for i, v in nd.items():
+                fused[i] += wb * v
+            return dict(sorted(fused.items(), key=lambda x: -x[1])[:k])
         d = self.dense_search(qvec, k=max(k * 3, 60), drop_books=dropb, drop_chunks=dropc)
         s = (self.sparse_search(qlex, k=max(k * 3, 60), drop_books=dropb, drop_chunks=dropc)
              if self.postings else {})
