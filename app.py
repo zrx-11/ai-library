@@ -841,10 +841,72 @@ def _slim_sources(sources: list) -> list:
              "source": s.get("source", "")} for s in sources]
 
 
+# ---------- 存进 Obsidian vault ----------
+OBSIDIAN_DIR = Path(os.environ.get("AILIB_OBSIDIAN_DIR", r"D:\.md\AI问答"))
+
+
+@app.post("/api/save_note")
+def api_save_note():
+    """把一轮问答写成 Markdown 笔记，落到 Obsidian vault。"""
+    body = request.get_json(silent=True) or {}
+    q = (body.get("q") or "").strip()
+    md = (body.get("md") or "").strip()
+    if not q or not md:
+        return jsonify(ok=False, msg="没有可保存的内容"), 400
+
+    out_dir = OBSIDIAN_DIR
+    try:
+        out_dir.mkdir(parents=True, exist_ok=True)
+    except Exception as e:
+        return jsonify(ok=False, msg=f"建目录失败：{e}"), 500
+
+    now = time.localtime()
+    stamp = time.strftime("%Y%m%d-%H%M%S", now)
+    slug = re.sub(r'[\s\\/:*?"<>|]+', '-', q).strip('-')[:36] or "问答"
+    name = f"{stamp}-{slug}.md"
+
+    src = body.get("sources") or []
+    lines = ["---",
+             f"title: {json.dumps(q, ensure_ascii=False)}",
+             f"asked: {time.strftime('%Y-%m-%d %H:%M:%S', now)}",
+             f"kb: {json.dumps(body.get('kb') or '', ensure_ascii=False)}",
+             f"book: {json.dumps(body.get('book') or '', ensure_ascii=False)}",
+             "tags: [AI问答, 书库]",
+             "---",
+             "",
+             f"# {q}",
+             "",
+             md,
+             "",
+             "## 检索来源",
+             ""]
+    if src:
+        for s in src:
+            bits = []
+            if s.get("book"):
+                bits.append(f"《{s['book']}》")
+            if s.get("chapter"):
+                bits.append(s["chapter"])
+            if s.get("page") not in (None, ""):
+                bits.append(f"p.{s['page']}")
+            lines.append("- " + (" · ".join(bits) or "（未标注）"))
+            if s.get("source"):
+                lines.append(f"  - 原文：`{s['source']}`")
+    else:
+        lines.append("- 本轮没有返回引用")
+    lines += ["", f"> 由个人书库检索页生成 · {time.strftime('%Y-%m-%d %H:%M', now)}", ""]
+
+    path = out_dir / name
+    try:
+        path.write_text("\n".join(lines), encoding="utf-8")
+    except Exception as e:
+        return jsonify(ok=False, msg=f"写入失败：{e}"), 500
+    return jsonify(ok=True, path=str(path), name=name)
+
+
 @app.post("/api/ask")
 def rag_ask():
     """让 DeepTutor 基于本次检索结果作答。
-
     DeepTutor 是独立进程里的一套 agent，这里用它的 CLI 单轮入口，
     --kb 指向已注册的 ai_library 指针，检索仍然回到本服务。
     串行执行：同一时刻只允许一个问答，避免两个进程抢同一份会话库。
@@ -1002,8 +1064,9 @@ def rag_ask_stream():
 
 
 if __name__ == "__main__":
+    port = int(os.environ.get("PORT", "5000"))
     if getattr(sys, "frozen", False) or os.environ.get("AILIB_OPEN_BROWSER") == "1":
-        threading.Timer(1.5, lambda: webbrowser.open("http://127.0.0.1:5000")).start()
+        threading.Timer(1.5, lambda: webbrowser.open(f"http://127.0.0.1:{port}")).start()
     try:
         import socket
         s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -1014,10 +1077,9 @@ if __name__ == "__main__":
         lan_ip = "未知（用 ipconfig 查看）"
     print("=" * 46)
     print("个人书库已启动")
-    print(f"  本机访问：  http://127.0.0.1:5000")
-    print(f"  局域网访问：http://{lan_ip}:5000  （同一 WiFi 下手机/其他电脑可用）")
+    print(f"  本机访问：  http://127.0.0.1:{port}")
+    print(f"  局域网访问：http://{lan_ip}:{port}  （同一 WiFi 下手机/其他电脑可用）")
     print("  关闭窗口即退出服务")
     print("=" * 46)
-    app.run(host=os.environ.get("AILIB_HOST", "0.0.0.0"),
-            port=int(os.environ.get("PORT", "5000")), debug=False)
+    app.run(host=os.environ.get("AILIB_HOST", "0.0.0.0"), port=port, debug=False)
 

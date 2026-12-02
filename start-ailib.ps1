@@ -1,0 +1,53 @@
+﻿param([switch]$Silent)
+
+$ErrorActionPreference = 'Continue'
+$root = Split-Path -Parent $MyInvocation.MyCommand.Path
+Set-Location $root
+$port = 5077
+
+function Say($text, $color = 'Gray') {
+    if (-not $Silent) { Write-Host $text -ForegroundColor $color }
+}
+
+$py = Join-Path $root 'venv\Scripts\python.exe'
+if (-not (Test-Path $py)) {
+    Say '[错误] 没找到 venv\Scripts\python.exe' 'Red'
+    Say '       请先双击 install.bat 完成首次安装。'
+    if (-not $Silent) { Read-Host '按回车退出' }
+    exit 1
+}
+
+$dt = 'D:\AI-Projects\DeepTutor'
+$dtPy = Join-Path $dt '.venv-dt\Scripts\python.exe'
+if (-not (Test-Path $dtPy)) {
+    Say "[警告] 没找到 DeepTutor：$dt" 'Yellow'
+    Say '       检索照常可用，只是问 DeepTutor 会报错。'
+    Say ''
+}
+
+$old = Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue |
+       Select-Object -First 1 -ExpandProperty OwningProcess
+if ($old) {
+    Say "[提示] $port 已被进程 $old 占用，正在结束" 'Yellow'
+    Stop-Process -Id $old -Force -ErrorAction SilentlyContinue
+    Start-Sleep -Seconds 2
+}
+
+$env:PORT = "$port"
+$env:PYTHONIOENCODING = 'utf-8'
+$env:AILIB_OPEN_BROWSER = '1'
+$env:DEEPTUTOR_ROOT = $dt
+$env:DEEPTUTOR_PYTHON = $dtPy
+
+Say '============================================' 'Cyan'
+Say ' 个人书库'
+Say "  http://127.0.0.1:$port/rag" 'White'
+Say ' 浏览器几秒后自动打开，关掉本窗口即退出'
+Say '============================================' 'Cyan'
+Say ''
+
+& $py app.py
+
+Say ''
+Say '服务已停止。'
+if (-not $Silent) { Read-Host '按回车退出' }

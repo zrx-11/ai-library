@@ -132,6 +132,7 @@
     <div class="askh"><span class="tag ai">DeepTutor</span><span id="askMeta" class="hint"></span>
       <div class="asktools">
         <button id="askCopy" class="ghost" title="复制 Markdown 原文">复制</button>
+        <button id="askSave" class="ghost" title="存成 Obsidian 笔记">存笔记</button>
         <button id="askAgain" class="ghost" title="用同一个问题重新生成">重答</button>
         <button id="askClose" class="ghost">收起</button>
       </div></div>
@@ -414,14 +415,14 @@ function renderMath(root) {
 }
 
 let ASID = null, ASKING = false;
-const LAST = { q: '', markdown: '', meta: '', sid: null, sources: [] };
+const LAST = { q: '', markdown: '', meta: '', sid: null, sources: [], kb: '', book: '' };
 const LAST_KEY = 'ailib_last_ask_v1';
 
 function saveLast() {
   try {
     localStorage.setItem(LAST_KEY, JSON.stringify({
       q: LAST.q, md: LAST.markdown, meta: LAST.meta, sid: LAST.sid,
-      sources: LAST.sources, t: Date.now()
+      sources: LAST.sources, kb: LAST.kb, book: LAST.book, t: Date.now()
     }));
   } catch (e) { /* 隐私模式或配额满时静默 */ }
 }
@@ -432,6 +433,7 @@ function restoreLast() {
   if (!d || !d.md) return;
   LAST.q = d.q || ''; LAST.markdown = d.md; LAST.meta = d.meta || '';
   LAST.sid = d.sid || null; LAST.sources = d.sources || [];
+  LAST.kb = d.kb || ''; LAST.book = d.book || '';
   const t = new Date(d.t || Date.now());
   const hh = String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0');
   $('askBox').style.display = 'block';
@@ -498,6 +500,8 @@ async function runAsk(q, follow) {
   $('askBody').innerHTML = '<p class="hint">DeepTutor 正在检索并组织答案<span class="dot"></span><span class="dot"></span><span class="dot"></span></p>';
   $('askSrc').innerHTML = '';
   LAST.q = q;
+  LAST.book = SCOPE ? (SCOPE.book || '') : '';
+  LAST.kb = 'ai-library-全库';
   let text = '', painted = Date.now();
 
   const paint = (force) => {
@@ -557,6 +561,7 @@ async function runAsk(q, follow) {
           LAST.markdown = text;
           LAST.meta = $('askMeta').textContent;
           LAST.sid = ASID;
+          LAST.kb = d.kb || LAST.kb;
           saveLast();
           finished = true;
         }
@@ -606,6 +611,25 @@ $('askCopy').onclick = async () => {
     document.body.removeChild(ta);
   }
   setTimeout(() => { btn.textContent = '复制'; }, 1600);
+};
+$('askSave').onclick = async () => {
+  if (!LAST.q || !LAST.markdown) return;
+  const btn = $('askSave');
+  btn.disabled = true; btn.textContent = '保存中';
+  try {
+    const r = await fetch('/api/save_note', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ q: LAST.q, md: LAST.markdown, kb: LAST.kb, book: LAST.book, sources: LAST.sources })
+    });
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.msg || '保存失败');
+    btn.textContent = '已存为笔记';
+    $('askMeta').textContent = LAST.meta + ' · 已存 ' + d.name;
+  } catch (e) {
+    btn.textContent = '保存失败';
+    console.warn('save_note', e);
+  }
+  setTimeout(() => { btn.disabled = false; btn.textContent = '存笔记'; }, 1800);
 };
 $('askAgain').onclick = () => {
   if (!LAST.q) return;

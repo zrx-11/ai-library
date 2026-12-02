@@ -3,6 +3,28 @@
 按时间倒序，只记影响使用或值得回看的内容。
 
 
+## 2026-12-02 夜四：双击启动、存笔记到 Obsidian
+
+### 改动
+
+- 新增 `start-ailib.ps1`（启动主逻辑）、`start-ailib.bat`（双击入口）、`start-ailib-silent.vbs`（无窗口）、`stop-ailib.bat`（按端口停止），桌面加 `个人书库.lnk`。
+- `app.py`：横幅和 `webbrowser.open` 改用 `PORT`，不再写死 5000；新增 `POST /api/save_note`，把一轮问答写成 Markdown 落到 `D:\.md\AI问答\`（可用 `AILIB_OBSIDIAN_DIR` 改）。
+- `templates/rag_search.html`：答案工具条加「存笔记」；`LAST` 增 `kb` / `book` 并随 localStorage 存取。
+- 新增 `docs/实验记录/14_本地启动与Obsidian.md`。
+
+### 结果
+
+双击 `个人书库` 可用；无窗口版日志写 `logs\app.log`。存笔记两次实测：引用列表与原文路径正确；表格竖线、`$$` 多行公式、`\|x_i-x_j\|` 一字未改。
+
+### 原因
+
+此前只能靠终端命令启动。另有一个具体缺口：答案看完就散，落不进笔记库。
+
+### 踩坑
+
+cmd 按 GBK 解析 `.bat`，UTF-8 中文把 `echo` 行切断，后半截当命令执行。改 `.bat` 纯 ASCII 转发 + `.ps1` 带 BOM 存正文。另 `powershell` 不在当前 PATH，`.bat` 改用 `%SystemRoot%` 绝对路径。
+
+
 ## 2026-12-02 夜三：页内交互补齐（单块提问 / 引用回跳 / 复制重答 / 刷新恢复）
 
 ### 改动
