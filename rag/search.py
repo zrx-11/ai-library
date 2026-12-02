@@ -20,7 +20,7 @@ def norm_scores(s):
 
 class Searcher:
     def __init__(self, load_sparse=True, index_dir=None, drop_dup_books=False,
-                 load_bm25=False):
+                 load_bm25=False, collapse_versions=False):
         from pathlib import Path
 
         idx = Path(index_dir) if index_dir else config.INDEX
@@ -58,6 +58,17 @@ class Searcher:
         if load_bm25:
             from .bm25_index import BM25
             self.bm25 = BM25(index_dir=idx)
+        # 版本组：同一本书的多个副本 / 多语言版本 / 多版次（E11）。
+        # 只在结果层折叠，不动索引——语言版本仍可读，只是不再霸榜。
+        self.version_of = {}
+        self.last_fold = {}
+        if collapse_versions:
+            vf = idx.parent / "book_versions.json"
+            if vf.exists():
+                j = json.loads(vf.read_text(encoding="utf-8"))
+                for g in j.get("groups", []):
+                    for m in g["members"]:
+                        self.version_of[m] = g["group"]
 
     # ---------- 单路召回 ----------
     def dense_search(self, qvec, k=20, drop_books=None, drop_chunks=None):
@@ -119,9 +130,12 @@ class Searcher:
         return out
 
     def search(self, qvec, qlex, k=20, mode="rrf", weights=(1.0, 1.0),
-               drop_books=None, drop_chunks=None, qtext=None, wa=0.6, wb=0.4):
+               drop_books=None, drop_chunks=None, qtext=None, wa=0.6, wb=0.4,
+               collapse=None):
         dropb = self.drop_books if drop_books is None else drop_books
         dropc = self.drop_chunks if drop_chunks is None else drop_chunks
+        if collapse is None:
+            collapse = False
         if mode == "hybrid":
             # 与评测脚本 evaluate_dedup_stack.docfuse 同口径：
             # BM25 与 dense 各取 5k 候选，min-max 归一后按 0.6 : 0.4 加权。
@@ -139,14 +153,37 @@ class Searcher:
                 fused[i] += wa * v
             for i, v in nd.items():
                 fused[i] += wb * v
-            return dict(sorted(fused.items(), key=lambda x: -x[1])[:k])
+            return self._finish(fused, k, collapse)
         d = self.dense_search(qvec, k=max(k * 3, 60), drop_books=dropb, drop_chunks=dropc)
         s = (self.sparse_search(qlex, k=max(k * 3, 60), drop_books=dropb, drop_chunks=dropc)
              if self.postings else {})
         if mode == "dense":
-            return dict(sorted(d.items(), key=lambda x: -x[1])[:k])
-        if mode == "sparse":
-            return dict(sorted(s.items(), key=lambda x: -x[1])[:k])
-        fused = self.rrf([d, s], list(weights))
-        fused = self.book_boost(fused)
-        return dict(sorted(fused.items(), key=lambda x: -x[1])[:k])
+            res = d
+        elif mode == "sparse":
+            res = s
+        else:
+            res = self.book_boost(self.rrf([d, s], list(weights)))
+        return self._finish(res, k, collapse)
+
+    def _finish(self, scores, k, collapse):
+        """排序、截断；折叠开启时把同一版本组的成员并成一条。
+
+        只保留组内分数最高的那条，其余数量记在 last_fold[doc_id] 里，
+        供接口层显示"另有 N 个版本"。
+        """
+        self.last_fold = {}
+        if not collapse or not self.version_of:
+            return dict(sorted(scores.items(), key=lambda x: -x[1])[:k])
+        best = {}
+        cnt = defaultdict(int)
+        for doc_id, s in scores.items():
+            g = self.version_of.get(self.meta[doc_id]["book"])
+            key = ("g", g) if g is not None else ("d", doc_id)
+            cnt[key] += 1
+            if key not in best or s > best[key][1]:
+                best[key] = (doc_id, s)
+        for key, (doc_id, _) in best.items():
+            if cnt[key] > 1:
+                self.last_fold[doc_id] = cnt[key] - 1
+        out = {doc_id: s for doc_id, (_, s) in best.items()}
+        return dict(sorted(out.items(), key=lambda x: -x[1])[:k])
