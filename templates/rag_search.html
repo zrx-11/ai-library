@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>书库检索 · 33.7 万块</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
 <style>
   :root {
     --bg: #fafaf8; --card: #ffffff; --line: #e4e2dd; --ink: #1f2328;
@@ -49,6 +52,31 @@
   .grp-h { font-size: 12px; color: var(--muted); margin: 18px 0 8px; letter-spacing: .4px; }
   .empty { color: var(--muted); font-size: 14px; text-align: center; padding: 30px 0; }
   .chip { font-size: 12px; color: var(--accent); background: #eef3f8; border-radius: 4px; padding: 2px 7px; }
+
+  .askbar { display: none; gap: 10px; align-items: center; margin: 4px 0 14px; }
+  .askbar .hint, .askbox .hint { font-size: 12px; color: var(--muted); }
+  .askbar button { padding: 7px 12px; font-size: 13px; }
+  .askbox { background: var(--card); border: 1px solid #cfe0ef; border-left: 3px solid var(--accent);
+    border-radius: 10px; padding: 14px 18px; margin-bottom: 16px; }
+  .askh { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
+  .tag.ai { background: var(--accent); }
+  .askbody { font-size: 14px; line-height: 1.75; color: #2f3439; overflow-wrap: anywhere; }
+  .askbody h1, .askbody h2, .askbody h3 { font-size: 15px; margin: 14px 0 6px; font-weight: 600; }
+  .askbody h1 { font-size: 17px; }
+  .askbody p { margin: 7px 0; }
+  .askbody ul, .askbody ol { margin: 6px 0 6px 20px; }
+  .askbody li { margin: 3px 0; }
+  .askbody code { background: #f2f4f6; padding: 1px 4px; border-radius: 3px; font-size: 12.5px; }
+  .askbody pre { background: #f6f8fa; padding: 10px 12px; border-radius: 6px; overflow-x: auto; margin: 8px 0; }
+  .askbody pre code { background: none; padding: 0; }
+  .askbody table { border-collapse: collapse; margin: 8px 0; font-size: 13px; }
+  .askbody th, .askbody td { border: 1px solid var(--line); padding: 5px 9px; text-align: left; }
+  .askbody blockquote { margin: 8px 0; padding-left: 10px; border-left: 3px solid var(--line); color: var(--muted); }
+  .asksrc { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line);
+    font-size: 12px; color: var(--muted); display: flex; gap: 6px; flex-wrap: wrap; }
+  .mathblk { margin: 10px 0; overflow-x: auto; text-align: center; }
+  #askGo { background: var(--accent); color: #fff; border-color: var(--accent); }
+  #askGo:disabled { opacity: .55; }
 </style>
 </head>
 <body>
@@ -75,6 +103,18 @@
   <div id="scope" class="scope"></div>
 
   <div id="status" class="status">正在加载索引，首次需要 1–2 分钟……</div>
+
+  <div id="askBar" class="askbar" style="display:none">
+    <button id="askGo" class="ghost">让 DeepTutor 解读这几条</button>
+    <span class="hint">答案由 DeepTutor 生成，检索仍走本库索引</span>
+  </div>
+  <div id="askBox" class="askbox" style="display:none">
+    <div class="askh"><span class="tag ai">DeepTutor</span><span id="askMeta" class="hint"></span>
+      <button id="askClose" class="ghost" style="margin-left:auto">收起</button></div>
+    <div id="askBody" class="askbody"></div>
+    <div id="askSrc" class="asksrc"></div>
+  </div>
+
   <div id="list"></div>
 </div>
 
@@ -175,6 +215,7 @@ async function search() {
   $('status').className = 'status';
   $('status').textContent = '检索中……';
   $('list').innerHTML = '';
+  $('askBox').style.display = 'none';
   try {
     const body = { q, k: Number($('k').value), rerank: $('rerank').checked };
     if (SCOPE) body.book = SCOPE.book;
@@ -185,8 +226,11 @@ async function search() {
     if (!d.ok) throw new Error(d.msg || '检索失败');
     $('status').textContent = `${d.hits.length} 条 · ${d.ms} ms · ${d.rerank ? '已重排' : '未重排'}` +
       (d.book ? ` · 限《${d.book.slice(0, 20)}》` : '');
-    if (!d.hits.length) { $('list').innerHTML = '<div class="empty">没有找到结果</div>'; return; }
+    if (!d.hits.length) { $('list').innerHTML = '<div class="empty">没有找到结果</div>'; $('askBar').style.display = 'none'; return; }
     render(d.hits);
+    $('askBar').style.display = 'flex';
+    $('askBar').querySelector('.hint').textContent =
+      `答案由 DeepTutor 生成，检索仍走本库索引` + (d.book ? `（限《${d.book.slice(0, 16)}》）` : '');
   } catch (e) {
     $('status').className = 'status err';
     $('status').textContent = String(e.message || e);
@@ -239,6 +283,144 @@ function render(hits) {
   }
   $('list').innerHTML = html.join('');
 }
+
+// ---- DeepTutor 解读：把这次的检索交给它作答，答案与引用一并落在这里 ----
+
+function mdLite(src) {
+  // 够用的 Markdown 渲染：标题、表格、列表、代码、粗体；公式留给 KaTeX
+  const lines = String(src || '').replace(/\r/g, '').split('\n');
+  const out = [];
+  let inCode = false, list = null, table = null, mathBuf = null;
+  const inline = (s) => esc(s)
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  const flushList = () => { if (list) { out.push(`<${list.tag}>${list.items.join('')}</${list.tag}>`); list = null; } };
+  const splitRow = (r) => {
+    // 按 | 切列，但公式里的 |（\left| x \right|、范数）不能切
+    r = r.replace(/^\||\|$/g, '');
+    const out = []; let cur = '', inMath = false;
+    for (let i = 0; i < r.length; i++) {
+      const c = r[i];
+      if (c === '\\' && i + 1 < r.length) { cur += c + r[i + 1]; i++; continue; }
+      if (c === '$') { inMath = !inMath; cur += c; continue; }
+      if (c === '|' && !inMath) { out.push(cur.trim()); cur = ''; continue; }
+      cur += c;
+    }
+    out.push(cur.trim());
+    return out;
+  };
+  const flushTable = () => {
+    if (!table) return;
+    const rows = table.rows.filter(r => !/^[\s|:-]+$/.test(r));
+    const cells = rows.map(splitRow);
+    if (cells.length) {
+      out.push('<table><thead><tr>' + cells[0].map(c => `<th>${inline(c)}</th>`).join('') + '</tr></thead><tbody>' +
+        cells.slice(1).map(r => '<tr>' + r.map(c => `<td>${inline(c)}</td>`).join('') + '</tr>').join('') + '</tbody></table>');
+    }
+    table = null;
+  };
+
+  for (const raw of lines) {
+    const line = raw.trimEnd();
+    if (mathBuf !== null) {
+      // 多行 $$ 块：先攒起来，整块交给 KaTeX，避免被逐行拆成 <p>
+      if (line.trim().endsWith('$$')) {
+        mathBuf.push(line.trim());
+        out.push(`<div class="mathblk">${esc(mathBuf.join('\n'))}</div>`);
+        mathBuf = null;
+      } else {
+        mathBuf.push(line);
+      }
+      continue;
+    }
+    if (line.startsWith('```')) {
+      flushList(); flushTable();
+      out.push(inCode ? '</code></pre>' : '<pre><code>');
+      inCode = !inCode; continue;
+    }
+    if (inCode) { out.push(esc(raw) + '\n'); continue; }
+    if (!line.trim()) { flushList(); flushTable(); continue; }
+    if (/^\|.*\|/.test(line)) { flushList(); (table = table || { rows: [] }).rows.push(line.trim()); continue; }
+    flushTable();
+    if (/^---+\s*$/.test(line)) { flushList(); out.push('<hr>'); continue; }
+    const h = line.match(/^(#{1,4})\s+(.*)$/);
+    if (h) { flushList(); const lv = Math.min(h[1].length, 3); out.push(`<h${lv}>${inline(h[2])}</h${lv}>`); continue; }
+    if (/^>\s?/.test(line)) { flushList(); out.push(`<blockquote>${inline(line.replace(/^>\s?/, ''))}</blockquote>`); continue; }
+    if (/^[-*]\s+/.test(line)) { (list = list || { tag: 'ul', items: [] }).items.push(`<li>${inline(line.replace(/^[-*]\s+/, ''))}</li>`); continue; }
+    if (/^\d+\.\s+/.test(line)) { (list = list || { tag: 'ol', items: [] }).items.push(`<li>${inline(line.replace(/^\d+\.\s+/, ''))}</li>`); continue; }
+    if (line.trim().startsWith('$$')) { flushList(); mathBuf = [line.trim()]; continue; }
+    flushList();
+    out.push(`<p>${inline(line)}</p>`);
+  }
+  flushList(); flushTable();
+  if (inCode) out.push('</code></pre>');
+  if (mathBuf) out.push(`<div class="mathblk">${esc(mathBuf.join('\n'))}</div>`);
+  return out.join('');
+}
+
+function renderMath(root) {
+  if (!window.renderMathInElement) return;
+  try {
+    renderMathInElement(root, {
+      delimiters: [
+        { left: '$$', right: '$$', display: true },
+        { left: '\\[', right: '\\]', display: true },
+        { left: '$', right: '$', display: false },
+        { left: '\\(', right: '\\)', display: false }
+      ],
+      throwOnError: false,
+      ignoredTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']
+    });
+  } catch (e) { /* 公式渲染失败不影响正文 */ }
+}
+
+async function askDeepTutor() {
+  const q = $('q').value.trim();
+  if (!q) return;
+  const btn = $('askGo');
+  btn.disabled = true;
+  $('askBox').style.display = 'block';
+  $('askBox').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  $('askMeta').textContent = '正在咨询 DeepTutor，通常 15–30 秒……';
+  $('askBody').innerHTML = '<p class="hint">它是独立进程，启动比检索慢，请稍候。</p>';
+  $('askSrc').innerHTML = '';
+  try {
+    const body = { q };
+    if (SCOPE) body.book = SCOPE.book;
+    const r = await fetch('/api/ask', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+    });
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.msg || '问答失败');
+    $('askMeta').textContent = `${d.ms} ms · ${d.kb}`;
+    $('askBody').innerHTML = mdLite(d.answer);
+    renderMath($('askBody'));
+    if (d.sources && d.sources.length) {
+      const seen = new Set();
+      const chips = d.sources.filter(s => {
+        const k = [s.book, s.chapter, s.page].join('|');
+        if (seen.has(k)) return false;
+        seen.add(k); return true;
+      }).slice(0, 8).map(s => {
+        const name = (s.book || '').replace(/^机器学习 Machine Learning.*$/i, '机器学习(英文版)');
+        // chapter 有时是整段正文碎片，过长或带公式符号的丢掉，别塞进 chip
+        let ch = (s.chapter || '').trim();
+        if (ch.length > 22 || /[％%]|令|则|，/.test(ch)) ch = '';
+        const tail = [ch, s.page ? `p.${s.page}` : ''].filter(Boolean).join(' · ');
+        return `<span class="cat">${esc(name)}${tail ? ' · ' + esc(tail) : ''}</span>`;
+      }).join('');
+      $('askSrc').innerHTML = '<span>引用：</span>' + chips;
+    }
+  } catch (e) {
+    $('askMeta').textContent = '';
+    $('askBody').innerHTML = `<p style="color:#b3261e">${esc(String(e.message || e))}</p>`;
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+$('askGo').onclick = askDeepTutor;
+$('askClose').onclick = () => { $('askBox').style.display = 'none'; };
 
 $('go').onclick = search;
 $('q').onkeydown = (e) => { if (e.key === 'Enter') search(); };

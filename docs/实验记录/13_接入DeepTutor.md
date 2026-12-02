@@ -1,6 +1,6 @@
-# 13 把书库检索接进 DeepTutor
+# 13 书库检索与 DeepTutor 的双向接入
 
-DeepTutor 是 HKUDS 开源的学习助手（agent-native，带 RAG、学习记忆、多智能体解题）。这一节记录怎么让它的检索工具直接用 ai-library 的索引，而不是把 6,608 份 PDF 再灌一遍。
+DeepTutor 是 HKUDS 开源的学习助手（agent-native，带 RAG、学习记忆、多智能体解题）。这一节记录两件事：先让它的检索工具直接用 ai-library 的索引（13.1–13.6），再反过来把它嵌回书库检索页，让用户检索完能在同一页面上就地提问（13.7）。前者是底座，后者才是最终形态。
 
 ## 13.1 为什么走 provider，不灌库
 
@@ -52,7 +52,7 @@ ai-library 的每条命中带 `book / chapter / page_start / page_end / text / v
 
 ## 13.5 现在的边界
 
-1. **LLM 没配**。DeepTutor 启动日志一直在报 `No active LLM model is configured`。检索通了，但"带引用的问答"要等用户在 Settings → Catalog 里填一个 OpenAI 兼容的 key（装的时候留的说明是 DeepSeek）。不配就只能用 `kb search` 这种纯检索，不能聊天。
+1. **LLM 曾经没配，现已可用**。早期启动日志一直报 `No active LLM model is configured`，根因不是没配 key，而是所有 workspace 记录的 `path` 都指着一个已删除的旧目录（`C:\Users\asus\Desktop\DeepTutor\...`），workspace 解析失败连带 LLM client 初始化失败。把 `data\user\.runtime\workspaces.sqlite3` 里两个 workspace 的 `path` 改成实际存在的目录后，问答正常返回（详见 13.7）。
 2. **界面显示 0 docs**。连接指针在本地没有文档，Knowledge Center 的 `0 docs` 是正确反映，不是空库。这一点容易被误读成"没接上"，实际检索是通的。
 3. **改的是 site-packages**。`pip install --upgrade deeptutor` 会覆盖掉这六处改动。重装后把 `_patch_ai_library/` 里的文件按原路径覆盖回去即可，`_patch_backup/` 是回滚用的原件。
 4. **DeepTutor 的 embedding 是 ollama bge-m3**，和我们的 bge-m3 同模型但不同索引。两边向量不通用，走 provider 就绕开了这个问题；如果哪天想让它读我们的 faiss，维度对得上（1024）但归一化与切块口径不同，不能直接混用。
@@ -81,3 +81,63 @@ $body = '{"name":"ai-library-全库","server_url":"http://127.0.0.1:5077","book"
 Invoke-RestMethod -Uri "http://127.0.0.1:8001/api/knowledge-bases/connect-ai-library" -Method Post `
   -Body ([System.Text.Encoding]::UTF8.GetBytes($body)) -ContentType "application/json"
 ```
+
+## 13.7 DeepTutor 嵌回检索页
+
+### 13.7.1 为什么是这个方向
+
+上一版把 ai-library 做成了 DeepTutor 里的一个知识库指针：用户在 DeepTutor 的 Knowledge Center 里看到三个库，点进去检索。技术链路通了，但它把入口搬到了对方的地盘，用户在自己的书库页面上检索了 3 秒，还要切一个应用才能问问题。
+
+最终形态是反过来的：检索页还是我们的，用户在 `templates/rag_search.html` 输入问题、看命中列表，然后就地按一个按钮，让 DeepTutor 读同一批块并作答。索引、排序、界面全部留在 ai-library，DeepTutor 只提供"读完之后能问"这一层能力。
+
+### 13.7.2 链路
+
+```
+浏览器 /rag 页
+  ├─ POST /api/rag_search   → Searcher（BM25 + dense + rerank）→ 命中列表
+  └─ POST /api/ask          → subprocess → deeptutor_cli run chat
+                                  └─ ai_library provider → 回打 /api/rag_search → 读同一批块 → LLM 作答
+```
+
+`/api/ask` 不自己拼 prompt，也不自己找上下文。它只是起一个 DeepTutor 进程，把问题交给那边的 agent，由 agent 自己决定检索几次、怎么组织答案。这样引用编号、章节归属、`versions` 版本标注都沿用 DeepTutor 的既有格式，不需要在两边维护两套 prompt。
+
+### 13.7.3 后端：`POST /api/ask`
+
+入参 `{q, book?}`，出参 `{ok, q, kb, answer, sources[], ms}`。
+
+1. 索引未 ready 直接 503，避免起一个必然拿不到上下文的进程。
+2. 命令固定为 `python -m deeptutor_cli run chat <q> --kb <kb> --language zh --format json`，`cwd` 设为 DeepTutor 根目录，超时 300 s，`PYTHONIOENCODING=utf-8`。
+3. stdout 是逐行 JSON 事件流，只认三种：`result` 取 `metadata.response`，`sources` 取 `metadata.sources`，`error` 取 `content`。
+4. 全程用 `_ask_lock` 串行。两个进程同时跑会抢同一份会话库，第二个往往直接报 workspace 锁冲突。
+5. `sources` 裁成 `{book, chapter, page, source}` 再返回，完整 source 对象里有几百字的原文片段，前端用不上。
+
+**限书的坑**：一开始想用 `--config book=<书名>` 传限定条件，实测直接崩——DeepTutor 的 chat config 是 pydantic 严格模型，未声明的键一律 `Extra inputs are not permitted`。正确做法是让 KB 条目自己带 `book` 字段（provider 的 `search` 会读 `entry.get("book")`），所以限书时改写 `kb_config.json` 里一个固定条目 `ai-library-限书` 的 `book` 值，再用 `--kb ai-library-限书` 起进程。固定复用同一个 KB 名字，不会每问一本书就多注册一个库。CLI 每次都是新进程，重新读一遍配置，改写即时生效。
+
+### 13.7.4 前端：检索完就地问
+
+`rag_search.html` 在结果列表上方加了一条 `#askBar`（实心按钮「让 DeepTutor 解读这几条」+ 一行说明），下方是 `#askBox`（`DeepTutor` 标签、耗时与 KB 名、收起按钮、正文、引用 chip）。三个细节：
+
+1. **答案渲染自己写**。不引外部 Markdown 库，`mdLite()` 处理标题、列表、表格、代码块、粗体、分隔线；`$$` 多行公式整块攒起来交给 KaTeX，避免被逐行拆成多个 `<p>` 后公式断掉。
+2. **公式用 KaTeX（CDN）**。LLM 的答案里 LaTeX 密度很高，原样显示成 `\boldsymbol{x}_i` 没法读。CDN 拉不到时 `renderMath()` 静默跳过，正文照常显示，不阻塞。
+3. **表格切列要避开公式里的 `|`**。核函数表里 `\left| x \right|`、范数符号会被朴素 `split('|')` 切成两半，导致列错位、公式渲染失败。改成扫字符、进入 `$...$` 内部就不切。
+4. **换一次检索就收掉旧答案**。`search()` 开头把 `#askBox` 隐藏，避免旧答案配新结果。
+
+### 13.7.5 实测
+
+| 场景 | 输入 | 结果 |
+| --- | --- | --- |
+| 全库解读 | 「支持向量机的核技巧是什么」 | 20.4–25.6 s，答案 2,689–4,136 字，5–9 个 `##` 小节，引用 8 条（周志华 6.3 p.141/p.142、机器学习实战 6.3 p.109、英文版 6.1 p.143、数学建模 第9章 p.261 等） |
+| 限书解读 | 「SVM 的对偶问题怎么推导」+ `book=机器学习-周志华-书签带目录` | 28.4 s，`kb=ai-library-限书`，12 条来源全部落在周志华一本 |
+| 公式 | 答案里的对偶问题 `min 1/2 ΣΣ...`、核函数表、Gram 矩阵 | KaTeX 渲染正常，表格三列对齐 |
+| 失败路径 | 未就绪时请求 | 503 + `索引未就绪` |
+
+耗时分布：检索 3.5 s 左右，问答 20–29 s。问答的绝大部分是 DeepTutor 起进程 + 一轮检索 + LLM 生成，不是我们的索引慢。
+
+### 13.7.6 边界
+
+1. **非流式**。要等整段答案生成完才一次性返回，20 多秒里前端只有一行"正在咨询 DeepTutor"。要逐字输出得改接 DeepTutor 的 `/ws`（`StartTurnCommand` + `subscribe_turn` 事件流，协议 2.0）或自己做 SSE 转发，这一版没做。
+2. **串行**。`_ask_lock` 保证同一时刻只有一个问答，第二个请求排队。单用户场景够用，多人同时用会明显卡。
+3. **不能带上下文**。每次都是新 session（`unified_<ts>_<hex>`），上一轮问了什么它不知道。要连续追问得固定 `--session` 复用会话 id。
+4. **依赖 DeepTutor 的 site-packages 补丁**。`pip install --upgrade deeptutor` 会覆盖 `_patch_ai_library/` 里那六个文件，重装后要覆盖回去，`/api/ask` 才有 KB 可指。
+5. **KaTeX 走 CDN**。断网环境下公式退回 LaTeX 原文，其余显示正常。
+

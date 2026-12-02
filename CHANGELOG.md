@@ -3,6 +3,25 @@
 按时间倒序，只记影响使用或值得回看的内容。
 
 
+## 2026-12-02 深夜：DeepTutor 嵌回书库检索页
+
+### 改动
+
+- `app.py` 新增 `POST /api/ask`：起 DeepTutor 的 CLI 单轮进程（`python -m deeptutor_cli run chat <q> --kb <kb> --language zh --format json`），解析逐行 JSON 事件流，取 `result` 的答案与 `sources` 的引用。全程 `_ask_lock` 串行，超时 300 s。
+- 限书不再用 `--config book=`（pydantic 严格校验，未声明的键直接报 `Extra inputs are not permitted`），改为改写 `kb_config.json` 里固定条目 `ai-library-限书` 的 `book` 字段，再用 `--kb ai-library-限书` 起进程。固定复用同一个 KB 名，不每本书新建库。
+- `templates/rag_search.html` 结果列表上方加 `#askBar`（实心按钮「让 DeepTutor 解读这几条」），下方 `#askBox`（标签、耗时与 KB 名、收起、正文、引用 chip）。新增 `mdLite()` 轻量 Markdown 渲染、KaTeX 公式渲染（CDN，失败降级）、表格切列避开公式内 `|`、引用 chip 去重与脏 chapter 过滤、换检索即收旧答案。
+- `docs/实验记录/13_接入DeepTutor.md` 改标题为「书库检索与 DeepTutor 的双向接入」，新增 13.7 全节（方向、链路、`/api/ask`、前端、实测、边界），13.5 第 1 条按 workspace 修复后的实际状态改写。
+- 新增截图 `figs/UI_DeepTutor解读_按钮.png`、`figs/UI_DeepTutor解读_答案.png`。
+
+### 结果
+
+检索页内点一次按钮即可就地提问。实测：全库「支持向量机的核技巧是什么」20.4–25.6 s、答案 2,689–4,136 字、引用 8 条；限「机器学习-周志华-书签带目录」问对偶问题推导 28.4 s，12 条来源全部落在该书。LaTeX 公式与核函数表渲染正常。
+
+### 原因
+
+上一版把 ai-library 做成了 DeepTutor 里的一个指针，入口搬到对方界面。方向错了：索引和界面本该留在书库侧，DeepTutor 只补"读完之后能问"这一层。
+
+
 ## 2026-12-02 夜：书库检索接进 DeepTutor
 
 ### 改动

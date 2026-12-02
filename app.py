@@ -5,6 +5,7 @@ import sys
 import time
 import json
 import uuid
+import subprocess
 import threading
 import mimetypes
 import webbrowser
@@ -630,6 +631,7 @@ def delete_item(iid):
 _rag = {"state": "idle", "error": "", "note": "",
         "searcher": None, "emb": None, "rr": None, "texts": None, "versions": {}}
 _rag_lock = threading.Lock()
+_ask_lock = threading.Lock()
 
 
 def _load_rag():
@@ -777,6 +779,112 @@ def rag_search():
         })
     return jsonify(ok=True, q=q, book=only_book, rerank=use_rr,
                    ms=int((time.time() - t0) * 1000), hits=out)
+
+
+_SCOPED_KB = "ai-library-限书"
+
+
+def _bind_scoped_kb(book: str) -> str:
+    """把 ai-library 限书指针指向指定书名，返回要用的 KB 名。
+
+    DeepTutor 的 --config 只认 capability 已声明的键，book 不在其中（会被
+    pydantic 拒掉），所以限书只能落在 KB 条目自己的 book 字段上。
+    固定复用同一个 KB 名字反复改写，避免每问一本书就多注册一个库。
+    """
+    cfg = os.path.join(os.environ.get("DEEPTUTOR_ROOT", r"D:\AI-Projects\DeepTutor"),
+                       "data", "knowledge_bases", "kb_config.json")
+    with open(cfg, "r", encoding="utf-8") as f:
+        data = json.load(f)
+    kbs = data.setdefault("knowledge_bases", {})
+    entry = kbs.get(_SCOPED_KB) or {}
+    entry.update({
+        "path": _SCOPED_KB,
+        "type": "ai_library",
+        "rag_provider": "ai_library",
+        "server_url": "http://127.0.0.1:5077",
+        "book": book,
+        "top_k": 6,
+        "rerank": True,
+        "description": f"ai-library: {book}",
+        "status": "ready",
+        "needs_reindex": False,
+    })
+    kbs[_SCOPED_KB] = entry
+    tmp = cfg + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=2)
+    os.replace(tmp, cfg)
+    return _SCOPED_KB
+
+
+@app.post("/api/ask")
+def rag_ask():
+    """让 DeepTutor 基于本次检索结果作答。
+
+    DeepTutor 是独立进程里的一套 agent，这里用它的 CLI 单轮入口，
+    --kb 指向已注册的 ai_library 指针，检索仍然回到本服务。
+    串行执行：同一时刻只允许一个问答，避免两个进程抢同一份会话库。
+    """
+    if _rag["state"] != "ready":
+        return jsonify(ok=False, msg="索引未就绪", state=_rag["state"]), 503
+    body = request.get_json(silent=True) or {}
+    q = (body.get("q") or "").strip()
+    if not q:
+        return jsonify(ok=False, msg="请输入问题"), 400
+    book = (body.get("book") or "").strip()
+    kb = (body.get("kb") or "ai-library-全库").strip()
+
+    dt_root = os.environ.get("DEEPTUTOR_ROOT", r"D:\AI-Projects\DeepTutor")
+    dt_py = os.environ.get("DEEPTUTOR_PYTHON", os.path.join(dt_root, ".venv-dt", "Scripts", "python.exe"))
+    if not os.path.exists(dt_py):
+        return jsonify(ok=False, msg=f"找不到 DeepTutor 解释器：{dt_py}"), 500
+
+    if book:
+        try:
+            kb = _bind_scoped_kb(book)
+        except Exception as e:
+            return jsonify(ok=False, msg=f"限定书失败：{e}"), 500
+
+    cmd = [dt_py, "-m", "deeptutor_cli", "run", "chat", q,
+           "--kb", kb, "--language", "zh", "--format", "json"]
+
+    t0 = time.time()
+    env = dict(os.environ, PYTHONIOENCODING="utf-8")
+    with _ask_lock:
+        try:
+            proc = subprocess.run(cmd, cwd=dt_root, capture_output=True, text=True,
+                                  encoding="utf-8", errors="replace", timeout=300, env=env)
+        except subprocess.TimeoutExpired:
+            return jsonify(ok=False, msg="DeepTutor 超时（300s）"), 504
+    if proc.returncode != 0 and not proc.stdout:
+        tail = (proc.stderr or "").strip().splitlines()[-3:]
+        return jsonify(ok=False, msg="DeepTutor 退出异常：" + " | ".join(tail)), 500
+
+    answer, sources, err = "", [], ""
+    for line in (proc.stdout or "").splitlines():
+        line = line.strip()
+        if not line.startswith("{"):
+            continue
+        try:
+            evt = json.loads(line)
+        except Exception:
+            continue
+        kind = evt.get("type")
+        if kind == "result":
+            answer = (evt.get("metadata") or {}).get("response") or answer
+        elif kind == "sources":
+            sources = (evt.get("metadata") or {}).get("sources") or sources
+        elif kind == "error":
+            err = evt.get("content") or err
+    if not answer:
+        return jsonify(ok=False, msg=err or "DeepTutor 没有返回答案"), 502
+
+    slim = [{"book": s.get("book") or s.get("title", ""),
+             "chapter": s.get("chapter", ""),
+             "page": s.get("page_start"),
+             "source": s.get("source", "")} for s in sources]
+    return jsonify(ok=True, q=q, kb=kb, answer=answer, sources=slim,
+                   ms=int((time.time() - t0) * 1000))
 
 
 if __name__ == "__main__":
