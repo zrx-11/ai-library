@@ -10,6 +10,7 @@ import threading
 import mimetypes
 import webbrowser
 from pathlib import Path
+from urllib.parse import quote
 
 import requests
 from flask import Flask, request, jsonify, render_template, abort, send_file, send_from_directory, Response, stream_with_context
@@ -866,11 +867,13 @@ def api_save_note():
     name = f"{stamp}-{slug}.md"
 
     src = body.get("sources") or []
+    back = "http://127.0.0.1:5077/rag?q=" + quote(q)
     lines = ["---",
              f"title: {json.dumps(q, ensure_ascii=False)}",
              f"asked: {time.strftime('%Y-%m-%d %H:%M:%S', now)}",
              f"kb: {json.dumps(body.get('kb') or '', ensure_ascii=False)}",
              f"book: {json.dumps(body.get('book') or '', ensure_ascii=False)}",
+             f"source: {json.dumps(back, ensure_ascii=False)}",
              "tags: [AI问答, 书库]",
              "---",
              "",
@@ -894,7 +897,8 @@ def api_save_note():
                 lines.append(f"  - 原文：`{s['source']}`")
     else:
         lines.append("- 本轮没有返回引用")
-    lines += ["", f"> 由个人书库检索页生成 · {time.strftime('%Y-%m-%d %H:%M', now)}", ""]
+    lines += ["", f"[回到书库看这一问]({back})", "",
+              f"> 由个人书库检索页生成 · {time.strftime('%Y-%m-%d %H:%M', now)}", ""]
 
     path = out_dir / name
     try:

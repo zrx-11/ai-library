@@ -3,6 +3,27 @@
 按时间倒序，只记影响使用或值得回看的内容。
 
 
+## 2026-12-02 夜五：与 Obsidian 双向联动
+
+### 改动
+
+- `app.py`：`/api/save_note` 写出的 frontmatter 增加 `source`（回书库的查询链接），正文末尾加「回到书库看这一问」。
+- `templates/rag_search.html`：保存成功后出现「在 Obsidian 打开」，走 `obsidian://open?path=`；工具条加 `flex: 0 0 auto` 与 `nowrap`，`#askMeta` 截断，文件名移进按钮 `title`。
+- vault 内新增 `AI问答/书库入口.md`。
+
+### 结果
+
+点击「在 Obsidian 打开」后 Obsidian 被唤起，窗口标题为该笔记文件名，正文一致。工具条从竖排恢复为一行。
+
+### 原因
+
+存笔记原本是单向的：笔记里回不到书库，书库也不知道存成了哪个文件。
+
+### 踩坑
+
+五颗按钮挤在一起时，`meta` 里的完整文件名把按钮压成竖排（"复 制"）。给 `.asktools` 固定宽度、按钮禁止换行、`meta` 省略号截断才恢复。
+
+
 ## 2026-12-02 夜四：双击启动、存笔记到 Obsidian
 
 ### 改动

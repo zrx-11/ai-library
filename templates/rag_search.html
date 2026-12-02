@@ -61,6 +61,7 @@
   .askbox { background: var(--card); border: 1px solid #cfe0ef; border-left: 3px solid var(--accent);
     border-radius: 10px; padding: 14px 18px; margin-bottom: 16px; }
   .askh { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
+.askh #askMeta { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tag.ai { background: var(--accent); }
   .askbody { font-size: 14px; line-height: 1.75; color: #2f3439; overflow-wrap: anywhere; }
   .askbody h1, .askbody h2, .askbody h3 { font-size: 15px; margin: 14px 0 6px; font-weight: 600; }
@@ -86,8 +87,8 @@
     border: 1px solid var(--line); border-radius: 4px; cursor: pointer; }
   button.mini:hover { color: var(--accent); border-color: var(--accent); }
   .text.flash, .hit.flash { background: #fdf6e3; box-shadow: 0 0 0 2px #f0e0b0 inset; }
-  .asktools { display: flex; gap: 8px; margin-left: auto; }
-  .asktools button { font-size: 11.5px; padding: 2px 8px; }
+  .asktools { display: flex; gap: 8px; margin-left: auto; flex: 0 0 auto; }
+  .asktools button { font-size: 11.5px; padding: 2px 8px; white-space: nowrap; }
   .caret { display: inline-block; width: 7px; height: 1em; margin-left: 2px; vertical-align: -2px;
     background: var(--accent); animation: blink 1s steps(2) infinite; }
   .dot { display: inline-block; width: 4px; height: 4px; margin: 0 1px; border-radius: 50%;
@@ -133,6 +134,7 @@
       <div class="asktools">
         <button id="askCopy" class="ghost" title="复制 Markdown 原文">复制</button>
         <button id="askSave" class="ghost" title="存成 Obsidian 笔记">存笔记</button>
+        <button id="askOpenNote" class="ghost" style="display:none" title="在 Obsidian 里打开刚存的笔记">在 Obsidian 打开</button>
         <button id="askAgain" class="ghost" title="用同一个问题重新生成">重答</button>
         <button id="askClose" class="ghost">收起</button>
       </div></div>
@@ -624,12 +626,20 @@ $('askSave').onclick = async () => {
     const d = await r.json();
     if (!d.ok) throw new Error(d.msg || '保存失败');
     btn.textContent = '已存为笔记';
-    $('askMeta').textContent = LAST.meta + ' · 已存 ' + d.name;
+    LAST.notePath = d.path;
+    $('askOpenNote').style.display = '';
+    $('askOpenNote').title = '在 Obsidian 打开：' + d.name;
+    $('askMeta').textContent = LAST.meta + ' · 已存';
   } catch (e) {
     btn.textContent = '保存失败';
     console.warn('save_note', e);
   }
   setTimeout(() => { btn.disabled = false; btn.textContent = '存笔记'; }, 1800);
+};
+$('askOpenNote').onclick = () => {
+  if (!LAST.notePath) return;
+  // obsidian://open?path= 吃完整路径，按 URI 组件编码
+  location.href = 'obsidian://open?path=' + encodeURIComponent(LAST.notePath);
 };
 $('askAgain').onclick = () => {
   if (!LAST.q) return;
