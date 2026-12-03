@@ -50,7 +50,12 @@
   border-left: 2px solid var(--line); width: 100%; }
   .more-list.on { display: block; }
   .text { margin-top: 6px; font-size: 13.5px; color: #3a3f45; white-space: pre-wrap;
-    border-left: 3px solid var(--line); padding-left: 10px; max-height: 150px; overflow: hidden; }
+    border-left: 3px solid var(--line); padding-left: 10px; max-height: 150px; overflow: hidden;
+    position: relative; }
+  /* 截断处给一点淡出，免得像突然没了 */
+  .text::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 26px;
+    background: linear-gradient(to bottom, rgba(255,255,255,0), #fff); pointer-events: none; }
+  .text.open::after { display: none; }
   .grp-h { font-size: 12px; color: var(--muted); margin: 18px 0 8px; letter-spacing: .4px; }
   .empty { color: var(--muted); font-size: 14px; text-align: center; padding: 30px 0; }
   .chip { font-size: 12px; color: var(--accent); background: #eef3f8; border-radius: 4px; padding: 2px 7px; }
@@ -98,6 +103,38 @@
   @keyframes blink { 50% { opacity: 0; } }
   #askGo { background: var(--accent); color: #fff; border-color: var(--accent); }
   #askGo:disabled { opacity: .55; }
+
+  /* 展开全文 */
+  .text.open { max-height: none; }
+  .blkact { display: flex; gap: 6px; flex-wrap: wrap; }
+  .askbody .katex-display { overflow-x: auto; overflow-y: hidden; }
+
+  /* 窄屏：Obsidian 侧栏、手机、分屏都走这一套 */
+  @media (max-width: 760px) {
+    .wrap { padding: 20px 14px 64px; }
+    input[type=text] { flex: 1 1 100%; min-width: 0; }
+    .panel { padding: 12px; }
+    .askbox { padding: 12px 14px; }
+    .askh { flex-wrap: wrap; }
+    .askh #askMeta { flex: 1 1 100%; order: 3; }
+    .asktools { margin-left: 0; flex-wrap: wrap; }
+    .askbody table { display: block; overflow-x: auto; white-space: nowrap; }
+    .hit-h { gap: 6px; }
+  }
+
+  @media (max-width: 520px) {
+    h1 { font-size: 18px; }
+    .sub { font-size: 12px; line-height: 1.6; }
+    .tag, .cat, .chip { font-size: 10.5px; }
+    .askbar { flex-wrap: wrap; }
+    .askbar button { white-space: nowrap; }
+    .askbar .hint { flex: 1 1 100%; }
+    .askfollow { flex-wrap: wrap; }
+    .askfollow input { flex: 1 1 100%; }
+    .askfollow button { width: 100%; }
+    .askbody { font-size: 13.5px; }
+    .askbody table { font-size: 12px; }
+  }
 </style>
 </head>
 <body>
@@ -303,14 +340,16 @@ function render(hits) {
         <ul class="more-list" id="${vid}">${h0.versions.map(v => `<li>${esc(v)}</li>`).join('')}</ul>`;
     }
 
-    const blocks = arr.map(h => {
+      const blocks = arr.map(h => {
       const pg = h.page_start ? `p.${h.page_start}${h.page_end && h.page_end !== h.page_start ? '–' + h.page_end : ''}` : '';
       const cid = h.id ? 'c_' + h.id : '';
       BLK[h.id] = h;
       const bk = String(h.book || h.title || '');
       if (h.page_start && !HASPAGE[bk + '|' + h.page_start]) HASPAGE[bk + '|' + h.page_start] = h.id;
+      const acts = ['<button class="mini expand" style="display:none" onclick="toggleText(this)">展开全文</button>'];
+      if (cid) acts.push(`<button class="mini" onclick="askBlock('${h.id}')">就这条问 DeepTutor</button>`);
       return `<div class="text"${h.id ? ` id="blk_${h.id}"` : ''} data-book="${esc(bk)}" data-page="${h.page_start || ''}">${pg ? `<span class="cat" style="border:0;padding:0;margin-right:6px">${pg}</span>` : ''}${esc(h.text)}</div>` +
-        (cid ? `<div class="blkact"><button class="mini" onclick="askBlock('${h.id}')">就这条问 DeepTutor</button></div>` : '');
+        `<div class="blkact">${acts.join('')}</div>`;
     }).join('');
 
     html.push(`<div class="hit"${h0.id ? ` id="c_${h0.id}"` : ''}>
@@ -324,9 +363,38 @@ function render(hits) {
     </div>`);
   }
   $('list').innerHTML = html.join('');
+  fitText();
+}
+
+// 正文超出 150px 才给「展开全文」，短块不显示多余按钮
+function fitText() {
+  document.querySelectorAll('.text').forEach(t => {
+    const act = t.nextElementSibling;
+    if (!act || !act.classList || !act.classList.contains('blkact')) return;
+    const btn = act.querySelector('.expand');
+    if (!btn) return;
+    btn.style.display = (t.scrollHeight > t.clientHeight + 4) ? '' : 'none';
+  });
+}
+
+function toggleText(btn) {
+  const t = btn.parentElement && btn.parentElement.previousElementSibling;
+  if (!t || !t.classList || !t.classList.contains('text')) return;
+  const open = t.classList.toggle('open');
+  btn.textContent = open ? '收起' : '展开全文';
+  if (!open) t.scrollIntoView({ block: 'nearest' });
 }
 
 // ---- DeepTutor 解读：把这次的检索交给它作答，答案与引用一并落在这里 ----
+
+function stripMath(s) {
+  // 流式中公式源码会满屏反斜杠，先压成占位；end 之后走完整的 mdLite + KaTeX
+  return String(s || '')
+    .replace(/\$\$[\s\S]*?\$\$/g, ' ▢ ')
+    .replace(/\$\$[\s\S]*$/g, ' ▢ ')
+    .replace(/\$[^$\n]{1,90}\$/g, ' ⋯ ')
+    .replace(/\$[^$\n]{1,90}$/g, ' ⋯ ');
+}
 
 function mdLite(src) {
   // 够用的 Markdown 渲染：标题、表格、列表、代码、粗体；公式留给 KaTeX
@@ -390,7 +458,17 @@ function mdLite(src) {
     if (/^>\s?/.test(line)) { flushList(); out.push(`<blockquote>${inline(line.replace(/^>\s?/, ''))}</blockquote>`); continue; }
     if (/^(?:-{1,3}|\*)\s+/.test(line)) { (list = list || { tag: 'ul', items: [] }).items.push(`<li>${inline(line.replace(/^(?:-{1,3}|\*)\s+/, ''))}</li>`); continue; }
     if (/^\d+\.\s+/.test(line)) { (list = list || { tag: 'ol', items: [] }).items.push(`<li>${inline(line.replace(/^\d+\.\s+/, ''))}</li>`); continue; }
-    if (line.trim().startsWith('$$')) { flushList(); mathBuf = [line.trim()]; continue; }
+    if (line.trim().startsWith('$$')) {
+      flushList();
+      const t = line.trim();
+      if (t.length > 4 && t.endsWith('$$')) {
+        // 单行 $$...$$：就地闭合，否则后面整段都会被当成公式吞掉
+        out.push(`<div class="mathblk">${esc(t)}</div>`);
+      } else {
+        mathBuf = [t];
+      }
+      continue;
+    }
     flushList();
     out.push(`<p>${inline(line)}</p>`);
   }
@@ -509,7 +587,8 @@ async function runAsk(q, follow) {
   const paint = (force) => {
     if (!force && Date.now() - painted < 70) return;
     painted = Date.now();
-    $('askBody').innerHTML = mdLite(text) + '<span class="caret"></span>';
+    // 流式中公式多半还没闭合，先把 LaTeX 源码压成占位，收尾时再整体交给 KaTeX
+    $('askBody').innerHTML = mdLite(stripMath(text)) + '<span class="caret"></span>';
   };
 
   try {

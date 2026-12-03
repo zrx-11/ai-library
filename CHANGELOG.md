@@ -3,6 +3,30 @@
 按时间倒序，只记影响使用或值得回看的内容。
 
 
+## 2026-12-03 夜六：窄屏、展开全文、流式公式占位
+
+### 改动
+
+- `templates/rag_search.html`：新增 760px / 520px 两档媒体查询——输入框独占一行、`#askMeta` 换行、`.asktools` 左对齐换行、宽表改横向滚动。
+- `templates/rag_search.html`：`.text` 底部加渐隐遮罩，`.text.open` 取消高度限制；新增 `fitText()`（判溢出）与 `toggleText()`（展开/收起）；`.blkact` 改为总是生成。
+- `templates/rag_search.html`：新增 `stripMath()`，流式期间把 `$$` / `$` 公式压成 ` ▢ ` / ` ⋯ `，`end` 后再整体渲染 KaTeX。
+- `templates/rag_search.html`：修 `mdLite` 的单行 `$$` 闭合——`$$...$$` 写在同一行时会吞掉后面整段 Markdown。
+- `app.py`：`TEMPLATES_AUTO_RELOAD` 与 `jinja_env.auto_reload` 打开，改模板不必重启（省掉 95–115 s 预热）。
+- 补 `docs/实验记录/14_本地启动与Obsidian.md` 14.8 一节。
+
+### 结果
+
+760 宽：10 块 / 9 个展开按钮 / 点击后块高 150→344px / 横向溢出 0。420 宽：`askBox` 377px、工具条四颗按钮一行。流式中答案正文反斜杠计数 0；`end` 后 52 个 `.katex` 节点，对偶问题的 `min` 式正常排版。
+
+### 原因
+
+检索页要放进 Obsidian 的 Web Viewer 里用，窗口宽度常年在 400–800px，而模板此前只有 `max-width: 920px` 一条约束。另外流式过程中 KaTeX 还没介入，窄屏下满屏都是 LaTeX 源码。
+
+### 踩坑
+
+`mdLite` 攒多行 `$$` 块的逻辑只认「后续某行以 `$$` 结尾」。若公式本身写成一行 `$$...$$`，开启那一行就闭合了，计数器没收到信号，于是把后面的标题和正文全塞进 `mathblk`。表现是「2. 关键观察」原样印着 `##`。修法是开启时先判一次是否同行闭合。
+
+
 ## 2026-12-02 夜五：与 Obsidian 双向联动
 
 ### 改动

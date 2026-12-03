@@ -39,6 +39,9 @@ COVERS = DATA_ROOT / "covers"
 app = Flask(__name__,
             template_folder=str(APP_DIR / "templates"),
             static_folder=str(APP_DIR / "static"))
+# 改模板不重启也能生效：本地开发反复调样式时省一轮 100 秒的索引预热
+app.config["TEMPLATES_AUTO_RELOAD"] = True
+app.jinja_env.auto_reload = True
 
 
 @app.before_request
