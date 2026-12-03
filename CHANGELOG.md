@@ -3,6 +3,28 @@
 按时间倒序，只记影响使用或值得回看的内容。
 
 
+## 2026-12-03 夜七：会话进程，不常驻但追问更快
+
+### 改动
+
+- 新增 `dt_sidecar.py`：按需拉起的 DeepTutor 会话进程。一次 `import`、多轮复用，stdin 收 JSON 行、stdout 回 NDJSON；控制事件用 `{"__ailib": ...}` 区分；空闲 360 s 自退，Flask 退出时一起关。
+- `app.py`：新增 `_DTWorker`（`warm` / `ask` / `close` / `ready_for`），`/api/ask_stream` 改走它，SSE 协议不变；`/api/rag_search` 返回前调 `_warm_dt_async(book)`，检索一命中就把进程拉起来；`atexit` 关进程。
+- `start-ailib.ps1`：加 `AILIB_SIDECAR_IDLE`（默认 360）。
+- 补 `docs/实验记录/13_接入DeepTutor.md` 13.10 一节。
+
+### 结果
+
+三问同一 session：首问首字 10.60 s / 12.21 s，追问 2.67 s / 4.64 s，再追问 2.76 s / 6.16 s；字数 304 → 531 → 990。对比单轮方案的追问 6.54 s / 11.4–17.8 s，首字快 2.4 倍、整轮快约 2.5 倍。限书「机器学习-周志华」首字 6.73 s，6 条来源全在该书内。sidecar 常驻实测 167 MB。
+
+### 原因
+
+每问一次起一个 CLI 进程，`import deeptutor` + 载入 workspace 要 1–3 s，追问等于每次重付一遍。常驻后端（8001）能解决但违背"不要常驻"，于是做成随用随起、闲着自己走的会话进程。
+
+### 踩坑
+
+第一版用 `run_in_executor` + `queue.Queue` 做超时读，20 s 该退却挂了 40 s。`asyncio.run` 收尾会等默认线程池里所有任务结束，而那个 `q.get()` 卡在 stdin 上永远不返回。改成 `asyncio.Queue` + 读线程 `call_soon_threadsafe`，20 s 准时退出。
+
+
 ## 2026-12-03 夜六：窄屏、展开全文、流式公式占位
 
 ### 改动

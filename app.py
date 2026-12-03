@@ -5,6 +5,7 @@ import sys
 import time
 import json
 import uuid
+import atexit
 import subprocess
 import threading
 import mimetypes
@@ -781,6 +782,7 @@ def rag_search():
             "text": texts[i][:600],
             "versions": vers.get(m.get("book", ""), []),
         })
+    _warm_dt_async(only_book or "")
     return jsonify(ok=True, q=q, book=only_book, rerank=use_rr,
                    ms=int((time.time() - t0) * 1000), hits=out)
 
@@ -843,6 +845,137 @@ def _slim_sources(sources: list) -> list:
              "chapter": s.get("chapter", ""),
              "page": s.get("page_start"),
              "source": s.get("source", "")} for s in sources]
+
+
+class _DTWorker:
+    """按需拉起、空闲自退的 DeepTutor 会话进程。
+
+    不做常驻服务，也不占端口：没人问就自己退出，Flask 退出时一起关掉。
+    进程一次 import 之后可以连续跑多轮，同一 session 的追问不必重走
+    「起解释器 → 载入包 → 载入 workspace」那一段。换书时才重启——
+    KB 配置是进程启动时读的，不重启可能还指着上一本书。
+    """
+
+    READY_TIMEOUT = 40
+
+    def __init__(self):
+        self._proc = None
+        self._book = ""
+        self._lock = threading.Lock()
+
+    def _argv(self):
+        dt_root = os.environ.get("DEEPTUTOR_ROOT", r"D:\AI-Projects\DeepTutor")
+        dt_py = os.environ.get("DEEPTUTOR_PYTHON",
+                               os.path.join(dt_root, ".venv-dt", "Scripts", "python.exe"))
+        if not os.path.exists(dt_py):
+            raise RuntimeError(f"找不到 DeepTutor 解释器：{dt_py}")
+        script = os.path.join(os.path.dirname(os.path.abspath(__file__)), "dt_sidecar.py")
+        if not os.path.exists(script):
+            raise RuntimeError(f"找不到 dt_sidecar.py：{script}")
+        return [dt_py, script], dt_root
+
+    def _alive(self):
+        return self._proc is not None and self._proc.poll() is None
+
+    def ready_for(self, book: str) -> bool:
+        return self._alive() and self._book == book
+
+    def _stop(self):
+        p, self._proc = self._proc, None
+        if p is None:
+            return
+        try:
+            if p.poll() is None:
+                p.stdin.write(json.dumps({"__ailib": "shutdown"}) + "\n")
+                p.stdin.flush()
+                p.wait(timeout=3)
+        except Exception:
+            pass
+        if p.poll() is None:
+            try:
+                p.kill()
+            except Exception:
+                pass
+
+    def _start(self, book):
+        cmd, dt_root = self._argv()
+        env = dict(os.environ, PYTHONIOENCODING="utf-8")
+        self._proc = subprocess.Popen(cmd, cwd=dt_root, stdin=subprocess.PIPE,
+                                      stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                                      text=True, encoding="utf-8", errors="replace",
+                                      bufsize=1, env=env)
+        self._book = book
+        t0 = time.time()
+        while time.time() - t0 < self.READY_TIMEOUT:
+            line = self._proc.stdout.readline()
+            if not line:
+                break
+            line = line.strip()
+            if not line.startswith("{"):
+                continue
+            try:
+                evt = json.loads(line)
+            except Exception:
+                continue
+            if evt.get("__ailib") == "ready":
+                return True
+            if evt.get("__ailib") == "error":
+                raise RuntimeError(evt.get("msg") or "DeepTutor 会话进程启动失败")
+        self._stop()
+        raise RuntimeError("DeepTutor 会话进程没有就绪")
+
+    def warm(self, book: str):
+        """只把进程拉起来，不发问题。检索一命中就调，等用户点「问」时已经 import 完。"""
+        with self._lock:
+            if self._alive() and self._book == book:
+                return
+            self._stop()
+            self._start(book)
+
+    def ask(self, q: str, kb: str, book: str, session: str | None):
+        """跑一轮，逐条 yield DeepTutor 的事件（dict）。"""
+        with self._lock:
+            if not (self._alive() and self._book == book):
+                self._stop()
+                self._start(book)
+            p = self._proc
+            p.stdin.write(json.dumps({"q": q, "kb": [kb], "session": session or "",
+                                      "language": "zh"}, ensure_ascii=False) + "\n")
+            p.stdin.flush()
+            for line in p.stdout:
+                line = line.strip()
+                if not line.startswith("{"):
+                    continue
+                try:
+                    evt = json.loads(line)
+                except Exception:
+                    continue
+                yield evt
+
+    def close(self):
+        with self._lock:
+            self._stop()
+
+
+_dt = _DTWorker()
+atexit.register(_dt.close)
+
+
+def _warm_dt_async(book: str) -> None:
+    """检索一命中就顺手把会话进程拉起来，等用户点「问」时 import 已经做完了。
+
+    没有后台常驻：这个进程空闲会自己退（默认 6 分钟），Flask 退出时也一起关。
+    """
+    if _dt.ready_for(book):
+        return
+
+    def run():
+        try:
+            _dt.warm(book)
+        except Exception:
+            pass
+
+    threading.Thread(target=run, daemon=True).start()
 
 
 # ---------- 存进 Obsidian vault ----------
@@ -989,7 +1122,8 @@ def rag_ask_stream():
     session = (body.get("session") or "").strip() or None
 
     try:
-        cmd, kb, dt_root = _ask_argv(q, kb, book, session)
+        if book:
+            kb = _bind_scoped_kb(book)
     except Exception as e:
         return jsonify(ok=False, msg=str(e)), 500
 
@@ -998,63 +1132,55 @@ def rag_ask_stream():
 
     def gen():
         t0 = time.time()
-        env = dict(os.environ, PYTHONIOENCODING="utf-8")
-        proc = None
-        answer, sources, sid, err, usage = "", [], "", "", {}
+        answer, sources, sid, err, usage = "", [], session or "", "", {}
         try:
-            with _ask_lock:
-                proc = subprocess.Popen(cmd, cwd=dt_root, stdout=subprocess.PIPE,
-                                        stderr=subprocess.DEVNULL, text=True,
-                                        encoding="utf-8", errors="replace",
-                                        bufsize=1, env=env)
-                for line in proc.stdout:
-                    if time.time() - t0 > 300:
-                        proc.kill()
-                        yield sse({"t": "err", "v": "DeepTutor 超时（300s）"})
-                        return
-                    line = line.strip()
-                    if not line.startswith("{"):
-                        continue
-                    try:
-                        evt = json.loads(line)
-                    except Exception:
-                        continue
-                    kind = evt.get("type")
-                    if kind == "session":
-                        sid = (evt.get("metadata") or {}).get("session_id") or evt.get("session_id") or sid
-                        if sid:
-                            yield sse({"t": "sid", "v": sid})
-                    elif kind == "content":
-                        piece = evt.get("content") or ""
-                        if piece:
-                            answer += piece
-                            yield sse({"t": "d", "v": piece})
-                    elif kind == "sources":
-                        raw = (evt.get("metadata") or {}).get("sources") or []
-                        sources = raw or sources
-                        yield sse({"t": "src", "v": _slim_sources(sources)})
-                    elif kind == "progress":
-                        meta = evt.get("metadata") or {}
-                        if meta.get("trace_kind") == "status" and meta.get("kb_name"):
-                            yield sse({"t": "stage", "v": f"检索 {meta['kb_name']}"})
-                    elif kind == "result":
-                        final = (evt.get("metadata") or {}).get("response") or ""
-                        usage = (evt.get("metadata") or {}).get("usage") or {}
-                        if final:
-                            answer = final
-                    elif kind == "error":
-                        err = evt.get("content") or err
-                proc.wait(timeout=10)
+            for evt in _dt.ask(q, kb, book, session):
+                ctl = evt.get("__ailib")
+                if ctl == "turn_end":
+                    break
+                if ctl == "sid":
+                    sid = evt.get("session") or sid
+                    yield sse({"t": "sid", "v": sid})
+                    continue
+                if ctl == "error":
+                    err = evt.get("msg") or err
+                    break
+                if ctl:
+                    continue
+                if time.time() - t0 > 300:
+                    _dt.close()
+                    yield sse({"t": "err", "v": "DeepTutor 超时（300s）"})
+                    return
+                kind = evt.get("type")
+                if kind == "session":
+                    sid = (evt.get("metadata") or {}).get("session_id") or evt.get("session_id") or sid
+                    if sid:
+                        yield sse({"t": "sid", "v": sid})
+                elif kind == "content":
+                    piece = evt.get("content") or ""
+                    if piece:
+                        answer += piece
+                        yield sse({"t": "d", "v": piece})
+                elif kind == "sources":
+                    raw = (evt.get("metadata") or {}).get("sources") or []
+                    sources = raw or sources
+                    yield sse({"t": "src", "v": _slim_sources(sources)})
+                elif kind == "progress":
+                    meta = evt.get("metadata") or {}
+                    if meta.get("trace_kind") == "status" and meta.get("kb_name"):
+                        yield sse({"t": "stage", "v": f"检索 {meta['kb_name']}"})
+                elif kind == "result":
+                    final = (evt.get("metadata") or {}).get("response") or ""
+                    usage = (evt.get("metadata") or {}).get("usage") or {}
+                    if final:
+                        answer = final
+                elif kind == "error":
+                    err = evt.get("content") or err
         except GeneratorExit:
+            _dt.close()
             raise
         except Exception as e:
             err = err or str(e)
-        finally:
-            if proc is not None and proc.poll() is None:
-                try:
-                    proc.kill()
-                except Exception:
-                    pass
         if err and not answer:
             yield sse({"t": "err", "v": err})
             return

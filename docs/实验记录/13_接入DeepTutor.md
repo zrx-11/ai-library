@@ -218,3 +218,62 @@ Invoke-RestMethod -Uri "http://127.0.0.1:8001/api/knowledge-bases/connect-ai-lib
 | localStorage | 写入成功，页面重载后读回一致 |
 
 
+
+## 13.10 会话进程：不常驻，但不必每次重开
+
+### 13.10.1 问题在哪
+
+13.8 的写法是每问一次 `Popen` 一个 `python -m deeptutor_cli run chat`。一次问答能成，但每一问都要重新付这段开销：起解释器、`import deeptutor`（pydantic、provider、各种服务）、载入 workspace。单测里这一段是 2.78 s（首次），有缓存之后 1.17 s。
+
+用户的要求是两条同时成立：不要常驻后台，但追问要快、上下文不能断。常驻后端（8001）能解决后者，但违背前者，否掉了。
+
+### 13.10.2 sidecar 的做法
+
+写了一个 `dt_sidecar.py`，作为一个"随用随起、闲着自己走"的会话进程：
+
+1. 进程启动后 `import` 一次 `DeepTutorApp`，`print` 一行 `{"__ailib":"ready"}` 表示可以接活。
+2. stdin 收 JSON 行（`{"q","kb","session","language"}`），每行跑一轮；stdout 把 DeepTutor 的 turn 事件原样转发，另加几行控制事件：`sid`、`turn_end`、`error`、`idle_exit`。
+3. 空闲超过 `AILIB_SIDECAR_IDLE` 秒（默认 360）自己退出；Flask 退出时 `atexit` 把它关掉。它不监听端口，也不注册服务。
+
+`app.py` 侧用一个 `_DTWorker` 管它：`_alive()`、`_start(book)`、`ask(q, kb, book, session)`、`warm(book)`、`close()`，同一把锁串行。`/api/ask_stream` 从"起 CLI + 逐行解析"改成"往 sidecar 写一行 + 读它的事件"，SSE 协议一个字没动，前端不用改。
+
+### 13.10.3 预热：检索一命中就把进程拉起来
+
+只把进程常驻会更省事，但不能常驻。折中是"用的时候提前一点"：`/api/rag_search` 返回之前调一次 `_warm_dt_async(book)`，起一个 daemon 线程去 `warm`。用户读完 10 条检索结果、决定要不要问，通常要几秒到几十秒，这段时间足够把 1–3 s 的 import 做完。
+
+进程本来就活着（同一本书）时 `ready_for(book)` 直接返回，不会每次都起线程。
+
+### 13.10.4 换书为什么要重启
+
+KB 的 `book` 字段是进程启动时读的，`_bind_scoped_kb` 改的是磁盘上的 `kb_config.json`。同一个进程里改文件不一定立刻生效，与其去猜它什么时候重读，不如换书就重启——换书是低频动作，代价是那一问多 1–3 s。
+
+实测「机器学习-周志华」限书：首字 6.73 s、总 9.27 s，返回的 6 条来源全部落在这本书内。
+
+### 13.10.5 实测
+
+三问连发，同一个 session：
+
+| 场景 | 首字 | 完成 | 字数 |
+| --- | --- | --- | --- |
+| 检索（触发预热） | — | 3.89 s | 10 条 |
+| 首问「核技巧是什么」 | 10.60 s | 12.21 s | 304 |
+| 追问「和多项式核有什么不同」 | 2.67 s | 4.64 s | 531 |
+| 追问「RBF 核参数怎么选」 | 2.76 s | 6.16 s | 990 |
+
+对比 13.8 的单轮方案：追问首字 6.54 s、完成 11.4–17.8 s。**追问首字快了 2.4 倍，整轮快了约 2.5 倍**，而且字数在涨（304 → 531 → 990），说明上下文是接着的，不是三个孤立问答。
+
+首问没有变快，10.6 s 与之前的 6.27–12.85 s 落在同一区间。那一段是 DeepTutor 自己的检索加首 token，不属于"启动"，sidecar 省不掉。
+
+### 13.10.6 空闲退出踩的坑
+
+第一版用 `await asyncio.wait_for(loop.run_in_executor(None, q.get), timeout=idle)` 做超时读。20 s 空闲该退，结果 40 s 还没退。
+
+原因不在 `wait_for`：`asyncio.run` 收尾时会调 `loop.shutdown_default_executor()`，**等线程池里所有任务结束**。那个 `q.get()` 阻塞在 stdlib 的 `queue.Queue` 上，stdin 没关就永远不返回，于是整个进程挂在那里等一个永远不会结束的线程。
+
+改成 `asyncio.Queue` + 读线程 `loop.call_soon_threadsafe(inbox.put_nowait, line)`：读线程仍是 daemon，但不再占线程池，`asyncio.run` 不会等它。改完 20 s 准时退出，`exit 0`。
+
+### 13.10.7 仍然没解决
+
+1. 首问的 10 s 里，sidecar 只省掉 1–3 s。剩下的是 DeepTutor 内部检索与首 token，除非改它的执行链路，否则压不下去。
+2. `_DTWorker` 一把锁，两个人同时问仍然排队。要并发就得池化多个 sidecar，内存会翻倍（实测一个 sidecar 进程常驻 167 MB），暂不做。
+3. `/api/ask` 那条非流式路径还是老写法（起单轮 CLI）。前端已经不用它，留着只为兼容。

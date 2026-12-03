@@ -38,6 +38,8 @@ $env:PYTHONIOENCODING = 'utf-8'
 $env:AILIB_OPEN_BROWSER = '1'
 $env:DEEPTUTOR_ROOT = $dt
 $env:DEEPTUTOR_PYTHON = $dtPy
+# DeepTutor 会话进程空闲多久自己退出（秒）。不设默认 360；想更"来去匆匆"可以改小。
+$env:AILIB_SIDECAR_IDLE = '360'
 
 Say '============================================' 'Cyan'
 Say ' 个人书库'
