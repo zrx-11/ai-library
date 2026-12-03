@@ -256,6 +256,11 @@ class PageModal extends Modal {
     this.page = Number(hit.page_start) || 1;
     this.pages = 0;
     this.req = 0;
+    // 命中块的原文，交给后端在页面上高亮
+    this.hl = String(hit.text || "");
+    this.dpi = 110;
+    this.focus = false;
+    this.obj = "";
   }
 
   onOpen() {
@@ -266,6 +271,18 @@ class PageModal extends Modal {
     this.modalEl.addClass("ailib-pg-wide");
 
     const bar = contentEl.createDiv({ cls: "ailib-pgbar" });
+    this.focusBtn = bar.createEl("button", { text: "只看这段" });
+    this.focusBtn.style.display = this.hl ? "" : "none";
+    this.focusBtn.addEventListener("click", () => {
+      if (!this.hl) return;
+      this.focus = !this.focus;
+      this.load();
+    });
+    this.zoomBtn = bar.createEl("button", { text: "放大" });
+    this.zoomBtn.addEventListener("click", () => {
+      this.dpi = this.dpi >= 200 ? 110 : (this.dpi >= 150 ? 200 : 150);
+      this.load();
+    });
     const askBtn = bar.createEl("button", { text: "就这页问" });
     askBtn.addEventListener("click", () => this.askPage());
     const copyBtn = bar.createEl("button", { text: "复制文字" });
@@ -297,6 +314,8 @@ class PageModal extends Modal {
   async load() {
     const req = ++this.req;
     this.numText();
+    this.focusBtn.setText(this.focus ? "看整页" : "只看这段");
+    this.zoomBtn.setText(this.dpi >= 200 ? "缩小" : (this.dpi >= 150 ? "原始" : "放大"));
     this.bodyEl.empty();
     this.bodyEl.createDiv({ cls: "ailib-pgmiss", text: "正在渲染这一页…" });
 
@@ -312,21 +331,35 @@ class PageModal extends Modal {
       } catch (e) { /* 拿不到总页数就只显示当前页 */ }
     }
 
-    const img = new Image();
-    img.onload = () => {
+    let url = base + "/api/book_page?book=" + encodeURIComponent(this.hit.book || "") +
+      "&page=" + this.page + "&zoom=" + this.dpi;
+    if (this.hl) url += "&hl=" + encodeURIComponent(this.hl);
+    if (this.focus) url += "&focus=1";
+
+    if (this.obj) { URL.revokeObjectURL(this.obj); this.obj = ""; }
+
+    fetch(url).then((r) => {
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.blob();
+    }).then((blob) => {
       if (req !== this.req) return;
-      this.bodyEl.empty();
-      this.bodyEl.appendChild(img);
-    };
-    img.onerror = () => {
+      const obj = URL.createObjectURL(blob);
+      const img = new Image();
+      img.onload = () => {
+        if (req !== this.req) { URL.revokeObjectURL(obj); return; }
+        this.bodyEl.empty();
+        this.bodyEl.appendChild(img);
+        this.obj = obj;
+      };
+      img.src = obj;
+    }).catch(() => {
       if (req !== this.req) return;
       this.bodyEl.empty();
       this.bodyEl.createDiv({
         cls: "ailib-pgmiss",
         text: "这一页翻不出来。多半是书库里没有同名文件，或者它不是 PDF。",
       });
-    };
-    img.src = base + "/api/book_page?book=" + encodeURIComponent(this.hit.book || "") + "&page=" + this.page;
+    });
   }
 
   async pageText() {
@@ -366,6 +399,10 @@ class PageModal extends Modal {
     if (next < 1) return;
     if (this.pages && next > this.pages) return;
     this.page = next;
+    // 换页了，上一页那段高亮没意义
+    this.hl = "";
+    this.focus = false;
+    if (this.focusBtn) this.focusBtn.style.display = "none";
     this.load();
   }
 
@@ -373,6 +410,7 @@ class PageModal extends Modal {
     this.req++;
     this.contentEl.empty();
     this.modalEl.removeClass("ailib-pg-wide");
+    if (this.obj) { URL.revokeObjectURL(this.obj); this.obj = ""; }
   }
 }
 

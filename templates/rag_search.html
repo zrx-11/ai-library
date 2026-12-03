@@ -207,6 +207,8 @@
     <div class="pgh">
       <b id="pgTitle"></b>
       <div class="pgbtns">
+        <button class="ghost" id="pgFocusBtn" style="display:none" onclick="pgToggleFocus()">只看这段</button>
+        <button class="ghost" id="pgZoomBtn" onclick="pgZoom()">放大</button>
         <button class="ghost" onclick="pgAsk()">就这页问</button>
         <button class="ghost" onclick="pgCopy(this)">复制文字</button>
         <button class="ghost" onclick="pgStep(-1)">上一页</button>
@@ -388,7 +390,7 @@ function render(hits) {
       if (cid) acts.push(`<button class="mini" onclick="askBlock('${h.id}')">就这条问 DeepTutor</button>`);
       if (h.page_start && !isPaper) {
         const bkArg = bk.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-        acts.push(`<button class="mini" onclick="openPage('${bkArg}','${h.page_start}')">看原书 p.${h.page_start}</button>`);
+        acts.push(`<button class="mini" onclick="openPage('${bkArg}','${h.page_start}','${h.id || ''}')">看原书 p.${h.page_start}</button>`);
       }
       return `<div class="text"${h.id ? ` id="blk_${h.id}"` : ''} data-book="${esc(bk)}" data-page="${h.page_start || ''}">${pg ? `<span class="cat" style="border:0;padding:0;margin-right:6px">${pg}</span>` : ''}${esc(cleanHitText(h.text))}</div>` +
         `<div class="blkact">${acts.join('')}</div>`;
@@ -571,11 +573,14 @@ function restoreLast() {
   if (LAST.sources.length) $('askSrc').innerHTML = '<span>引用：</span>' + sourceChips(LAST.sources);
 }
 
-// 看原书那一页：后端拿书名折回磁盘上的 PDF，渲染成图片回来
-const PGB = { book: '', page: 1, pages: 0, req: 0 };
+// 看原书那一页：后端拿书名折回磁盘上的 PDF，渲染成图片回来。
+// 带上命中块 id，后端会在页面上把那段话高亮出来，不再让人自己在一页字里找。
+const PGB = { book: '', page: 1, pages: 0, req: 0, hl: '', dpi: 110, focus: false, hasHl: false, obj: '' };
 
-function openPage(book, page) {
+function openPage(book, page, id) {
   PGB.book = book; PGB.page = Number(page) || 1; PGB.pages = 0;
+  PGB.hl = (id && BLK[id]) ? String(BLK[id].text || '') : '';
+  PGB.dpi = 110; PGB.focus = false; PGB.hasHl = false;
   $('pgBox').classList.add('on');
   pgLoad();
 }
@@ -584,11 +589,22 @@ function pgNumText() {
   $('pgNum').textContent = 'p.' + PGB.page + (PGB.pages ? ' / ' + PGB.pages : '');
 }
 
+function pgTools() {
+  const f = $('pgFocusBtn'), z = $('pgZoomBtn');
+  if (f) {
+    f.style.display = PGB.hl ? '' : 'none';
+    f.textContent = PGB.focus ? '看整页' : '只看这段';
+  }
+  if (z) z.textContent = PGB.dpi >= 200 ? '缩小' : (PGB.dpi >= 150 ? '原始' : '放大');
+}
+
 function pgLoad() {
   const req = ++PGB.req;
   $('pgTitle').textContent = PGB.book;
   pgNumText();
-  $('pgBody').innerHTML = '<div class="pgmiss">正在渲染这一页……</div>';
+  pgTools();
+  const body = $('pgBody');
+  body.innerHTML = '<div class="pgmiss">正在渲染这一页……</div>';
 
   if (!PGB.pages) {
     fetch('/api/book_resolve?book=' + encodeURIComponent(PGB.book))
@@ -597,19 +613,33 @@ function pgLoad() {
       .catch(() => {});
   }
 
-  const img = new Image();
-  img.alt = PGB.book + ' p.' + PGB.page;
-  img.onload = () => {
+  let url = '/api/book_page?book=' + encodeURIComponent(PGB.book) + '&page=' + PGB.page + '&zoom=' + PGB.dpi;
+  if (PGB.hl) url += '&hl=' + encodeURIComponent(PGB.hl);
+  if (PGB.focus) url += '&focus=1';
+
+  // 用 fetch 而不是直接给 img.src：要读 X-Hl 判断这段到底有没有定位上
+  fetch(url).then(r => {
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    PGB.hasHl = r.headers.get('X-Hl') === '1';
+    return r.blob();
+  }).then(blob => {
     if (req !== PGB.req) return;
-    const body = $('pgBody');
-    body.innerHTML = '';
-    body.appendChild(img);
-  };
-  img.onerror = () => {
+    const obj = URL.createObjectURL(blob);
+    const img = new Image();
+    img.alt = PGB.book + ' p.' + PGB.page;
+    img.onload = () => {
+      if (req !== PGB.req) { URL.revokeObjectURL(obj); return; }
+      body.innerHTML = '';
+      body.appendChild(img);
+      if (PGB.obj) URL.revokeObjectURL(PGB.obj);
+      PGB.obj = obj;
+      pgTools();
+    };
+    img.src = obj;
+  }).catch(() => {
     if (req !== PGB.req) return;
-    $('pgBody').innerHTML = '<div class="pgmiss">这一页翻不出来。多半是书库里没有同名文件，或者它不是 PDF。</div>';
-  };
-  img.src = '/api/book_page?book=' + encodeURIComponent(PGB.book) + '&page=' + PGB.page;
+    body.innerHTML = '<div class="pgmiss">这一页翻不出来。多半是书库里没有同名文件，或者它不是 PDF。</div>';
+  });
 }
 
 function pgStep(d) {
@@ -617,10 +647,36 @@ function pgStep(d) {
   if (next < 1) return;
   if (PGB.pages && next > PGB.pages) return;
   PGB.page = next;
+  // 换页了，上一页那段高亮没意义
+  PGB.hl = ''; PGB.hasHl = false; PGB.focus = false;
   pgLoad();
 }
 
-function closePage() { PGB.req++; $('pgBox').classList.remove('on'); $('pgBody').innerHTML = ''; }
+function pgToggleFocus() {
+  if (!PGB.hl) return;
+  PGB.focus = !PGB.focus;
+  pgLoad();
+}
+
+function pgZoom() {
+  PGB.dpi = PGB.dpi >= 200 ? 110 : (PGB.dpi >= 150 ? 200 : 150);
+  pgLoad();
+}
+
+function closePage() {
+  PGB.req++;
+  $('pgBox').classList.remove('on');
+  $('pgBody').innerHTML = '';
+  if (PGB.obj) { URL.revokeObjectURL(PGB.obj); PGB.obj = ''; }
+}
+
+// 浮层开着时接管方向键与 Esc，读的时候不用去够鼠标
+document.addEventListener('keydown', (e) => {
+  if (!$('pgBox').classList.contains('on')) return;
+  if (e.key === 'Escape') { closePage(); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); pgStep(-1); }
+  else if (e.key === 'ArrowRight') { e.preventDefault(); pgStep(1); }
+});
 
 async function pgText() {
   const url = '/api/book_page_text?book=' + encodeURIComponent(PGB.book) + '&page=' + PGB.page;

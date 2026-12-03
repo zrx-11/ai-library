@@ -20,6 +20,7 @@ import paths
 import db
 import books
 import book_files
+import page_locate
 import links
 import weread
 import agent
@@ -731,12 +732,23 @@ def book_resolve():
 
 @app.get("/api/book_page")
 def book_page():
-    """把原书某一页渲染成 PNG（页码 1-based，与索引的 page_start 对齐）。"""
+    """把原书某一页渲染成 PNG（页码 1-based，与索引的 page_start 对齐）。
+
+    带 hl=某段文字时在页面上高亮这段；再带 focus=1 则裁到那一段附近，字号更大。
+    zoom 控制分辨率（80–240 dpi），默认 110。
+    """
     name = (request.args.get("book") or "").strip()
     try:
         page = int(request.args.get("page") or 1)
     except ValueError:
         page = 1
+    hl = (request.args.get("hl") or "").strip()
+    focus = (request.args.get("focus") or "").lower() in ("1", "true", "yes")
+    try:
+        dpi = int(float(request.args.get("zoom") or 110))
+    except ValueError:
+        dpi = 110
+    dpi = max(80, min(240, dpi))
     rec = book_files.resolve(name)
     if not rec:
         return jsonify(ok=False, msg="书库里没有这个文件"), 404
@@ -746,10 +758,27 @@ def book_page():
         import fitz
         doc = fitz.open(rec["path"])
         idx = max(0, min(page - 1, len(doc) - 1))
-        png = doc[idx].get_pixmap(dpi=110).tobytes("png")
-        return Response(png, mimetype="image/png",
+        pg = doc[idx]
+        quads, hit = ([], "")
+        rows = []
+        if hl:
+            quads, hit = page_locate.locate(pg, hl)
+            if quads:
+                rows = page_locate.rows_for(pg, page_locate.box_of(quads), hl) or quads
+                try:
+                    annot = pg.add_highlight_annot(rows)
+                    annot.set_colors(stroke=(1.0, 0.82, 0.16))
+                    annot.update()
+                except Exception:
+                    pass
+        clip = None
+        if focus and rows:
+            clip = page_locate.expand_to_lines(pg, page_locate.box_of(rows))
+        pix = pg.get_pixmap(dpi=dpi, clip=clip)
+        return Response(pix.tobytes("png"), mimetype="image/png",
                         headers={"Cache-Control": "max-age=300",
-                                 "X-Page": str(idx + 1), "X-Pages": str(len(doc))})
+                                 "X-Page": str(idx + 1), "X-Pages": str(len(doc)),
+                                 "X-Hl": "1" if quads else "0", "X-Focus": "1" if clip else "0"})
     except Exception as e:
         return jsonify(ok=False, msg=f"渲染失败：{e}"), 500
 
