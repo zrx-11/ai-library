@@ -754,6 +754,29 @@ def book_page():
         return jsonify(ok=False, msg=f"渲染失败：{e}"), 500
 
 
+@app.get("/api/book_page_text")
+def book_page_text():
+    """原书某一页的文本。翻页只能看，取文本才能「就这一页问」。"""
+    name = (request.args.get("book") or "").strip()
+    try:
+        page = int(request.args.get("page") or 1)
+    except ValueError:
+        page = 1
+    rec = book_files.resolve(name)
+    if not rec:
+        return jsonify(ok=False, msg="书库里没有这个文件"), 404
+    if rec["ext"] != ".pdf":
+        return jsonify(ok=False, msg="这个格式还不支持取文本", ext=rec["ext"]), 415
+    try:
+        import fitz
+        doc = fitz.open(rec["path"])
+        idx = max(0, min(page - 1, len(doc) - 1))
+        text = doc[idx].get_text().strip()
+        return jsonify(ok=True, page=idx + 1, pages=len(doc), chars=len(text), text=text)
+    except Exception as e:
+        return jsonify(ok=False, msg=f"取文本失败：{e}"), 500
+
+
 @app.get("/api/rag_books")
 def rag_books():
     """可选书列表：书名、分类、块数、章数、同书版本数。用于检索页的选书入口。"""

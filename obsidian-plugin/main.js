@@ -262,13 +262,29 @@ class PageModal extends Modal {
     const { contentEl, titleEl } = this;
     titleEl.setText(this.hit.book || "原书");
     contentEl.addClass("ailib-pg");
+    // Obsidian 的模态框默认 560px 宽，装不下一整页书影，单独放宽
+    this.modalEl.addClass("ailib-pg-wide");
 
     const bar = contentEl.createDiv({ cls: "ailib-pgbar" });
-    this.numEl = bar.createEl("span", { cls: "ailib-pgnum" });
+    const askBtn = bar.createEl("button", { text: "就这页问" });
+    askBtn.addEventListener("click", () => this.askPage());
+    const copyBtn = bar.createEl("button", { text: "复制文字" });
+    copyBtn.addEventListener("click", async () => {
+      try {
+        const d = await this.pageText();
+        if (!d.text) { new Notice("这一页没有可提取的文字"); return; }
+        await navigator.clipboard.writeText(d.text);
+        copyBtn.setText("已复制");
+        setTimeout(() => copyBtn.setText("复制文字"), 1600);
+      } catch (e) {
+        new Notice("取不到文字：" + e.message);
+      }
+    });
     const prev = bar.createEl("button", { text: "上一页" });
     prev.addEventListener("click", () => this.step(-1));
     const next = bar.createEl("button", { text: "下一页" });
     next.addEventListener("click", () => this.step(1));
+    this.numEl = bar.createEl("span", { cls: "ailib-pgnum" });
 
     this.bodyEl = contentEl.createDiv({ cls: "ailib-pgbody" });
     this.load();
@@ -313,6 +329,38 @@ class PageModal extends Modal {
     img.src = base + "/api/book_page?book=" + encodeURIComponent(this.hit.book || "") + "&page=" + this.page;
   }
 
+  async pageText() {
+    const base = this.plugin.settings.baseUrl.replace(/\/$/, "");
+    const r = await fetch(base + "/api/book_page_text?book=" + encodeURIComponent(this.hit.book || "") + "&page=" + this.page);
+    const d = await r.json().catch(() => ({ ok: false, msg: "返回不是 JSON" }));
+    if (!d.ok) throw new Error(d.msg || "取不到文字");
+    return d;
+  }
+
+  /* 翻页是只读终点，取到这一页的文字才能接着问 */
+  async askPage() {
+    const book = this.hit.book || "";
+    const page = this.page;
+    let d;
+    try { d = await this.pageText(); } catch (e) {
+      new Notice("这页取不到文字：" + e.message);
+      return;
+    }
+    const body = String(d.text || "").replace(/\s+/g, " ").trim().slice(0, 500);
+    if (!body) { new Notice("这一页没有可提取的文字，多半是整页扫描图"); return; }
+    this.close();
+    // 插件重载后，已打开的 leaf 仍挂着旧类实例，instanceof 会认不出来，改用能力判断
+    const leaf = this.app.workspace.getLeavesOfType(VIEW_TYPE)[0];
+    const view = leaf && leaf.view;
+    if (!view || typeof view.doAsk !== "function" || !view.askInput) {
+      new Notice("先打开 AI 书库面板再问");
+      return;
+    }
+    const q = `《${book}》p.${page} 这一页在讲什么？只讲要点，300 字以内：${body}`;
+    view.askInput.value = q;
+    view.doAsk(q, { ...this.hit, page_start: page, text: body });
+  }
+
   step(d) {
     const next = this.page + d;
     if (next < 1) return;
@@ -324,6 +372,7 @@ class PageModal extends Modal {
   onClose() {
     this.req++;
     this.contentEl.empty();
+    this.modalEl.removeClass("ailib-pg-wide");
   }
 }
 

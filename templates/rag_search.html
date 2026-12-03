@@ -120,7 +120,7 @@
          border-bottom: 1px solid var(--line); flex-wrap: wrap; }
   .pgh b { flex: 1 1 auto; min-width: 0; font-size: 13px; font-weight: 600;
            overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .pgh .pgbtns { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+  .pgh .pgbtns { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; flex-wrap: wrap; justify-content: flex-end; }
   .pgbody { flex: 1 1 auto; overflow: auto; background: #f2f2ef; text-align: center; }
   .pgbody img { display: block; max-width: 100%; margin: 0 auto; }
   .pgmiss { padding: 36px 20px; color: var(--muted); font-size: 13px; }
@@ -207,6 +207,8 @@
     <div class="pgh">
       <b id="pgTitle"></b>
       <div class="pgbtns">
+        <button class="ghost" onclick="pgAsk()">就这页问</button>
+        <button class="ghost" onclick="pgCopy(this)">复制文字</button>
         <button class="ghost" onclick="pgStep(-1)">上一页</button>
         <span id="pgNum" class="hint"></span>
         <button class="ghost" onclick="pgStep(1)">下一页</button>
@@ -342,6 +344,11 @@ async function search() {
   }
 }
 
+function cleanHitText(s) {
+  // 索引存的是原文，开头常带「[书] 书名 > 版本」一行，页面上书名就挂在标题处，不必重复
+  return String(s || '').replace(/^\[(?:书|论文)\][^\n]*\n/, '');
+}
+
 function render(hits) {
   // 同书同章合并：先分组，组内按页码排
   for (const k in BLK) delete BLK[k];
@@ -383,7 +390,7 @@ function render(hits) {
         const bkArg = bk.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
         acts.push(`<button class="mini" onclick="openPage('${bkArg}','${h.page_start}')">看原书 p.${h.page_start}</button>`);
       }
-      return `<div class="text"${h.id ? ` id="blk_${h.id}"` : ''} data-book="${esc(bk)}" data-page="${h.page_start || ''}">${pg ? `<span class="cat" style="border:0;padding:0;margin-right:6px">${pg}</span>` : ''}${esc(h.text)}</div>` +
+      return `<div class="text"${h.id ? ` id="blk_${h.id}"` : ''} data-book="${esc(bk)}" data-page="${h.page_start || ''}">${pg ? `<span class="cat" style="border:0;padding:0;margin-right:6px">${pg}</span>` : ''}${esc(cleanHitText(h.text))}</div>` +
         `<div class="blkact">${acts.join('')}</div>`;
     }).join('');
 
@@ -484,15 +491,21 @@ function mdLite(src) {
       inCode = !inCode; continue;
     }
     if (inCode) { out.push(esc(raw) + '\n'); continue; }
-    if (!line.trim()) { flushList(); flushTable(); continue; }
+    if (!line.trim()) { if (!list) flushTable(); continue; }
     if (/^\|.*\|/.test(line)) { flushList(); (table = table || { rows: [] }).rows.push(line.trim()); continue; }
     flushTable();
     if (/^---+\s*$/.test(line)) { flushList(); out.push('<hr>'); continue; }
     const h = line.match(/^(#{1,4})\s+(.*)$/);
     if (h) { flushList(); const lv = Math.min(h[1].length, 3); out.push(`<h${lv}>${inline(h[2])}</h${lv}>`); continue; }
     if (/^>\s?/.test(line)) { flushList(); out.push(`<blockquote>${inline(line.replace(/^>\s?/, ''))}</blockquote>`); continue; }
-    if (/^(?:-{1,3}|\*)\s+/.test(line)) { (list = list || { tag: 'ul', items: [] }).items.push(`<li>${inline(line.replace(/^(?:-{1,3}|\*)\s+/, ''))}</li>`); continue; }
-    if (/^\d+\.\s+/.test(line)) { (list = list || { tag: 'ol', items: [] }).items.push(`<li>${inline(line.replace(/^\d+\.\s+/, ''))}</li>`); continue; }
+    if (/^(?:-{1,3}|\*)\s+/.test(line)) {
+      if (list && list.tag !== 'ul') flushList();
+      (list = list || { tag: 'ul', items: [] }).items.push(`<li>${inline(line.replace(/^(?:-{1,3}|\*)\s+/, ''))}</li>`); continue;
+    }
+    if (/^\d+\.\s+/.test(line)) {
+      if (list && list.tag !== 'ol') flushList();
+      (list = list || { tag: 'ol', items: [] }).items.push(`<li>${inline(line.replace(/^\d+\.\s+/, ''))}</li>`); continue;
+    }
     if (line.trim().startsWith('$$')) {
       flushList();
       const t = line.trim();
@@ -608,6 +621,41 @@ function pgStep(d) {
 }
 
 function closePage() { PGB.req++; $('pgBox').classList.remove('on'); $('pgBody').innerHTML = ''; }
+
+async function pgText() {
+  const url = '/api/book_page_text?book=' + encodeURIComponent(PGB.book) + '&page=' + PGB.page;
+  const r = await fetch(url);
+  const d = await r.json().catch(() => ({ ok: false, msg: '返回不是 JSON' }));
+  if (!d.ok) throw new Error(d.msg || '取不到文字');
+  return d;
+}
+
+// 翻页只能看，取到文本才能接着问
+async function pgAsk() {
+  const book = PGB.book, page = PGB.page;
+  let d;
+  try { d = await pgText(); } catch (e) { alert('这页取不到文字：' + e.message); return; }
+  const body = String(d.text || '').replace(/\s+/g, ' ').trim().slice(0, 500);
+  if (!body) { alert('这一页没有可提取的文字，多半是整页扫描图'); return; }
+  closePage();
+  ASID = null;
+  runAsk(`《${book}》p.${page} 这一页在讲什么？只讲要点，300 字以内：${body}`, false);
+}
+
+async function pgCopy(btn) {
+  let d;
+  try { d = await pgText(); } catch (e) { alert('这页取不到文字：' + e.message); return; }
+  const t = String(d.text || '').trim();
+  if (!t) { alert('这一页没有可提取的文字'); return; }
+  try {
+    await navigator.clipboard.writeText(t);
+    const old = btn.textContent;
+    btn.textContent = '已复制';
+    setTimeout(() => { btn.textContent = old; }, 1600);
+  } catch (e) {
+    alert('复制失败：' + e.message);
+  }
+}
 
 function jumpTo(id, book, page) {
   // 先按块 id；对不上就按「书名 + 页码」兜底（DeepTutor 的引用常来自另一轮检索）

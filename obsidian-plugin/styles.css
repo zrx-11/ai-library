@@ -143,6 +143,12 @@
   width: min(880px, 92vw);
 }
 
+/* Obsidian 模态框默认 560px，装不下一整页书影 */
+.modal.ailib-pg-wide {
+  width: min(940px, 94vw);
+  max-width: 94vw;
+}
+
 .ailib-pgbar {
   display: flex;
   align-items: center;
@@ -151,7 +157,7 @@
 }
 
 .ailib-pgnum {
-  flex: 1 1 auto;
+  margin-left: auto;
   font-size: 12px;
   color: var(--text-muted);
 }
