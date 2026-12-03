@@ -3,6 +3,30 @@
 按时间倒序，只记影响使用或值得回看的内容。
 
 
+## 2026-12-03 夜八：Obsidian 原生插件「AI 书库」
+
+### 改动
+
+- 新增 `obsidian-plugin/`（`manifest.json` / `main.js` / `styles.css`）：右侧栏面板，检索书库、结果插进笔记、就地流式问 DeepTutor；命令三条（打开面板 / 就选中文字提问 / 把选中文字存成书库问题）。
+- `app.py`：`after_request` 对 `/api/` 放开 CORS（Obsidian 的 origin 是 `app://obsidian.md`，端口不同即跨域）。
+- 新增 `install-plugin.bat` + `install-plugin.ps1`：把插件装进任意 vault 并写进 `community-plugins.json`。
+- 补 `docs/实验记录/16_Obsidian插件.md`。
+
+### 结果
+
+面板检索 10 条 807 ms；「问这条」697 字且切题；侧栏插入追加到文末、前台插入落光标；公式渲染出 22 个 MathJax 节点。
+
+### 原因
+
+Web Viewer 内嵌有三条硬限制：快捷键被 Obsidian 抢、结果没法直接落进当前笔记、笔记到书库是单向的。现成插件里没有一个能承担「检索 + 提问」，只能自己做。
+
+### 踩坑
+
+1. 侧栏拿焦点后 `getActiveViewOfType(MarkdownView)` 返回 null，`editor.getCursor()` 停在 `{0,0}`，第一版把引用插到了 frontmatter 前面。改用 `active-leaf-change` 记 `lastMd`，再看 `hasFocus()` 决定插光标还是文末。
+2. DeepTutor 用 `\(...\)` 写公式，Obsidian 只认 `$...$`，不转换就全是裸文本。加 `normalizeMath()` 转换后再渲染。
+3. 忘了重启 Flask，CORS 头没生效，插件一直 `Failed to fetch`。
+
+
 ## 2026-12-03 夜七：会话进程，不常驻但追问更快
 
 ### 改动

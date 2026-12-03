@@ -1,0 +1,369 @@
+const {
+  Plugin, ItemView, Notice, MarkdownView, MarkdownRenderer,
+  PluginSettingTab, Setting,
+} = require('obsidian');
+
+const VIEW_TYPE = "ai-library-view";
+const DEFAULT_BASE = "http://127.0.0.1:5077";
+
+/* 检索块开头会带一层「[书] 书名 > 版本号 / 页码」的上下文头，展示和引用都清掉 */
+function cleanText(s) {
+  return String(s || "")
+    .replace(/^\[[^\]]+\][^\n]*\n/, "")
+    .replace(/^\d+\s*\n/, "")
+    .trim();
+}
+
+/* ---------------- 面板 ---------------- */
+
+class AilibView extends ItemView {
+  constructor(leaf, plugin) {
+    super(leaf);
+    this.plugin = plugin;
+    this.hits = [];
+    this.answering = false;
+  }
+
+  getViewType() { return VIEW_TYPE; }
+  getDisplayText() { return "AI 书库"; }
+  getIcon() { return "library"; }
+
+  async onOpen() {
+    const root = this.contentEl;
+    root.empty();
+    root.addClass("ailib-view");
+
+    const bar = root.createDiv({ cls: "ailib-bar" });
+    this.input = bar.createEl("input", { type: "text", placeholder: "搜书库，回车" });
+    this.input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.isComposing) this.doSearch();
+    });
+    const btn = bar.createEl("button", { text: "搜索" });
+    btn.addEventListener("click", () => this.doSearch());
+
+    this.statusEl = root.createDiv({ cls: "ailib-status" });
+    this.listEl = root.createDiv({ cls: "ailib-list" });
+
+    const ask = root.createDiv({ cls: "ailib-askbar" });
+    this.askInput = ask.createEl("input", { type: "text", placeholder: "就这一问找 DeepTutor" });
+    this.askInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.isComposing) this.doAsk(this.askInput.value);
+    });
+    const follow = ask.createEl("label", { cls: "ailib-follow" });
+    this.followBox = follow.createEl("input", { type: "checkbox" });
+    follow.createSpan({ text: "接着上轮" });
+    const askBtn = ask.createEl("button", { text: "提问" });
+    askBtn.addEventListener("click", () => this.doAsk(this.askInput.value));
+
+    this.answerEl = root.createDiv({ cls: "ailib-answer" });
+  }
+
+  async onClose() {}
+
+  status(text) { this.statusEl.setText(text || ""); }
+
+  async doSearch() {
+    const q = (this.input.value || "").trim();
+    if (!q) return;
+    this.status("检索中…");
+    this.listEl.empty();
+    this.hits = [];
+    try {
+      const r = await fetch(this.plugin.settings.baseUrl.replace(/\/$/, "") + "/api/rag_search", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ q, k: Number(this.plugin.settings.topK) || 10 }),
+      });
+      const d = await r.json();
+      if (!d.ok) throw new Error(d.msg || "检索失败");
+      this.hits = d.hits || [];
+      this.renderHits();
+      this.status(`${this.hits.length} 条 · ${d.ms} ms`);
+    } catch (e) {
+      this.status("检索失败：" + (e && e.message ? e.message : e));
+    }
+  }
+
+  renderHits() {
+    this.listEl.empty();
+    for (const hit of this.hits) {
+      const card = this.listEl.createDiv({ cls: "ailib-card" });
+      const meta = [hit.book, hit.chapter, hit.page_start ? `p.${hit.page_start}` : ""]
+        .filter(Boolean).join(" · ");
+      card.createDiv({ cls: "ailib-meta", text: meta });
+      card.createDiv({ cls: "ailib-text", text: cleanText(hit.text).slice(0, 320) });
+
+      const acts = card.createDiv({ cls: "ailib-acts" });
+      const ins = acts.createEl("button", { text: "插入笔记" });
+      ins.addEventListener("click", () => this.insertQuote(hit));
+      const askBtn = acts.createEl("button", { text: "问这条" });
+      askBtn.addEventListener("click", () => {
+        const q = `请就下面这段原文解释一遍，300 字以内：\n${cleanText(hit.text).slice(0, 160)}`;
+        this.askInput.value = q;
+        this.doAsk(q, hit);
+      });
+    }
+  }
+
+  quoteMarkdown(hit) {
+    const body = cleanText(hit.text).split("\n").slice(0, 4).join("\n> ");
+    const src = [hit.book, hit.chapter, hit.page_start ? `p.${hit.page_start}` : ""]
+      .filter(Boolean).join("，");
+    return `> ${body}\n>\n> —— ${src}\n\n`;
+  }
+
+  insertQuote(hit) {
+    const active = this.app.workspace.getActiveViewOfType(MarkdownView);
+    const view = active || this.plugin.lastMd;
+    if (!view || !view.editor) {
+      new Notice("先打开一篇笔记，再插入");
+      return;
+    }
+    const ed = view.editor;
+    const text = this.quoteMarkdown(hit);
+    const focused = ed.hasFocus ? ed.hasFocus() : false;
+    if (focused) {
+      // 编辑器在前台：插到光标处
+      ed.replaceRange(text, ed.getCursor());
+    } else {
+      // 从侧栏插入：编辑器没焦点，getCursor 会停在 0，改成追加到文末
+      ed.replaceRange(text, { line: ed.lineCount(), ch: 0 });
+    }
+    new Notice("已插入到《" + (view.file ? view.file.basename : "当前笔记") + "》");
+  }
+
+  async doAsk(question, hit) {
+    let q = (question || "").trim();
+    if (!q) return;
+    // 从某条命中发起的提问，把原文带进问题里，否则模型只能靠自己去检索
+    if (hit && hit.text && q.length < 40) {
+      q += "\n\n原文片段：\n" + cleanText(hit.text).slice(0, 200);
+    }
+    if (this.answering) {
+      new Notice("上一问还在跑");
+      return;
+    }
+    this.answering = true;
+    this.status("提问中…");
+    this.answerEl.empty();
+    const pre = this.answerEl.createEl("pre");
+    pre.setText("");
+
+    let text = "";
+    const sources = [];
+    let sid = "";
+    const follow = !!(this.followBox && this.followBox.checked);
+
+    try {
+      const resp = await fetch(this.plugin.settings.baseUrl.replace(/\/$/, "") + "/api/ask_stream", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          q,
+          kb: "ai-library-全库",
+          book: hit && hit.book ? hit.book : "",
+          session: follow ? (this.plugin.lastSession || null) : null,
+        }),
+      });
+      if (!resp.ok) throw new Error("HTTP " + resp.status);
+
+      const reader = resp.body.getReader();
+      const dec = new TextDecoder();
+      let buf = "";
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true });
+        const parts = buf.split("\n\n");
+        buf = parts.pop();
+        for (const part of parts) {
+          if (!part.startsWith("data: ")) continue;
+          let evt;
+          try { evt = JSON.parse(part.slice(6)); } catch { continue; }
+          if (evt.t === "d") {
+            text += evt.v || "";
+            pre.setText(text);
+          } else if (evt.t === "sid") {
+            sid = evt.v || sid;
+          } else if (evt.t === "src") {
+            (evt.v || []).forEach((s) => sources.push(s));
+          } else if (evt.t === "err") {
+            throw new Error(evt.v);
+          } else if (evt.t === "end") {
+            const v = evt.v || {};
+            text = v.answer || text;
+            if (v.session) sid = v.session;
+          }
+        }
+      }
+
+      this.plugin.lastSession = sid || "";
+      this.plugin.lastQuestion = q;
+      await this.renderAnswer(text, sources);
+      this.status(sources.length ? `${sources.length} 条引用` : "");
+    } catch (e) {
+      pre.setText("出错：" + (e && e.message ? e.message : e));
+      this.status("失败");
+    } finally {
+      this.answering = false;
+    }
+  }
+
+  async renderAnswer(md, sources) {
+    this.answerEl.empty();
+    const box = this.answerEl.createDiv();
+    await renderMarkdown(this.app, normalizeMath(md || "(空)"), box, this);
+    if (sources && sources.length) {
+      const s = this.answerEl.createDiv({ cls: "ailib-src" });
+      s.setText("引用：" + sources.map((x) => {
+        const bits = [x.book, x.chapter, x.page ? `p.${x.page}` : ""].filter(Boolean);
+        return bits.join(" ");
+      }).join("；"));
+    }
+  }
+}
+
+function normalizeMath(md) {
+  // DeepTutor 用 \(...\) / \[...\] 写公式，Obsidian 的 MathJax 只认 $ / $$
+  return String(md || "")
+    .replace(/\\\[([\s\S]*?)\\\]/g, (m, p1) => "$$" + p1 + "$$")
+    .replace(/\\\(([\s\S]*?)\\\)/g, (m, p1) => "$" + p1 + "$");
+}
+
+async function renderMarkdown(app, md, el, component) {
+  try {
+    if (MarkdownRenderer.render) {
+      await MarkdownRenderer.render(app, md, el, "", component);
+    } else {
+      await MarkdownRenderer.renderMarkdown(md, el, "", component);
+    }
+  } catch (e) {
+    el.createEl("pre").setText(md);
+  }
+}
+
+/* ---------------- 设置 ---------------- */
+
+class AilibSettingTab extends PluginSettingTab {
+  constructor(app, plugin) {
+    super(app, plugin);
+    this.plugin = plugin;
+  }
+
+  display() {
+    const { containerEl } = this;
+    containerEl.empty();
+    containerEl.createEl("h2", { text: "AI 书库" });
+
+    new Setting(containerEl)
+      .setName("服务地址")
+      .setDesc("本机检索服务，默认 5077 端口")
+      .addText((t) => t
+        .setPlaceholder(DEFAULT_BASE)
+        .setValue(this.plugin.settings.baseUrl)
+        .onChange(async (v) => {
+          this.plugin.settings.baseUrl = v.trim() || DEFAULT_BASE;
+          await this.plugin.saveSettings();
+        }));
+
+    new Setting(containerEl)
+      .setName("检索条数")
+      .setDesc("一次取几条")
+      .addText((t) => t
+        .setPlaceholder("10")
+        .setValue(String(this.plugin.settings.topK))
+        .onChange(async (v) => {
+          const n = parseInt(v, 10);
+          this.plugin.settings.topK = Number.isFinite(n) && n > 0 ? n : 10;
+          await this.plugin.saveSettings();
+        }));
+  }
+}
+
+/* ---------------- 插件 ---------------- */
+
+module.exports = class AilibPlugin extends Plugin {
+  async onload() {
+    await this.loadSettings();
+    this.lastSession = "";
+    this.lastQuestion = "";
+
+    this.registerView(VIEW_TYPE, (leaf) => new AilibView(leaf, this));
+
+    // 侧栏拿到焦点后 getActiveViewOfType 会返回 null，
+    // 记一个「最后一次活动的笔记」，插入时才不会插错文件。
+    this.lastMd = null;
+    this.registerEvent(this.app.workspace.on("active-leaf-change", (leaf) => {
+      if (leaf && leaf.view instanceof MarkdownView) this.lastMd = leaf.view;
+    }));
+
+    this.addRibbonIcon("library", "AI 书库", () => this.activateView());
+
+    this.addCommand({
+      id: "open-panel",
+      name: "打开面板",
+      callback: () => this.activateView(),
+    });
+
+    this.addCommand({
+      id: "ask-selection",
+      name: "就选中的文字提问",
+      editorCallback: async (editor) => {
+        const sel = editor.getSelection();
+        if (!sel || !sel.trim()) {
+          new Notice("先选中一段文字");
+          return;
+        }
+        await this.activateView();
+        const view = this.getView();
+        if (!view) return;
+        view.askInput.value = sel.trim();
+        view.doAsk(sel.trim());
+      },
+    });
+
+    this.addCommand({
+      id: "insert-selection-quote",
+      name: "把选中文字存成书库问题",
+      editorCallback: async (editor) => {
+        const sel = editor.getSelection();
+        if (!sel || !sel.trim()) {
+          new Notice("先选中一段文字");
+          return;
+        }
+        editor.replaceSelection(`\n\n## 待查\n\n${sel.trim()}\n`);
+        new Notice("已留在这篇笔记里，提问请用「就选中的文字提问」");
+      },
+    });
+
+    this.addSettingTab(new AilibSettingTab(this.app, this));
+  }
+
+  onunload() {
+    this.app.workspace.detachLeavesOfType(VIEW_TYPE);
+  }
+
+  getView() {
+    const leaves = this.app.workspace.getLeavesOfType(VIEW_TYPE);
+    return leaves.length ? leaves[0].view : null;
+  }
+
+  async activateView() {
+    const { workspace } = this.app;
+    let leaf = workspace.getLeavesOfType(VIEW_TYPE)[0];
+    if (!leaf) {
+      leaf = workspace.getRightLeaf(false) || workspace.getRightLeaf(true) || workspace.getLeaf("tab");
+      await leaf.setViewState({ type: VIEW_TYPE, active: true });
+    }
+    workspace.revealLeaf(leaf);
+    return leaf;
+  }
+
+  async loadSettings() {
+    this.settings = Object.assign({ baseUrl: DEFAULT_BASE, topK: 10 }, await this.loadData());
+  }
+
+  async saveSettings() {
+    await this.saveData(this.settings);
+  }
+};

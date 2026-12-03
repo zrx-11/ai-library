@@ -1,0 +1,139 @@
+/* AI 书库面板：贴着 Obsidian 主题走，不自己造配色 */
+.ailib-view {
+  padding: 0 10px 10px;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  /* 侧栏第一次打开默认很窄，公式会被挤成豆腐块 */
+  min-width: 320px;
+}
+
+.ailib-bar {
+  display: flex;
+  gap: 6px;
+  padding: 8px 0 6px;
+}
+
+.ailib-bar input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 5px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--background-modifier-border);
+  background: var(--background-primary);
+  color: var(--text-normal);
+  font-size: 13px;
+}
+
+.ailib-bar button {
+  flex: 0 0 auto;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 13px;
+}
+
+.ailib-status {
+  font-size: 12px;
+  color: var(--text-muted);
+  min-height: 18px;
+  padding-bottom: 4px;
+}
+
+.ailib-list {
+  flex: 0 0 auto;
+  max-height: 52%;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ailib-card {
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  background: var(--background-secondary);
+}
+
+.ailib-meta {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ailib-text {
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--text-normal);
+  white-space: pre-wrap;
+  display: -webkit-box;
+  -webkit-line-clamp: 5;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.ailib-acts {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+  flex-wrap: wrap;
+}
+
+.ailib-acts button {
+  font-size: 11.5px;
+  padding: 2px 8px;
+  border-radius: 5px;
+}
+
+.ailib-askbar {
+  display: flex;
+  gap: 6px;
+  padding: 8px 0 6px;
+  border-top: 1px solid var(--background-modifier-border);
+  margin-top: 10px;
+}
+
+.ailib-askbar input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 5px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--background-modifier-border);
+  background: var(--background-primary);
+  color: var(--text-normal);
+  font-size: 13px;
+}
+
+.ailib-follow {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.ailib-answer {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  font-size: 13px;
+  line-height: 1.6;
+  padding-top: 4px;
+}
+
+.ailib-answer pre {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.ailib-src {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 6px;
+  border-top: 1px dashed var(--background-modifier-border);
+  padding-top: 4px;
+}

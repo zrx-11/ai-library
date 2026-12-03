@@ -1,0 +1,9 @@
+{
+  "id": "ai-library",
+  "name": "AI 书库",
+  "version": "0.1.0",
+  "minAppVersion": "1.5.0",
+  "description": "在本机书库里检索、把命中段落插入笔记，或就某一条直接问 DeepTutor。",
+  "author": "ai-library",
+  "isDesktopOnly": true
+}
