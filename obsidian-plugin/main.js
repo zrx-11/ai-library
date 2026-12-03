@@ -1,5 +1,5 @@
 const {
-  Plugin, ItemView, Notice, MarkdownView, MarkdownRenderer,
+  Plugin, ItemView, Notice, Modal, MarkdownView, MarkdownRenderer,
   PluginSettingTab, Setting,
 } = require('obsidian');
 
@@ -102,6 +102,10 @@ class AilibView extends ItemView {
         this.askInput.value = q;
         this.doAsk(q, hit);
       });
+      if (hit.page_start && hit.type !== "paper") {
+        const pg = acts.createEl("button", { text: "看原页 p." + hit.page_start });
+        pg.addEventListener("click", () => new PageModal(this.app, this.plugin, hit).open());
+      }
     }
   }
 
@@ -243,6 +247,85 @@ async function renderMarkdown(app, md, el, component) {
 }
 
 /* ---------------- 设置 ---------------- */
+
+class PageModal extends Modal {
+  constructor(app, plugin, hit) {
+    super(app);
+    this.plugin = plugin;
+    this.hit = hit;
+    this.page = Number(hit.page_start) || 1;
+    this.pages = 0;
+    this.req = 0;
+  }
+
+  onOpen() {
+    const { contentEl, titleEl } = this;
+    titleEl.setText(this.hit.book || "原书");
+    contentEl.addClass("ailib-pg");
+
+    const bar = contentEl.createDiv({ cls: "ailib-pgbar" });
+    this.numEl = bar.createEl("span", { cls: "ailib-pgnum" });
+    const prev = bar.createEl("button", { text: "上一页" });
+    prev.addEventListener("click", () => this.step(-1));
+    const next = bar.createEl("button", { text: "下一页" });
+    next.addEventListener("click", () => this.step(1));
+
+    this.bodyEl = contentEl.createDiv({ cls: "ailib-pgbody" });
+    this.load();
+  }
+
+  numText() {
+    this.numEl.setText("p." + this.page + (this.pages ? " / " + this.pages : ""));
+  }
+
+  async load() {
+    const req = ++this.req;
+    this.numText();
+    this.bodyEl.empty();
+    this.bodyEl.createDiv({ cls: "ailib-pgmiss", text: "正在渲染这一页…" });
+
+    const base = this.plugin.settings.baseUrl.replace(/\/$/, "");
+    if (!this.pages) {
+      try {
+        const r = await fetch(base + "/api/book_resolve?book=" + encodeURIComponent(this.hit.book || ""));
+        const d = await r.json();
+        if (req === this.req && d.ok && d.pages) {
+          this.pages = d.pages;
+          this.numText();
+        }
+      } catch (e) { /* 拿不到总页数就只显示当前页 */ }
+    }
+
+    const img = new Image();
+    img.onload = () => {
+      if (req !== this.req) return;
+      this.bodyEl.empty();
+      this.bodyEl.appendChild(img);
+    };
+    img.onerror = () => {
+      if (req !== this.req) return;
+      this.bodyEl.empty();
+      this.bodyEl.createDiv({
+        cls: "ailib-pgmiss",
+        text: "这一页翻不出来。多半是书库里没有同名文件，或者它不是 PDF。",
+      });
+    };
+    img.src = base + "/api/book_page?book=" + encodeURIComponent(this.hit.book || "") + "&page=" + this.page;
+  }
+
+  step(d) {
+    const next = this.page + d;
+    if (next < 1) return;
+    if (this.pages && next > this.pages) return;
+    this.page = next;
+    this.load();
+  }
+
+  onClose() {
+    this.req++;
+    this.contentEl.empty();
+  }
+}
 
 class AilibSettingTab extends PluginSettingTab {
   constructor(app, plugin) {

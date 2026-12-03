@@ -19,6 +19,7 @@ from flask import Flask, request, jsonify, render_template, abort, send_file, se
 import paths
 import db
 import books
+import book_files
 import links
 import weread
 import agent
@@ -709,6 +710,48 @@ def rag_warmup():
 def rag_status():
     return jsonify(state=_rag["state"], note=_rag["note"], error=_rag["error"],
                    rerank=_rag["rr"] is not None)
+
+
+@app.get("/api/book_resolve")
+def book_resolve():
+    """书名 → 原书文件。索引里只有书名，翻原页要先折回磁盘上的文件。"""
+    name = (request.args.get("book") or "").strip()
+    rec = book_files.resolve(name)
+    if not rec:
+        return jsonify(ok=False, msg="书库里没有这个文件"), 404
+    out = {"ok": True, "book": name, "file": rec["name"], "ext": rec["ext"], "pages": 0}
+    if rec["ext"] == ".pdf":
+        try:
+            import fitz
+            out["pages"] = len(fitz.open(rec["path"]))
+        except Exception:
+            out["pages"] = 0
+    return jsonify(**out)
+
+
+@app.get("/api/book_page")
+def book_page():
+    """把原书某一页渲染成 PNG（页码 1-based，与索引的 page_start 对齐）。"""
+    name = (request.args.get("book") or "").strip()
+    try:
+        page = int(request.args.get("page") or 1)
+    except ValueError:
+        page = 1
+    rec = book_files.resolve(name)
+    if not rec:
+        return jsonify(ok=False, msg="书库里没有这个文件"), 404
+    if rec["ext"] != ".pdf":
+        return jsonify(ok=False, msg="这个格式还不支持翻页", ext=rec["ext"]), 415
+    try:
+        import fitz
+        doc = fitz.open(rec["path"])
+        idx = max(0, min(page - 1, len(doc) - 1))
+        png = doc[idx].get_pixmap(dpi=110).tobytes("png")
+        return Response(png, mimetype="image/png",
+                        headers={"Cache-Control": "max-age=300",
+                                 "X-Page": str(idx + 1), "X-Pages": str(len(doc))})
+    except Exception as e:
+        return jsonify(ok=False, msg=f"渲染失败：{e}"), 500
 
 
 @app.get("/api/rag_books")

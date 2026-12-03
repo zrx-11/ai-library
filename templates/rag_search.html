@@ -109,6 +109,22 @@
   .blkact { display: flex; gap: 6px; flex-wrap: wrap; }
   .askbody .katex-display { overflow-x: auto; overflow-y: hidden; }
 
+  /* 看原书那一页 */
+  .pgbox { position: fixed; inset: 0; z-index: 60; display: none;
+           background: rgba(24,24,22,.55); padding: 24px; }
+  .pgbox.on { display: flex; }
+  .pgwrap { margin: auto; width: 100%; max-width: 860px; max-height: 100%;
+            display: flex; flex-direction: column; overflow: hidden;
+            background: #fff; border-radius: 10px; box-shadow: 0 12px 40px rgba(0,0,0,.25); }
+  .pgh { display: flex; align-items: center; gap: 8px; padding: 10px 14px;
+         border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .pgh b { flex: 1 1 auto; min-width: 0; font-size: 13px; font-weight: 600;
+           overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pgh .pgbtns { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+  .pgbody { flex: 1 1 auto; overflow: auto; background: #f2f2ef; text-align: center; }
+  .pgbody img { display: block; max-width: 100%; margin: 0 auto; }
+  .pgmiss { padding: 36px 20px; color: var(--muted); font-size: 13px; }
+
   /* 窄屏：Obsidian 侧栏、手机、分屏都走这一套 */
   @media (max-width: 760px) {
     .wrap { padding: 20px 14px 64px; }
@@ -184,6 +200,21 @@
   </div>
 
   <div id="list"></div>
+</div>
+
+<div id="pgBox" class="pgbox" onclick="if(event.target===this)closePage()">
+  <div class="pgwrap">
+    <div class="pgh">
+      <b id="pgTitle"></b>
+      <div class="pgbtns">
+        <button class="ghost" onclick="pgStep(-1)">上一页</button>
+        <span id="pgNum" class="hint"></span>
+        <button class="ghost" onclick="pgStep(1)">下一页</button>
+        <button class="ghost" onclick="closePage()">关闭</button>
+      </div>
+    </div>
+    <div id="pgBody" class="pgbody"></div>
+  </div>
 </div>
 
 <script>
@@ -348,6 +379,10 @@ function render(hits) {
       if (h.page_start && !HASPAGE[bk + '|' + h.page_start]) HASPAGE[bk + '|' + h.page_start] = h.id;
       const acts = ['<button class="mini expand" style="display:none" onclick="toggleText(this)">展开全文</button>'];
       if (cid) acts.push(`<button class="mini" onclick="askBlock('${h.id}')">就这条问 DeepTutor</button>`);
+      if (h.page_start && !isPaper) {
+        const bkArg = bk.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        acts.push(`<button class="mini" onclick="openPage('${bkArg}','${h.page_start}')">看原书 p.${h.page_start}</button>`);
+      }
       return `<div class="text"${h.id ? ` id="blk_${h.id}"` : ''} data-book="${esc(bk)}" data-page="${h.page_start || ''}">${pg ? `<span class="cat" style="border:0;padding:0;margin-right:6px">${pg}</span>` : ''}${esc(h.text)}</div>` +
         `<div class="blkact">${acts.join('')}</div>`;
     }).join('');
@@ -522,6 +557,57 @@ function restoreLast() {
   renderMath($('askBody'));
   if (LAST.sources.length) $('askSrc').innerHTML = '<span>引用：</span>' + sourceChips(LAST.sources);
 }
+
+// 看原书那一页：后端拿书名折回磁盘上的 PDF，渲染成图片回来
+const PGB = { book: '', page: 1, pages: 0, req: 0 };
+
+function openPage(book, page) {
+  PGB.book = book; PGB.page = Number(page) || 1; PGB.pages = 0;
+  $('pgBox').classList.add('on');
+  pgLoad();
+}
+
+function pgNumText() {
+  $('pgNum').textContent = 'p.' + PGB.page + (PGB.pages ? ' / ' + PGB.pages : '');
+}
+
+function pgLoad() {
+  const req = ++PGB.req;
+  $('pgTitle').textContent = PGB.book;
+  pgNumText();
+  $('pgBody').innerHTML = '<div class="pgmiss">正在渲染这一页……</div>';
+
+  if (!PGB.pages) {
+    fetch('/api/book_resolve?book=' + encodeURIComponent(PGB.book))
+      .then(r => r.json())
+      .then(d => { if (req === PGB.req && d.ok && d.pages) { PGB.pages = d.pages; pgNumText(); } })
+      .catch(() => {});
+  }
+
+  const img = new Image();
+  img.alt = PGB.book + ' p.' + PGB.page;
+  img.onload = () => {
+    if (req !== PGB.req) return;
+    const body = $('pgBody');
+    body.innerHTML = '';
+    body.appendChild(img);
+  };
+  img.onerror = () => {
+    if (req !== PGB.req) return;
+    $('pgBody').innerHTML = '<div class="pgmiss">这一页翻不出来。多半是书库里没有同名文件，或者它不是 PDF。</div>';
+  };
+  img.src = '/api/book_page?book=' + encodeURIComponent(PGB.book) + '&page=' + PGB.page;
+}
+
+function pgStep(d) {
+  const next = PGB.page + d;
+  if (next < 1) return;
+  if (PGB.pages && next > PGB.pages) return;
+  PGB.page = next;
+  pgLoad();
+}
+
+function closePage() { PGB.req++; $('pgBox').classList.remove('on'); $('pgBody').innerHTML = ''; }
 
 function jumpTo(id, book, page) {
   // 先按块 id；对不上就按「书名 + 页码」兜底（DeepTutor 的引用常来自另一轮检索）

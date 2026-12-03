@@ -137,3 +137,41 @@
   border-top: 1px dashed var(--background-modifier-border);
   padding-top: 4px;
 }
+
+/* 看原页：一页 PDF 渲染成图片，左右翻 */
+.ailib-pg {
+  width: min(880px, 92vw);
+}
+
+.ailib-pgbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.ailib-pgnum {
+  flex: 1 1 auto;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.ailib-pgbody {
+  max-height: 74vh;
+  overflow: auto;
+  border-radius: 6px;
+  background: var(--background-secondary);
+  text-align: center;
+}
+
+.ailib-pgbody img {
+  display: block;
+  max-width: 100%;
+  margin: 0 auto;
+}
+
+.ailib-pgmiss {
+  padding: 36px 16px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
