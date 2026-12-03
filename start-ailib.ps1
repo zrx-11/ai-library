@@ -40,6 +40,9 @@ $env:DEEPTUTOR_ROOT = $dt
 $env:DEEPTUTOR_PYTHON = $dtPy
 # DeepTutor 会话进程空闲多久自己退出（秒）。不设默认 360；想更"来去匆匆"可以改小。
 $env:AILIB_SIDECAR_IDLE = '360'
+# 单次模型调用等多久没新字就判失败并重试（秒）。DeepTutor 默认写死 90，
+# 第三方中转偶尔排队 60s+，收紧后能更快断开重来。
+$env:DEEPTUTOR_LLM_IDLE_TIMEOUT = '20'
 
 Say '============================================' 'Cyan'
 Say ' 个人书库'

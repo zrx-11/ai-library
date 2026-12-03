@@ -3,6 +3,31 @@
 按时间倒序，只记影响使用或值得回看的内容。
 
 
+## 2026-12-03 夜九：接入第三方 API（默认仍走官方）
+
+### 改动
+
+- DeepTutor 的 `model_catalog.json` 新增 `llm-profile-minekuai`（`https://ai-api.minekuai.cn/v1` / `deepseek-v4.1-flash-1017`），原官方 profile 原样保留，默认仍指向官方 `deepseek-chat`。
+- 新增 `switch-model.bat` + `switch-model.ps1`：列出现有模型、一键切换、可选 `-Restart` 顺带重启服务。
+- `start-ailib.ps1`：新增 `DEEPTUTOR_LLM_IDLE_TIMEOUT=20`。
+- DeepTutor `openai_compat_provider.py`：流式空闲超时从写死 90 s 改成读环境变量（默认仍 90）。
+- 补 `docs/实验记录/17_接入第三方API.md`。
+
+### 结果
+
+中转站直接打点：8 次请求里 7 次 2–3 s、1 次 66.7 s，另有一次 107 s。端到端首问从官方的 12.21 s 变成 25.82 s，追问从 4.64 s 变成 19.08 s。
+
+### 原因
+
+1000 万 tokens/天 是省额度，不是省时间。尖刺概率下，一轮问答 4–5 次模型调用几乎必撞，体验不稳，所以默认没换，做成可切。
+
+### 踩坑
+
+1. PowerShell 5.1 的 `Set-Content -Encoding UTF8` 写的是**带 BOM** 的 UTF-8，Python `json.load` 直接报 `Unexpected UTF-8 BOM`，等于把配置写坏。改用 `WriteAllText` + `UTF8Encoding($false)`。
+2. DeepTutor 的空闲超时写死 90 s，排队 66 s 的请求会被静静等完，超过 90 s 会被掐断且**不抛异常**，上层重试根本不会触发。
+3. `reasoning_effort: none` 在这个中转站上不降反升（107 s），不要用。
+
+
 ## 2026-12-03 夜八：Obsidian 原生插件「AI 书库」
 
 ### 改动
