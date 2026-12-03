@@ -4,7 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>个人书库</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
 <style>
+  /* KaTeX 没加载 CSS 时会把 MathML 备用层也画出来，公式就会重影；这里兜一层 */
+  .katex-mathml { display: none; }
+  .prob .latex .katex, .prob .latex .katex-display { white-space: normal; }
   :root {
     --bg: #f1f5f9; --bg-grad: #eef2f7;
     --card: #ffffff; --card-soft: #f8fafc;
@@ -116,7 +120,7 @@
   textarea, input.set { width: 100%; margin-bottom: 8px; padding: 10px 13px; border: 1.5px solid var(--border); border-radius: 11px; font-size: 13.5px; background: var(--card-soft); transition: border-color .18s, box-shadow .18s, background .18s; }
   textarea:focus, input.set:focus { outline: none; border-color: var(--primary); background: #fff; box-shadow: 0 0 0 4px rgba(79,70,229,.12); }
   .prob { margin-bottom: 12px; }
-  .prob .latex { background: var(--card-soft); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px; font-family: "JetBrains Mono", ui-monospace, Consolas, monospace; font-size: 13px; white-space: pre-wrap; }
+  .prob .latex { background: var(--card-soft); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px; font-size: 15px; line-height: 1.75; white-space: pre-wrap; overflow-x: auto; }
   .hint { font-size: 12.5px; color: var(--muted); margin: 6px 0; }
   .set { display: block; width: 100%; padding: 10px 13px; margin: 6px 0; border: 1.5px solid var(--border); border-radius: 11px; font-size: 13.5px; box-sizing: border-box; background: var(--card-soft); }
   .set:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 4px rgba(79,70,229,.12); background: #fff; }
@@ -369,7 +373,7 @@
     <div class="upload">
       <input type="file" id="probfile" accept="image/*">
       <button class="btn" id="prob_btn" onclick="uploadProblem()">拍照/上传题目</button>
-      <span class="hint">{{ "OCR 可用（首次识别需加载模型约 30–60 秒）" if ocr_ok else ("OCR 不可用：" + ocr_tip + "，仍可存档题图") }}</span>
+      <span class="hint">{{ "OCR " + ocr_name + " 可用（首次加载 10–30 秒，之后 1–3 秒）" if ocr_ok else ("OCR 不可用：" + ocr_tip + "，仍可存档题图") }}</span>
     </div>
     <div id="grid-problems"></div>
   </section>
@@ -586,6 +590,34 @@ function renderStats() {
   if (sp) sp.textContent = probs.length;
 }
 
+// 题目文本可能是「中文题干 + $公式$」混排，也可能是整段纯 LaTeX。
+// 整段丢给 katex.render 会失败（GLM-OCR 的 text 模式就是混排），这里按 $…$ / $$…$$ 切开分别渲染。
+function renderLatex(el, text) {
+  if (!el || !text) return;
+  if (!window.katex) { el.textContent = text; return; }
+  const re = /\$\$([\s\S]*?)\$\$|\$([^$\n]*?)\$/g;
+  let m, last = 0, found = false;
+  const frag = document.createDocumentFragment();
+  while ((m = re.exec(text)) !== null) {
+    found = true;
+    if (m.index > last) frag.appendChild(document.createTextNode(text.slice(last, m.index)));
+    const span = document.createElement('span');
+    const tex = (m[1] !== undefined ? m[1] : m[2]);
+    try { katex.render(tex, span, { throwOnError: false, displayMode: m[1] !== undefined }); }
+    catch (e) { span.textContent = tex; }
+    frag.appendChild(span);
+    last = m.index + m[0].length;
+  }
+  el.innerHTML = '';
+  if (!found) {
+    try { katex.render(text, el, { throwOnError: false }); }
+    catch (e) { el.textContent = text; }
+    return;
+  }
+  if (last < text.length) frag.appendChild(document.createTextNode(text.slice(last)));
+  el.appendChild(frag);
+}
+
 function renderGrids() {
   renderStats();
   renderShelf();
@@ -599,7 +631,7 @@ function renderGrids() {
        <div class="m"><span class="tag">${it.tags || ''}</span></div>
        <button class="btn ghost" style="margin-top:6px" onclick="editLatex(${it.id})">编辑 LaTeX</button>
      </div>`).join('') || '<p class="hint">还没有题目。</p>';
-  probs.forEach(it => { const el = document.getElementById('latex-' + it.id); if (el && window.katex && it.content) { try { el.innerHTML = ''; katex.render(it.content, el, { throwOnError: false }); } catch(e){} } });
+  probs.forEach(it => { const el = document.getElementById('latex-' + it.id); if (el) renderLatex(el, it.content || ''); });
 }
 
 // 微信读书书架：大封面网格卡片（与书架同尺寸书比例）
@@ -741,7 +773,7 @@ async function uploadProblem() {
   if (!f) return alert('先选择题图');
   const form = new FormData(); form.append('file', f);
   const btn = document.getElementById('prob_btn');
-  if (btn) { btn.disabled = true; btn.textContent = '首次识别需加载模型（约30-60秒），请稍候…'; }
+  if (btn) { btn.disabled = true; btn.textContent = '首次识别需加载模型（约 5 秒），请稍候…'; }
   try {
     const d = await postForm('/api/upload_problem', form);
     alert(d.warn || (d.latex ? `识别结果：${d.latex}` : '已存档'));

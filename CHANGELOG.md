@@ -3,6 +3,27 @@
 按时间倒序，只记影响使用或值得回看的内容。
 
 
+## 2026-12-03 夜十四：把 OCR 换成 GLM-OCR 0.9B
+
+### 改动
+
+- `ocr_vlm.py` 整个重写：原壳是给 MiniCPM-OCR 留的、模型从没落地，现在接智谱 GLM-OCR 0.9B（MIT，2.53 GB bf16）。对外接口 `available/missing/ocr/stats` 不变，`problems.py` 的调用行没动。
+- 修视觉塔的 `Conv3d` 补丁模块：kernel=(2,14,14)、stride 同核，等价于一次 `(N,588)@(588,1024)` 矩阵乘。原实现在 Windows + cuDNN + sm_120 上要 8.76 s，换成 matmul 后 0.2 ms，余弦相似度 0.999997。
+- 自己写带 `DynamicCache` 的贪心解码：transformers 5.24.1 的 `generate()` 对 glm_ocr 没接上 KV cache，每步重算全长前缀（1038 token 前缀 1893 ms/token）；改后 20 ms/token。
+- 图片长边超过 1280 先缩小（`AILIB_OCR_MAX_SIDE` 可调），patch 数直接影响 prefill 耗时。
+- `problems.py`：`ocr_name()` 改「GLM-OCR 0.9B」，auto 分支仍是「模型在就用 VLM，否则退回 pix2tex」，pix2tex 留作兜底。
+- `templates/index.html`：题目卡片按 `$…$` / `$$…$$` 切开渲染，不再整段丢给 `katex.render()`；补上缺失的 katex CSS（原来只引了 js，MathML 备用层和正常层同时显示，公式重影）；OCR 提示改成「首次加载 10–30 秒，之后 1–3 秒」。
+- `app.py`：上传失败时的提示改成指向 `models/GLM-OCR`。
+- 补 `docs/实验记录/22_GLM-OCR接入.md`。
+
+### 结果
+
+- 准确率：4 张干净公式 + 4 张劣化版，pix2tex 只对 1 张（a→∂、c/d→C/Q、dx→Q X、n→η），GLM-OCR 全对；中文题干夹公式的整块也正确。
+- 速度：单张公式 0.5–1.2 s（缓存热），整页截图 1.2–3.1 s；接口首次调用 8.72 s（含加载），第二张 1.32 s，冷启动最慢一次 25.6 s。
+- 显存：峰值 2.37 GB。
+- 权重来源：HF 直连实测 0.01 MB/s 拉不动，改 ModelScope 镜像 `ZhipuAI/GLM-OCR`，32 MB/s。
+
+
 ## 2026-12-03 夜十三：手机进来，OCR 先别撒谎
 
 ### 改动
