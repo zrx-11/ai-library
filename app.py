@@ -25,13 +25,26 @@ import links
 import weread
 import agent
 import fanqie
-from problems import ocr_available, ocr_latex
+from problems import ocr_available, ocr_latex, ocr_missing
 
 # 打包（PyInstaller）后：模板/静态在 _MEIPASS 临时目录（只读），数据放 paths 解析的可写目录
 if getattr(sys, "frozen", False):
     APP_DIR = Path(getattr(sys, "_MEIPASS"))
 else:
     APP_DIR = Path(__file__).parent
+
+
+def lan_ip():
+    """本机在局域网里的 IPv4：取默认路由那张网卡的地址，失败返回空串。"""
+    try:
+        import socket
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.connect(("8.8.8.8", 80))
+        ip = s.getsockname()[0]
+        s.close()
+        return ip if ip and not ip.startswith("127.") else ""
+    except Exception:
+        return ""
 
 DATA_ROOT = paths.DATA_ROOT
 
@@ -161,7 +174,44 @@ def index():
         if it.get("source") == "mount" and it.get("abs_path"):
             it["exists"] = os.path.exists(it["abs_path"])
         it["cover"] = f"/api/cover/{it['id']}" if cover_path(it["id"]) else ""
-    return render_template("index.html", items=items, ocr_ok=ocr_available())
+    return render_template("index.html", items=items,
+                           ocr_ok=ocr_available(),
+                           ocr_tip="、".join(ocr_missing()) or "模型未能加载")
+
+
+@app.get("/lan")
+def lan_page():
+    """手机上用：把局域网地址和二维码摆出来，扫一下就进。"""
+    port = int(os.environ.get("PORT", "5000"))
+    ip = lan_ip()
+    url = f"http://{ip}:{port}/" if ip else ""
+    qr_svg = ""
+    if url:
+        try:
+            import segno
+            # 直接内联进 HTML：单独当图片请求时 segno 不写 xmlns，浏览器会认不出来
+            qr_svg = segno.make(url, error="m", micro=False).svg_inline(scale=6, dark="#1e293b", light=None)
+        except Exception:
+            qr_svg = ""
+    return render_template("lan.html", ip=ip, port=port, url=url, qr_svg=qr_svg)
+
+
+@app.get("/api/lan_qr.svg")
+def lan_qr():
+    """地址二维码，SVG 内联返回，不落盘。"""
+    url = request.args.get("url") or ""
+    if not url:
+        abort(400)
+    try:
+        import segno
+    except ImportError:
+        abort(503)
+    qr = segno.make(url, error="m", micro=False)
+    svg = qr.svg_inline(scale=6, dark="#1e293b", light=None)
+    # segno 假设这个 <svg> 是嵌在 HTML 里的，当独立图片用要补命名空间
+    if "xmlns=" not in svg.split(">", 1)[0]:
+        svg = svg.replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" ', 1)
+    return Response(svg, mimetype="image/svg+xml")
 
 
 @app.get("/api/cover/<int:iid>")
@@ -1305,14 +1355,16 @@ if __name__ == "__main__":
         import socket
         s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         s.connect(("8.8.8.8", 80))
-        lan_ip = s.getsockname()[0]
+        lan = s.getsockname()[0]
         s.close()
     except Exception:
-        lan_ip = "未知（用 ipconfig 查看）"
+        lan = "未知（用 ipconfig 查看）"
+    lan = lan_ip() or lan
     print("=" * 46)
     print("个人书库已启动")
     print(f"  本机访问：  http://127.0.0.1:{port}")
-    print(f"  局域网访问：http://{lan_ip}:{port}  （同一 WiFi 下手机/其他电脑可用）")
+    print(f"  局域网访问：http://{lan}:{port}  （同一 WiFi 下手机/其他电脑可用）")
+    print(f"  手机扫码：  http://127.0.0.1:{port}/lan")
     print("  关闭窗口即退出服务")
     print("=" * 46)
     app.run(host=os.environ.get("AILIB_HOST", "0.0.0.0"), port=port, debug=False)

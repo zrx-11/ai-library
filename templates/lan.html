@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fafaf8">
+<title>手机访问 · 个人书库</title>
+<style>
+  :root {
+    --bg: #fafaf8; --card: #fff; --line: #e4e2dd; --ink: #1f2328;
+    --muted: #6b7280; --accent: #2f5d8a; --warm: #8a5a2f;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 15px/1.7 -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; }
+  .wrap { max-width: 560px; margin: 0 auto;
+    padding: calc(28px + env(safe-area-inset-top)) 18px calc(40px + env(safe-area-inset-bottom)); }
+  h1 { font-size: 19px; font-weight: 600; margin: 0 0 4px; letter-spacing: .4px; }
+  .sub { color: var(--muted); font-size: 13px; margin-bottom: 20px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+    padding: 18px; margin-bottom: 14px; }
+  .qr { display: flex; justify-content: center; padding: 6px 0 10px; }
+  .qr svg, .qr img { width: 212px; height: 212px; display: block; }
+  .qr svg path { shape-rendering: crispEdges; }
+  .qr-tip { text-align: center; color: var(--muted); font-size: 12.5px; margin-bottom: 4px; }
+  .urlbox { display: flex; gap: 8px; align-items: stretch; }
+  .urltxt { flex: 1; min-width: 0; padding: 11px 12px; font-size: 13.5px; line-height: 1.4;
+    font-family: ui-monospace, Consolas, monospace; border: 1px solid var(--line);
+    border-radius: 9px; background: #fff; color: var(--accent);
+    word-break: break-all; user-select: all; -webkit-user-select: all; }
+  .urlbox button { padding: 11px 13px; flex: 0 0 auto; }
+  button { padding: 11px 16px; font-size: 15px; border: 0; border-radius: 9px;
+    background: var(--accent); color: #fff; cursor: pointer; min-height: 44px; }
+  button.ghost { background: #fff; color: var(--accent); border: 1px solid var(--line); }
+  .links { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .links a { flex: 1 1 150px; text-align: center; text-decoration: none; padding: 11px 12px;
+    border-radius: 9px; background: #fff; border: 1px solid var(--line); color: var(--accent);
+    font-size: 14px; min-height: 44px; display: flex; align-items: center; justify-content: center; }
+  h2 { font-size: 14px; font-weight: 600; margin: 0 0 8px; }
+  ol { margin: 0; padding-left: 20px; font-size: 13.5px; color: #3a3f45; }
+  ol li { margin: 6px 0; }
+  code { background: #f2f4f6; padding: 1px 5px; border-radius: 4px; font-size: 12.5px; }
+  .warn { border-left: 3px solid var(--warm); background: #fdf8f1; border-radius: 0 8px 8px 0;
+    padding: 10px 12px; font-size: 13px; color: #6f4a24; margin-top: 12px; }
+  .foot { color: var(--muted); font-size: 12px; text-align: center; margin-top: 18px; }
+  @media (max-width: 380px) { .qr img { width: 180px; height: 180px; } .wrap { padding-left: 14px; padding-right: 14px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>手机访问</h1>
+  <div class="sub">手机和这台电脑连同一个 WiFi / 同一个路由器，扫下面的码就能进</div>
+
+  {% if url %}
+  <div class="card">
+    <div class="qr">{% if qr_svg %}{{ qr_svg|safe }}{% endif %}</div>
+    <div class="qr-tip">用手机相机或浏览器扫码</div>
+    <div class="urlbox">
+      <div class="urltxt" id="u">{{ url }}</div>
+      <button class="ghost" id="cp" onclick="copyUrl()">复制</button>
+    </div>
+    <div class="links">
+      <a href="{{ url }}">打开首页</a>
+      <a href="{{ url }}rag">打开检索页</a>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>连不上的话，按这个顺序查</h2>
+    <ol>
+      <li>手机是不是连的同一个 WiFi？电脑这里显示走的是 <code>{{ ip }}</code> 这块网卡——如果电脑插的是网线、手机连的是校园网/公司网，两边常常互相看不见。</li>
+      <li>Windows 防火墙有没有放行？公用网络默认拦入站。项目目录里的 <code>开放局域网.bat</code> 右键“以管理员身份运行”，一次就够。</li>
+      <li>还不行，就看路由器是不是开了“AP 隔离 / 访客网络”。访客网络里的设备通常只能上网，互相之间不通。</li>
+      <li>临时顶一下：电脑开热点，手机连这个热点，IP 一般会变成 <code>192.168.137.1</code> 这类，按新地址访问。</li>
+    </ol>
+    <div class="warn">这个页面只在你自己的局域网里，没有对外网开放。电脑关机或关了那个黑窗口，手机也就访问不到了。</div>
+  </div>
+  {% else %}
+  <div class="card">
+    <h2>没拿到局域网地址</h2>
+    <div class="sub" style="margin:8px 0 0">这台机器当前没有可用的 IPv4 网卡地址（可能没联网，或者只有回环）。先用 <code>ipconfig</code> 看一眼，再手动在手机浏览器里敲 <code>http://电脑IP:{{ port }}</code>。</div>
+  </div>
+  {% endif %}
+
+  <div class="foot">端口 {{ port }} · 同一局域网内可直接访问</div>
+</div>
+
+<script>
+function copyUrl() {
+  const el = document.getElementById('u');
+  const txt = el.textContent.trim();
+  const done = () => { const b = document.getElementById('cp'); b.textContent = '已复制'; setTimeout(() => b.textContent = '复制', 1400); };
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(txt).then(done).catch(() => fallback());
+  } else { fallback(); }
+  function fallback() {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const sel = window.getSelection();
+    sel.removeAllRanges(); sel.addRange(range);
+    try { document.execCommand('copy'); done(); } catch (e) {}
+    sel.removeAllRanges();
+  }
+}
+</script>
+</body>
+</html>
+</content>
+</invoke>

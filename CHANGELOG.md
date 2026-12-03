@@ -3,6 +3,35 @@
 按时间倒序，只记影响使用或值得回看的内容。
 
 
+## 2026-12-03 夜十三：手机进来，OCR 先别撒谎
+
+### 改动
+
+- `problems.py`：`ocr_available()` 不再只 `import pix2tex` 就判可用，改成按真实 import 链查 `pix2tex` + `torchvision`（`importlib.util.find_spec`，不加载 DLL）；缺件时把名字写进 `_ERR`。
+- 补装 `torchvision 0.24.1+cu128`（与 torch 2.9.1 对版，9.6 MB）。pix2tex 的依赖表里本来就没有 torchvision，这是「装好了却一点就炸」的根。
+- `app.py`：抽 `lan_ip()`；新增 `GET /lan`（手机访问页）与 `GET /api/lan_qr.svg`（地址二维码）；`index.html` 多传一个 `ocr_tip`，缺件时页面直接写缺什么。
+- 新增 `templates/lan.html`：局域网地址 + 二维码 + 一键复制 + 连不上时的排查顺序。
+- 新增 `allow-lan.ps1` / `开放局域网.bat`：一条 `New-NetFirewallRule` 放行 TCP 5077，双击弹 UAC。
+- 三套模板补移动端：`viewport-fit=cover`、输入框 16px、按钮最小高度、`dvh`；首页 ≤620px 侧栏换成底部标签栏（书架/链接/读书/题目/Agent/设置）；检索页搜索条 sticky、书页浮层铺满整屏；阅读页边距收窄、表格横滑。
+- 补 `docs/实验记录/21_手机访问与OCR修复.md`。
+
+### 结果
+
+OCR：`ocr_available()` 返回 True，`ocr_missing()` 为空；模型实例化 0.8 s（权重已缓存）；对 `data/problems/eb8f…png` 实跑 42.2 s 出 LaTeX。
+
+局域网：`/`、`/rag`、`/lan` 用 `10.150.156.229:5077` 请求均 200；二维码在 `/lan` 内联渲染。
+
+移动端：390×844 下四个页面 `scrollWidth` 全等于 390，无横向溢出；桌面 1280 宽回归正常。
+
+### 原因
+
+OCR 报的是 `No module named 'torchvision'`，不是 pix2tex 没装。pix2tex 0.1.4 的 `Requires` 里确实没有 torchvision，但它 `cli` 一 import 就用——pip 的依赖表漏了这一环。
+
+页面写「OCR 可用」而实际点不动，是 `ocr_available()` 的判据太宽：只看 `import pix2tex` 是否成功，等于只验证了「包装上了」，没验证「能不能跑」。
+
+手机连不上不是 Flask 的锅：`host` 早就是 `0.0.0.0`，横幅也打印了内网地址。剩下的变量只有两个——Windows 防火墙的入站规则，和路由器/校园网有没有做设备隔离。
+
+
 ## 2026-12-03 夜十二：翻到原页之后，那一段自己亮起来
 
 ### 改动

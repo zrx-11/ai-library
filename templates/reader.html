@@ -2,7 +2,7 @@
 <html lang="zh">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{{ item.title or '阅读' }}</title>
 <style>
   :root {
@@ -67,6 +67,25 @@
   #xlsxbody td, #xlsxbody th { border: 1px solid #d7dee8; padding: 6px 10px; font-size: 13px; white-space: nowrap; }
   #xlsxbody tr:nth-child(even) td { background: #fafbfc; }
   #xlsxbody h3 { font-family: "Inter", system-ui, "PingFang SC", "Microsoft YaHei", sans-serif; }
+
+  /* 手机：正文收窄边距，表格横滑，阅读区跟着视口高度走（用 dvh 避开地址栏回弹） */
+  @media (max-width: 760px) {
+    html { -webkit-text-size-adjust: 100%; }
+    .wrap { margin: 12px auto; padding: 0 10px; }
+    .top { padding: 8px 12px; gap: 8px; }
+    .top .t { font-size: 14px; }
+    #viewer { height: calc(100vh - 170px); height: calc(100dvh - 170px); min-height: 320px; }
+    .mdarticle { padding: 20px 18px; font-size: 16px; line-height: 1.9; border-radius: 10px; }
+    .mdarticle h1 { font-size: 21px; margin-bottom: 14px; }
+    .mdarticle h2 { font-size: 17.5px; }
+    .mdarticle h3 { font-size: 16px; }
+    .mdarticle table { display: block; overflow-x: auto; white-space: nowrap; }
+    .btn { min-height: 42px; padding: 9px 14px; }
+    .askbar { flex-wrap: wrap; }
+    .askbar input { flex: 1 1 100%; font-size: 16px; }
+    .askbar .btn { width: 100%; }
+    img.page { max-height: calc(100dvh - 190px); }
+  }
 </style>
 </head>
 <body>

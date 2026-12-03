@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>书库检索 · 33.7 万块</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
@@ -127,15 +127,36 @@
 
   /* 窄屏：Obsidian 侧栏、手机、分屏都走这一套 */
   @media (max-width: 760px) {
-    .wrap { padding: 20px 14px 64px; }
-    input[type=text] { flex: 1 1 100%; min-width: 0; }
-    .panel { padding: 12px; }
+    html { -webkit-text-size-adjust: 100%; }
+    .wrap { padding: 18px 14px calc(56px + env(safe-area-inset-bottom)); }
+    /* 输入框 16px —— iOS 上小于 16px，一点就整页放大 */
+    input[type=text] { flex: 1 1 100%; min-width: 0; font-size: 16px; }
+    .panel { padding: 10px; gap: 8px; }
+    .panel .opt { font-size: 12.5px; }
+    .panel .opt select { font-size: 16px; min-height: 40px; padding: 6px 8px; }
+    button { min-height: 42px; padding: 10px 14px; }
+    button.ghost { min-height: 38px; padding: 8px 11px; }
+    button.mini { min-height: 32px; padding: 4px 10px; font-size: 12px; }
+    .hit { padding: 12px 13px; }
+    .hit-h { gap: 6px; }
     .askbox { padding: 12px 14px; }
     .askh { flex-wrap: wrap; }
     .askh #askMeta { flex: 1 1 100%; order: 3; }
     .asktools { margin-left: 0; flex-wrap: wrap; }
     .askbody table { display: block; overflow-x: auto; white-space: nowrap; }
-    .hit-h { gap: 6px; }
+    .askfollow input { font-size: 16px; }
+    /* 搜索条常驻顶部：翻到第十条也能直接改词重搜 */
+    .searchbar { position: sticky; top: 0; z-index: 40; margin: 0 -14px; padding: 10px 14px;
+      border-radius: 0; border-left: 0; border-right: 0; border-top: 0;
+      background: rgba(250,250,248,.96); backdrop-filter: blur(8px); }
+    /* 书页浮层在手机上铺满整屏，24px 外框和圆角都去掉 */
+    .pgbox { padding: 0; align-items: stretch; }
+    .pgwrap { max-width: none; width: 100%; height: 100vh; height: 100dvh; max-height: none;
+      border-radius: 0; }
+    .pgh { padding: 8px 10px; gap: 6px; }
+    .pgh b { flex: 1 1 100%; font-size: 12.5px; }
+    .pgh .pgbtns { width: 100%; justify-content: flex-start; gap: 6px; }
+    .pgbody { -webkit-overflow-scrolling: touch; }
   }
 
   @media (max-width: 520px) {
@@ -143,22 +164,31 @@
     .sub { font-size: 12px; line-height: 1.6; }
     .tag, .cat, .chip { font-size: 10.5px; }
     .askbar { flex-wrap: wrap; }
-    .askbar button { white-space: nowrap; }
+    .askbar button { white-space: nowrap; flex: 1 1 100%; }
     .askbar .hint { flex: 1 1 100%; }
     .askfollow { flex-wrap: wrap; }
     .askfollow input { flex: 1 1 100%; }
     .askfollow button { width: 100%; }
     .askbody { font-size: 13.5px; }
     .askbody table { font-size: 12px; }
+    /* 「检索」独占一行，别被下拉框挤到屏幕外 */
+    .panel .opt { flex: 1 1 auto; }
+    .panel button#go { flex: 1 1 100%; }
+    /* 上半截再压一压，把搜索结果往上抬 */
+    .panel { padding: 8px; }
+    .sub { margin-bottom: 12px; }
+    .status { margin: 8px 0 12px; }
+    #bookPick { flex: 1 1 70%; }
+    #clearBook { flex: 0 0 auto; }
   }
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>书库检索</h1>
-  <div class="sub">33.7 万块统一索引 · bge-m3 三表征 · BM25 + dense 6:4 · 交叉编码器重排 · 已去重 84 本 / 8,775 块</div>
+  <div class="sub">33.7 万块统一索引 · bge-m3 三表征 · BM25 + dense 6:4 · 交叉编码器重排 · 已去重 84 本 / 8,775 块 · <a href="/lan" style="color:inherit">手机访问</a></div>
 
-  <div class="panel">
+  <div class="panel searchbar">
     <input id="q" type="text" placeholder="输入书名、章节名，或者正文里的一句话" autocomplete="off">
     <select id="k">
       <option value="5">5 条</option>
@@ -170,7 +200,7 @@
   </div>
 
   <div class="panel" style="margin-top:10px">
-    <input id="bookPick" type="text" list="booklist" placeholder="限定在某本书里搜（可输入书名片段，留空为全库）" autocomplete="off">
+    <input id="bookPick" type="text" list="booklist" placeholder="限定书名片段，留空为全库" autocomplete="off">
     <datalist id="booklist"></datalist>
     <button id="clearBook" class="ghost">清除</button>
   </div>

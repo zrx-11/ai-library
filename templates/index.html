@@ -2,7 +2,7 @@
 <html lang="zh">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>个人书库</title>
 <style>
   :root {
@@ -146,6 +146,52 @@
     .sidebar > div:last-child { justify-content: space-around; gap: 0; }
   }
   .navitem .ic { width: 20px; text-align: center; font-size: 15px; }
+  /* 手机（≤620）：侧栏彻底让位，改成底部标签栏，内容吃满整宽 */
+  .mobile-tabbar { display: none; }
+  @media (max-width: 620px) {
+    html { -webkit-text-size-adjust: 100%; }
+    .sidebar { display: none; }
+    .wrap { padding: 0 14px; }
+    .tab { padding: 16px 0 calc(84px + env(safe-area-inset-bottom)); }
+    .grid { grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); gap: 12px; }
+    .card { padding: 8px 8px 10px; }
+    .card .t { font-size: 12.5px; }
+    .card .m { font-size: 10.5px; }
+    .card .del { opacity: 1; width: 26px; height: 26px; font-size: 13px; }
+    .btn { min-height: 42px; padding: 10px 14px; font-size: 13.5px; }
+    .btn.ghost { min-height: 38px; }
+    .linkbar { padding: 8px; gap: 8px; }
+    .linkbar input { font-size: 16px; padding: 10px 12px; }
+    textarea, input.set { font-size: 16px; }
+    .uploadzone { padding: 12px; gap: 10px; border-radius: 13px; flex-wrap: wrap; }
+    .uz-ico { width: 40px; height: 40px; font-size: 20px; border-radius: 11px; flex: 0 0 40px; }
+    .uz-text { flex: 1 1 180px; min-width: 0; }
+    .uz-t { font-size: 14px; }
+    .uz-s { font-size: 11.5px; }
+    .uploadzone label.btn, .uploadzone button.btn { flex: 1 1 45%; text-align: center; }
+    .upload { padding: 10px !important; gap: 8px; }
+    .upload .set { width: 100% !important; }
+    #chatbox { height: 46vh; }
+    .bubble { max-width: 92%; }
+    .dt-row { flex-wrap: wrap; }
+    .dt-row select, .dt-row input.set { width: 100% !important; flex: 1 1 100% !important; }
+    .dt-row .btn { width: 100%; }
+    .mobile-tabbar {
+      display: flex; position: fixed; left: 0; right: 0; bottom: 0; top: auto; z-index: 55;
+      background: #0f172a; gap: 2px;
+      padding: 4px 4px calc(4px + env(safe-area-inset-bottom));
+      box-shadow: 0 -6px 20px rgba(15,23,42,.22);
+    }
+    .mobile-tabbar .navitem { flex: 1 1 0; flex-direction: column; gap: 1px; padding: 6px 0 4px;
+      min-height: 48px; border-radius: 9px; text-align: center; justify-content: center; }
+    .mobile-tabbar .navitem .ic { width: auto; font-size: 18px; line-height: 1.2; }
+    .mobile-tabbar .navitem .lbl { font-size: 10px; line-height: 1.3; }
+    .mobile-tabbar .navitem.active { box-shadow: none; }
+  }
+  @media (max-width: 380px) {
+    .grid { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; }
+    .mobile-tabbar .navitem .lbl { font-size: 9.5px; }
+  }
   /* 书架卡片：书脊封面 */
   .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 10px 12px; cursor: pointer; box-shadow: var(--shadow-sm); transition: transform .18s, box-shadow .18s, border-color .18s; position: relative; }
   .card:hover { transform: translateY(-4px); box-shadow: var(--shadow-lg); border-color: #c7d2fe; }
@@ -253,6 +299,10 @@
         <button class="btn" onclick="addLink()">收藏</button>
       </div>
       <div id="linkmsg" class="msg"></div>
+      <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:12.5px">
+        <a href="/rag" style="text-decoration:none">书库检索 →</a>
+        <a href="/lan" style="text-decoration:none">手机访问（扫码）→</a>
+      </div>
     </div>
 
 <div class="wrap" style="max-width:1180px">
@@ -319,7 +369,7 @@
     <div class="upload">
       <input type="file" id="probfile" accept="image/*">
       <button class="btn" id="prob_btn" onclick="uploadProblem()">拍照/上传题目</button>
-      <span class="hint">{{ "OCR 可用（首次识别需加载模型约30-60秒）" if ocr_ok else "OCR 未安装（pip install \"pix2tex[gui]\"），仍可存档题图" }}</span>
+      <span class="hint">{{ "OCR 可用（首次识别需加载模型约 30–60 秒）" if ocr_ok else ("OCR 不可用：" + ocr_tip + "，仍可存档题图") }}</span>
     </div>
     <div id="grid-problems"></div>
   </section>
@@ -328,7 +378,7 @@
   <section id="tab-agent" class="tab">
     <div class="dt-panel" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px;margin-bottom:12px">
       <b>DeepTutor 深度解题（多智能体）</b>
-      <div style="display:flex;gap:8px;margin-top:6px">
+      <div class="dt-row" style="display:flex;gap:8px;margin-top:6px">
         <select id="dt_cap" class="set" style="width:170px">
           <option value="chat">Chat 问答</option>
           <option value="deep_solve" selected>Deep Solve 深度解题</option>
@@ -909,5 +959,14 @@ try {
 } catch(e) {}
 window.addEventListener('beforeunload', () => { try { localStorage.setItem('ailib_scroll', String(window.scrollY)); } catch(e) {} });
 </script>
+
+<nav class="mobile-tabbar">
+  <button class="navitem active" data-tab="tab-books" onclick="showTab('tab-books')"><span class="ic">📚</span><span class="lbl">书架</span></button>
+  <button class="navitem" data-tab="tab-links" onclick="showTab('tab-links')"><span class="ic">🔗</span><span class="lbl">链接</span></button>
+  <button class="navitem" data-tab="tab-weread" onclick="showTab('tab-weread')"><span class="ic">📖</span><span class="lbl">读书</span></button>
+  <button class="navitem" data-tab="tab-problems" onclick="showTab('tab-problems')"><span class="ic">✏️</span><span class="lbl">题目</span></button>
+  <button class="navitem" data-tab="tab-agent" onclick="showTab('tab-agent')"><span class="ic">🤖</span><span class="lbl">Agent</span></button>
+  <button class="navitem" data-tab="tab-settings" onclick="showTab('tab-settings')"><span class="ic">⚙️</span><span class="lbl">设置</span></button>
+</nav>
 </body>
 </html>
