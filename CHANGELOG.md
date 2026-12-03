@@ -3,6 +3,32 @@
 按时间倒序，只记影响使用或值得回看的内容。
 
 
+## 2026-12-03 夜十五：接第二家 OCR（Xiaomi-OCR-0），界面可选
+
+### 改动
+
+- 新增 `ocr_xiaomi.py`：小米 Xiaomi-OCR-0 0.8B（Apache-2.0，bf16 1.67 GB，基座 Qwen3.5-0.8B，18 层 linear attention + 6 层 full attention）。接口与 `ocr_vlm.py` 对齐（`available/missing/ocr/stats`），懒加载、闲置 300 秒卸载；`_clean()` 把模型习惯的 `\(...\)` / `\[...\]` 换成 KaTeX 认的 `$...$` / `$$...$$`，清掉 `\tag{n}`。
+- `problems.py` 从单后端改成注册表：`_BACKENDS = {glm, xiaomi, pix2tex}`，`auto` 按 glm → xiaomi → pix2tex 挑；`ocr_available/missing/latex/name` 全部支持可选 `backend` 参数，老调用点不用改；新增 `list_backends()`。
+- `app.py`：`/api/upload_problem` 接受表单 `engine`（glm/xiaomi/pix2tex），`/api/ocr_status` 返回 `engines` 列表与两家各自的 `stats()`，首页把 `ocr_engines`、`ocr_default` 传给模板。
+- `templates/index.html`：题目页签加模型下拉框（带「未就绪」标记），选中值存 `localStorage`，上传时随表单发 `engine`；提示行按选中的模型给不同耗时预期，选到不可用的后端置灰按钮。
+- `scripts/download_ocr_model.py` 取代 `download_glmocr.py`，支持 `--model glm|xiaomi|all`、`--dest`；README 三处引用同步改。`.gitignore` 补 `models/Xiaomi-OCR-0/`。
+- 修 GLM 后端的三个问题：
+  1. `_generate()` 没套 `torch.inference_mode()`，长图 prefill 的中间激活留在计算图里，8 GB 卡被顶到 14.4 GB 才 OOM；包上后同图峰值 2.93 GB。
+  2. 新增 `MIN_SIDE=480`：235×192 的公式图只分到 48 个视觉 token，模型只吐一个 `$`，放大后正常。
+  3. `text` 模式结果不足 4 字符时自动用 `formula` 提示词重跑一次——纯公式条用 `Text Recognition:` 会失败，`Formula Recognition:` 才对。
+- 补 `docs/实验记录/23_Xiaomi-OCR接入与双后端.md`。
+
+### 结果
+
+- 公式：8 张（4 式 × 干净/劣化）两家全对，LaTeX 写法略有差异，渲染一致。
+- 中文题块：两家都完整；小米的 `$[0, 2\pi]$` 更规范。
+- 代码截图（53 行 Python，深色主题）：GLM 漏 35 行（553 字符），还把 `idx(i+1, j)` / `idx(i-1, j)` 抄成同一个 `idx(i, j)`；小米 1562 字符全出，下标正确，只是每行之间插空行。
+- 速度：小图 GLM 0.4–1.4 s vs 小米 3.4–11.7 s；全屏代码图 7.4 s vs 82.6 s。
+- 显存峰值：GLM 2.93 GB，小米 1.94 GB。
+- 小米慢在 decode：缺 `causal_conv1d` / `flash-linear-attention`，linear attention 走参考实现，约 150 ms/token。试装 `triton-windows 3.5.1` + `flash-linear-attention` 0.6.0/0.3.2，wheel 里没有 `fla.ops`，已全部卸载。
+- 端到端：`engine=xiaomi` 与 `engine=glm` 两次上传分别拿到积分式与中文题块，`engine` 字段生效。
+
+
 ## 2026-12-03 夜十四：把 OCR 换成 GLM-OCR 0.9B
 
 ### 改动

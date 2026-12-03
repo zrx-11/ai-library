@@ -39,6 +39,10 @@ IDLE_UNLOAD = int(os.environ.get("AILIB_OCR_IDLE_UNLOAD", "300"))
 # 长边超过这个值先缩小：patch 数量直接决定 prefill 时间，翻拍照动辄 4000px
 MAX_SIDE = int(os.environ.get("AILIB_OCR_MAX_SIDE", "1280"))
 
+# 长边小于这个值先放大：模型视觉侧按 28×28 一格，太小的图分不到几个 token。
+# 实测 235×192 的公式图直接认成 "$"，放到 480 以上才对。
+MIN_SIDE = int(os.environ.get("AILIB_OCR_MIN_SIDE", "480"))
+
 PROMPTS = {
     "formula": "Formula Recognition:",   # 纯公式 → LaTeX
     "text": "Text Recognition:",         # 整段文字，行内公式也会转 LaTeX
@@ -196,6 +200,10 @@ def _generate(img, mode: str, max_new_tokens: int) -> str:
 
     不用 model.generate()：transformers 5.24.1 对 glm_ocr 没接上缓存，
     每步重算全长前缀，慢 20 倍以上。
+
+    必须整段套 torch.inference_mode()：不加的话 autograd 会把 24 层的中间激活
+    全留在计算图里，2036 token 的长截图 prefill 直接涨到 14 GB 爆显存
+    （短图看不出来，长图必崩）。
     """
     import torch
     from transformers import DynamicCache
@@ -215,26 +223,27 @@ def _generate(img, mode: str, max_new_tokens: int) -> str:
 
     eos = _eos_ids()
     cache = DynamicCache()
-    out = _model(**inputs, cache=cache, use_cache=True)
-    n = inputs["input_ids"].shape[1]
-    nxt = out.logits[:, -1, :].argmax(-1, keepdim=True)
-    ids = [nxt.item()]
-    if nxt.item() in eos:
-        return ""
-
-    for i in range(max_new_tokens - 1):
-        step = {
-            "input_ids": nxt,
-            "cache": cache,
-            "use_cache": True,
-            "attention_mask": torch.ones((1, n + i + 1), dtype=torch.long, device=_device),
-            "position_ids": torch.full((1, 1), n + i, dtype=torch.long, device=_device),
-        }
-        out = _model(**step)
+    with torch.inference_mode():
+        out = _model(**inputs, cache=cache, use_cache=True)
+        n = inputs["input_ids"].shape[1]
         nxt = out.logits[:, -1, :].argmax(-1, keepdim=True)
-        ids.append(nxt.item())
+        ids = [nxt.item()]
         if nxt.item() in eos:
-            break
+            return ""
+
+        for i in range(max_new_tokens - 1):
+            step = {
+                "input_ids": nxt,
+                "cache": cache,
+                "use_cache": True,
+                "attention_mask": torch.ones((1, n + i + 1), dtype=torch.long, device=_device),
+                "position_ids": torch.full((1, 1), n + i, dtype=torch.long, device=_device),
+            }
+            out = _model(**step)
+            nxt = out.logits[:, -1, :].argmax(-1, keepdim=True)
+            ids.append(nxt.item())
+            if nxt.item() in eos:
+                break
 
     return _proc.tokenizer.decode(ids, skip_special_tokens=True)
 
@@ -259,6 +268,9 @@ def ocr(img_path, mode: str = "text", max_new_tokens: int = 1024) -> str:
             r = MAX_SIDE / max(im.size)
             im = im.resize((max(1, int(im.width * r)), max(1, int(im.height * r))),
                            Image.LANCZOS)
+        elif MIN_SIDE > 0 and max(im.size) < MIN_SIDE:
+            r = MIN_SIDE / max(im.size)
+            im = im.resize((int(im.width * r), int(im.height * r)), Image.LANCZOS)
 
         try:
             text = _generate(im, mode, max_new_tokens)
@@ -274,7 +286,17 @@ def ocr(img_path, mode: str = "text", max_new_tokens: int = 1024) -> str:
         finally:
             _last_used = time.time()
 
-    return _clean(text, mode)
+    out = _clean(text, mode)
+
+    # 纯公式细长条（比如截下来的一行积分式）用 Text Recognition: 会只吐一个 "$"，
+    # 换 Formula Recognition: 就对了。判据：清理后几乎没有内容。
+    if mode == "text" and len(out.strip("$ \n\t")) < 4:
+        with _lock:
+            alt = _clean(_generate(im, "formula", max_new_tokens), "formula")
+        if len(alt.strip("$ \n\t")) >= 4:
+            out = alt
+
+    return out
 
 
 def stats() -> dict:
@@ -288,6 +310,7 @@ def stats() -> dict:
         "load_seconds": _load_seconds,
         "patched_patch_embed": _patched,
         "max_side": MAX_SIDE,
+        "min_side": MIN_SIDE,
         "idle_unload": IDLE_UNLOAD,
         "error": _last_err,
     }

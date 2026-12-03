@@ -18,6 +18,7 @@ models/bge-reranker-v2-m3/
 models/bge-m3-lora*/
 models/bge-reranker-lora*/
 models/GLM-OCR/
+models/Xiaomi-OCR-0/
 models/MiniCPM-OCR*/
 
 # ---------- 打包产物 ----------

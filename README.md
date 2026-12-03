@@ -28,7 +28,7 @@
 | 🔗 链接收藏 | 粘贴链接：公众号与网页抓正文转 Markdown 存档；抖音、小红书、B站存卡片跳原文 | trafilatura、wechat-article-parser、markdownify |
 | 📕 微信读书 | 同步自己的书架、笔记、阅读统计 | 腾讯官方 WeChatReading Skill 网关 |
 | 🍅 番茄小说 | 粘贴链接，章节目录本地化，点章节跳原网页 | f2（a_bogus 签名） |
-| 🧮 题目库 | 拍照或上传题图，OCR 识别成 LaTeX 存档，可手动修正 | GLM-OCR 0.9B（主）/ pix2tex（兜底） |
+| 🧮 题目库 | 拍照或上传题图，OCR 识别成 LaTeX 存档，可手动修正，可切换识别模型 | GLM-OCR 0.9B / Xiaomi-OCR-0 0.8B（界面可选）/ pix2tex（兜底） |
 | 🤖 内嵌 Agent | 对当前书、文章、题目提问，上下文来自本地书库 | openai 兼容接口 + Chroma 本地向量 |
 | 🧠 DeepTutor（可选） | OCR 出来的 LaTeX 一键发给开源解题 Agent | deeptutor，独立目录安装 |
 | 📁 文件夹挂载 | 挂载本地文件夹批量入库，引用式不复制，文件缺失时灰显 | 自研，参考 Kavita 的挂载模型 |
@@ -92,7 +92,9 @@ venv\Scripts\pip install -r requirements.txt
 
 :: 4. 可选：题目 OCR
 ::    主后端 GLM-OCR 0.9B（2.5GB 权重，不入库，从 ModelScope 拉，实测 32MB/s）
-venv\Scripts\python.exe scripts\download_glmocr.py
+::    第二后端 Xiaomi-OCR-0 0.8B（1.7GB，代码/长文本截图更完整，慢 5–8 倍）
+::    只想下一家就 --model glm 或 --model xiaomi
+venv\Scripts\python.exe scripts\download_ocr_model.py --model all
 ::    兜底 pix2tex（纯公式图能用，整题会乱码，可选）
 venv\Scripts\pip install "pix2tex[gui]"
 
@@ -153,13 +155,18 @@ venv\Scripts\python.exe app.py
 
 ### 5. 题目库
 
-拍照或上传题图，OCR 识别成「中文题干 + 行内 LaTeX」存进库，识别错了可以手改。
+拍照或上传题图，OCR 识别成「中文题干 + 行内 LaTeX」存进库，识别错了可以手改。页面顶部有下拉框，可以选这次用哪个模型跑。
 
-主后端是智谱 GLM-OCR 0.9B（MIT，2026 年开源，OmniDocBench V1.5 综合 94.62）。权重 2.5 GB 放在 `models/GLM-OCR`，用 `scripts/download_glmocr.py` 从 ModelScope 拉；模型懒加载，没下权重时应用照常启动，题图只存档不识别。
+两个 VLM 后端：
 
-实测（RTX 5060 Laptop 8G）：4 张干净公式 + 4 张翻拍劣化版全部认对，中文题干夹公式的整块也能读；单张 0.5–1.2 秒，冷启动首次 10–30 秒，显存 2.4 GB。
+1. **GLM-OCR 0.9B**（智谱，MIT，2.5 GB）：日常默认。8 张公式图（4 式 × 干净/翻拍）全对，中文题块也对；单张 0.5–1.4 秒，显存 2.9 GB。缺点是代码类长截图会漏行，53 行的代码图只出 20 行。
+2. **Xiaomi-OCR-0 0.8B**（小米，Apache-2.0，1.7 GB）：代码/长文本更完整，同一张代码图 1562 字符全出，矩阵下标也对；显存 1.9 GB。代价是慢，单张 3.4–11.7 秒，全屏代码图 80 秒（缺 `causal_conv1d` / `flash-linear-attention` 优化核）。
 
-pix2tex 留作兜底：只认纯公式图，4 张里只对 1 张（a→∂、c/d→C/Q），整题丢进去就是乱码。它的价值只剩「没下 GLM-OCR 权重时还能出点东西」。
+权重放 `models/GLM-OCR` 与 `models/Xiaomi-OCR-0`，用 `scripts/download_ocr_model.py --model all` 从 ModelScope 拉（HF 直连拉大文件实测 0.01 MB/s，不通）。模型懒加载，没下权重时应用照常启动，题图只存档不识别。
+
+pix2tex 留作兜底：只认纯公式图，4 张里只对 1 张（a→∂、c/d→C/Q），整题丢进去就是乱码。它的价值只剩「两个 VLM 权重都没下时还能出点东西」。
+
+后端怎么选：环境变量 `AILIB_OCR_BACKEND=auto|glm|xiaomi|pix2tex` 定默认（auto 是 glm 优先），页面上每次上传可以临时改。
 
 ### 6. 内嵌 Agent
 

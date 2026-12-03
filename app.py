@@ -6,6 +6,7 @@ import time
 import json
 import uuid
 import atexit
+import importlib
 import subprocess
 import threading
 import mimetypes
@@ -25,7 +26,8 @@ import links
 import weread
 import agent
 import fanqie
-from problems import ocr_available, ocr_latex, ocr_missing, ocr_name
+from problems import (list_backends, ocr_available, ocr_backend, ocr_latex,
+                      ocr_missing, ocr_name)
 
 # 打包（PyInstaller）后：模板/静态在 _MEIPASS 临时目录（只读），数据放 paths 解析的可写目录
 if getattr(sys, "frozen", False):
@@ -177,18 +179,22 @@ def index():
     return render_template("index.html", items=items,
                            ocr_ok=ocr_available(),
                            ocr_name=ocr_name(),
+                           ocr_engines=list_backends(),
+                           ocr_default=ocr_backend(),
                            ocr_tip="、".join(ocr_missing()) or "模型未能加载")
 
 
 @app.get("/api/ocr_status")
 def api_ocr_status():
-    """OCR 后端是谁、能不能跑、模型有没有在显存里。"""
-    d = {"backend": ocr_name(), "available": ocr_available(), "missing": ocr_missing()}
-    try:
-        import ocr_vlm
-        d["vlm"] = ocr_vlm.stats()
-    except Exception as e:
-        d["vlm"] = {"error": f"{type(e).__name__}: {e}"}
+    """OCR 后端是谁、能不能跑、各自的模型有没有在显存里。"""
+    d = {"backend": ocr_backend(), "backend_name": ocr_name(),
+         "available": ocr_available(), "missing": ocr_missing(),
+         "engines": list_backends()}
+    for key, mod_name in (("glm", "ocr_vlm"), ("xiaomi", "ocr_xiaomi")):
+        try:
+            d[key] = importlib.import_module(mod_name).stats()
+        except Exception as e:
+            d[key] = {"error": f"{type(e).__name__}: {e}"}
     return jsonify(d)
 
 
@@ -323,18 +329,22 @@ def upload_problem():
     f = request.files.get("file")
     if not f or not f.filename:
         return jsonify(ok=False, msg="未选择题图"), 400
+    # 前端可以指定这次用哪个 OCR 后端（glm / xiaomi / pix2tex），不传就用默认的
+    engine = (request.form.get("engine") or "").strip().lower() or None
+    if engine and engine not in ("glm", "xiaomi", "pix2tex"):
+        engine = None
     path = save_upload(f, UPLOAD_PROBLEMS)
-    if not ocr_available():
+    if not ocr_available(engine):
         iid = db.add_item("problem", f.filename, "problem", str(path), "", tags="待OCR")
-        return jsonify(ok=True, id=iid, title=f.filename, latex="",
-                       warn="OCR 不可用，已存档图片。检查 models/GLM-OCR 是否下全。")
+        return jsonify(ok=True, id=iid, title=f.filename, latex="", engine=ocr_name(engine),
+                       warn=f"OCR（{ocr_name(engine)}）不可用，已存档图片。检查 models 目录是否下全。")
     try:
-        latex = ocr_latex(str(path))
+        latex = ocr_latex(str(path), backend=engine)
     except Exception as e:
         iid = db.add_item("problem", f.filename, "problem", str(path), "", tags="OCR失败")
         return jsonify(ok=True, id=iid, title=f.filename, latex="", warn=str(e))
     iid = db.add_item("problem", f.filename[:50], "problem", str(path), latex, tags="OCR")
-    return jsonify(ok=True, id=iid, title=f.filename[:50], latex=latex)
+    return jsonify(ok=True, id=iid, title=f.filename[:50], latex=latex, engine=ocr_name(engine))
 
 
 # ---------- DeepTutor 桥接（大作业加分项：多智能体深度解题） ----------
