@@ -40,7 +40,7 @@
 
 ```mermaid
 graph TD
-    UI["index.html / reader.html"] --> APP["app.py · 37 个路由"]
+    UI["index.html / reader / rag_search / lan"] --> APP["app.py · 51 个路由"]
     APP --> DB["db.py · items 单表"]
     APP --> BOOKS["books.py · 六格式解析"]
     APP --> LINKS["links.py · 链接分层存档"]
@@ -57,7 +57,7 @@ graph TD
     LINKS --> FS
 ```
 
-九个业务模块，2,460 行；前端三个模板（index、reader、rag_search），1,631 + 6 行；41 个路由。模块之间的实际依赖（236 节点、503 边）见 `docs/graph/架构总览.html`。检索语料是独立的 54.9 GB 书库（6,608 个文件），与 items 表里的 519 条不是同一套数据。
+十五个业务模块，4,316 行；前端四个模板（index、reader、rag_search、lan），2,854 行；51 个路由、48 个唯一路径；`rag/` 5,839 行。模块之间的实际依赖（236 节点、503 边）见 `docs/graph/架构总览.html`。检索语料是独立的 54.9 GB 书库（6,608 个文件），与 items 表里的 519 条不是同一套数据。
 
 ---
 
@@ -112,9 +112,9 @@ venv\Scripts\python.exe app.py
 
 ### 检索页（课程实验模块）
 
-地址 `http://127.0.0.1:5000/rag`。第一次打开会在后台加载 33.7 万块索引与重排模型，约 1–2 分钟，页面顶部有进度提示；就绪后输入书名、章节名或正文里的一句话即可检索。结果分为「书籍 / 论文」两类，带分类、章名与页码。
+地址 `http://127.0.0.1:5000/rag`。服务启动时就在后台预加载 33.7 万块索引与重排模型（约 142 秒），页面打开时直接显示加载状态；就绪后输入书名、章节名或正文里的一句话即可检索。同一查询会走 128 条进程内缓存，重复查询 0 ms 返回。结果分为「书籍 / 论文」两类，带分类、章名与页码。
 
-依赖 `faiss-cpu`、`torch`、`transformers`；模型权重在 `models/bge-m3`、`models/bge-reranker-v2-m3`，索引在 `data/index_v2`（约 3 GB）。索引缺失时页面会提示加载失败，先跑 `python -m rag.build_index_v2`。
+依赖 `faiss-cpu`、`torch`、`transformers`；模型权重在 `models/bge-m3`、`models/bge-reranker-v2-m3`，索引在 `data/index_v2`（约 3 GB）。索引缺失时页面会提示加载失败，先跑 `python -m rag.build_index_v2`。检索页可以勾选“每书≤2条”，把同书霸榜压下去；这个开关默认关闭，因为 E11 实测它会把 R@10 从 0.5933 压到 0.4706。
 
 ---
 
@@ -195,7 +195,7 @@ pix2tex 留作兜底：只认纯公式图，4 张里只对 1 张（a→∂、c/d
 
 ```
 ai-library/
-├── app.py            # Flask 入口与 37 个路由
+├── app.py            # Flask 入口与 51 个路由
 ├── paths.py          # 数据根目录解析（本地 ./data，云端 AILIB_DATA）
 ├── db.py             # SQLite：items 单表 + settings + 分类
 ├── books.py          # 六种书格式的解析与页图渲染
@@ -205,10 +205,11 @@ ai-library/
 ├── problems.py       # 题目 OCR（懒加载）
 ├── agent.py          # 内嵌 Agent：L1 规则 / L2 向量
 ├── agent_dt.py       # DeepTutor CLI 桥接
-├── templates/        # index（主界面）、reader（阅读页）
+├── templates/        # index（主界面）、reader（阅读页）、rag_search（检索）、lan（手机）
 ├── static/           # 本地化前端库（epub.js、markdown-it、SheetJS、tailwind）
 ├── data/             # 运行时生成（不提交）：library.db、books、covers、snapshots、index（检索索引）
-├── rag/              # 检索实验：分块、三表征索引、重排、LoRA 微调、评测
+├── rag/              # 检索实验：分块、三表征索引、重排、LoRA 微调、评测（49 个文件）
+├── tests/            # 结果层回归测试（6 条，0.2 秒跑完）
 ├── models/           # 本地模型权重（不提交）：bge-m3、bge-reranker-v2-m3、LoRA 适配器
 ├── docs/             # 项目说明、流程、交付说明、报告、架构图
 ├── build.spec        # PyInstaller 配置（可选）
@@ -216,10 +217,12 @@ ai-library/
 ├── install.bat       # 首次安装
 ├── selfcheck.py      # 环境自检（不参与运行）
 ├── requirements.txt  # 依赖清单
+├── requirements-dev.txt  # 开发依赖（pytest）
 ├── requirements-deploy.txt  # 云端依赖（基础依赖 + gunicorn）
 ├── Dockerfile        # 容器部署
 ├── render.yaml       # Render 蓝图
 ├── CHANGELOG.md      # 变更记录
+├── demo_mini/        # 13 本公版书 + BM25 最小 Demo（仅交付包附）
 └── DEEPTUTOR_SETUP.md
 ```
 
