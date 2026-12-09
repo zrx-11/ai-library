@@ -196,6 +196,7 @@
       <option value="20">20 条</option>
     </select>
     <label class="opt"><input id="rerank" type="checkbox" checked> 重排</label>
+    <label class="opt" title="同一本书最多留 2 条，便于看不同版本；会降低评测召回"><input id="perbook" type="checkbox"> 每书≤2条</label>
     <button id="go" disabled>检索</button>
   </div>
 
@@ -353,14 +354,17 @@ async function search() {
   $('list').innerHTML = '';
   $('askBox').style.display = 'none';
   try {
-    const body = { q, k: Number($('k').value), rerank: $('rerank').checked };
+    const body = { q, k: Number($('k').value), rerank: $('rerank').checked,
+                   per_book: $('perbook').checked ? 2 : 0 };
     if (SCOPE) body.book = SCOPE.book;
     const r = await fetch('/api/rag_search', {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
     });
     const d = await r.json();
     if (!d.ok) throw new Error(d.msg || '检索失败');
-    $('status').textContent = `${d.hits.length} 条 · ${d.ms} ms · ${d.rerank ? '已重排' : '未重排'}` +
+    $('status').textContent = `${d.hits.length} 条 · ${d.ms} ms` +
+      (d.cached ? ' · 缓存命中' : '') + ` · ${d.rerank ? '已重排' : '未重排'}` +
+      (d.per_book ? ` · 每书≤${d.per_book}` : '') +
       (d.book ? ` · 限《${d.book.slice(0, 20)}》` : '');
     if (!d.hits.length) { $('list').innerHTML = '<div class="empty">没有找到结果</div>'; $('askBar').style.display = 'none'; return; }
     render(d.hits);

@@ -715,12 +715,14 @@ def delete_item(iid):
 
 # ---------- RAG 检索（rag 包：33.7 万块索引，首次访问懒加载） ----------
 _rag = {"state": "idle", "error": "", "note": "",
-        "searcher": None, "emb": None, "rr": None, "texts": None, "versions": {}}
+        "searcher": None, "emb": None, "rr": None, "texts": None, "versions": {},
+        "cache": {}, "cache_hits": 0, "cache_max": 128}
 _rag_lock = threading.Lock()
 _ask_lock = threading.Lock()
 
 
 def _load_rag():
+    _rag["state"] = "loading"
     try:
         import pickle
         from rag.search import Searcher
@@ -783,7 +785,8 @@ def rag_warmup():
 @app.get("/api/rag_status")
 def rag_status():
     return jsonify(state=_rag["state"], note=_rag["note"], error=_rag["error"],
-                   rerank=_rag["rr"] is not None)
+                   rerank=_rag["rr"] is not None,
+                   cache=len(_rag["cache"]), cache_hits=_rag["cache_hits"])
 
 
 @app.get("/api/book_resolve")
@@ -925,20 +928,36 @@ def rag_search():
     k = max(1, min(int(body.get("k", 10)), 30))
     only_book = (body.get("book") or "").strip() or None
     use_rr = bool(body.get("rerank", True)) and _rag["rr"] is not None
-    cand_k = 50 if use_rr else k
+    try:
+        per_book = max(0, min(int(body.get("per_book", 0) or 0), 5))
+    except (TypeError, ValueError):
+        per_book = 0
+    cand_k = 50 if use_rr else (max(k * 3, 30) if per_book else k)
+
+    key = (q, k, only_book, use_rr, per_book)
+    cached = _rag["cache"].get(key)
+    if cached is not None:
+        _rag["cache_hits"] += 1
+        _warm_dt_async(only_book or "")
+        return jsonify(ok=True, q=q, book=only_book, rerank=use_rr, per_book=per_book,
+                       ms=0, cached=True, hits=cached)
+
     t0 = time.time()
     d, l = _rag["emb"].encode([q], batch_size=1, max_length=128)
     hits = _rag["searcher"].search(d[0], l[0], k=cand_k, mode="hybrid", qtext=q,
                                    only_book=only_book)
     ids = list(hits.keys())
     texts = _rag["texts"]
+    meta = _rag["searcher"].meta
     if use_rr and ids:
         import numpy as np
         sc = _rag["rr"].score(q, [texts[i] for i in ids], batch_size=8, max_length=448)
-        ids = [ids[j] for j in np.argsort(-sc)][:k]
+        ranked = [ids[j] for j in np.argsort(-sc)]
     else:
-        ids = ids[:k]
-    meta = _rag["searcher"].meta
+        ranked = ids
+    if per_book:
+        ranked = _rag["searcher"].limit_per_book(ranked, meta, per_book)
+    ids = ranked[:k]
     vers = _rag["versions"]
     out = []
     for i in ids:
@@ -956,9 +975,12 @@ def rag_search():
             "text": texts[i][:600],
             "versions": vers.get(m.get("book", ""), []),
         })
+    if len(_rag["cache"]) >= _rag["cache_max"]:
+        _rag["cache"].pop(next(iter(_rag["cache"])))
+    _rag["cache"][key] = out
     _warm_dt_async(only_book or "")
-    return jsonify(ok=True, q=q, book=only_book, rerank=use_rr,
-                   ms=int((time.time() - t0) * 1000), hits=out)
+    return jsonify(ok=True, q=q, book=only_book, rerank=use_rr, per_book=per_book,
+                   ms=int((time.time() - t0) * 1000), cached=False, hits=out)
 
 
 _SCOPED_KB = "ai-library-限书"
@@ -1390,5 +1412,9 @@ if __name__ == "__main__":
     print(f"  手机扫码：  http://127.0.0.1:{port}/lan")
     print("  关闭窗口即退出服务")
     print("=" * 46)
+    # 启动即后台加载索引与模型，避免用户点开检索页后还要等模型冷启动。
+    # 设 AILIB_WARMUP=0 可关闭（离线演示 / 低配机器）。
+    if os.environ.get("AILIB_WARMUP", "1") == "1":
+        threading.Thread(target=_load_rag, daemon=True).start()
     app.run(host=os.environ.get("AILIB_HOST", "0.0.0.0"), port=port, debug=False)
 

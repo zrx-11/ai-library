@@ -133,6 +133,25 @@ class Searcher:
                 out[doc_id] = s if rank < per_book else s * decay
         return out
 
+    @staticmethod
+    def limit_per_book(ids, meta, per_book=2):
+        """结果层配额：同一本书最多留 per_book 条。
+
+        E11 的 group1/boost2 实验表明这会压低 R@10（.5933 → .4706），
+        所以只作为浏览开关，默认关闭，不写进评测主口径。
+        """
+        if per_book is None or per_book <= 0:
+            return list(ids)
+        seen = defaultdict(int)
+        out = []
+        for i in ids:
+            b = meta[i].get("book", "")
+            if seen[b] >= per_book:
+                continue
+            seen[b] += 1
+            out.append(i)
+        return out
+
     def search(self, qvec, qlex, k=20, mode="rrf", weights=(1.0, 1.0),
                drop_books=None, drop_chunks=None, qtext=None, wa=0.6, wb=0.4,
                collapse=None, only_book=None):
@@ -192,5 +211,5 @@ class Searcher:
         for key, (doc_id, _) in best.items():
             if cnt[key] > 1:
                 self.last_fold[doc_id] = cnt[key] - 1
-        out = {doc_id: s for doc_id, (_, s) in best.items()}
+        out = {did: s for _, (did, s) in best.items()}
         return dict(sorted(out.items(), key=lambda x: -x[1])[:k])
