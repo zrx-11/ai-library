@@ -57,7 +57,7 @@ graph TD
     LINKS --> FS
 ```
 
-十五个业务模块，4,316 行；前端四个模板（index、reader、rag_search、lan），2,854 行；51 个路由、48 个唯一路径；`rag/` 5,839 行。模块之间的实际依赖（236 节点、503 边）见 `docs/graph/架构总览.html`。检索语料是独立的 54.9 GB 书库（6,608 个文件），与 items 表里的 519 条不是同一套数据。
+十五个业务模块，4,316 行；前端四个模板（index、reader、rag_search、lan），2,854 行；51 个路由、48 个唯一路径；`rag/` 6,348 行（51 个文件）。模块之间的实际依赖（236 节点、503 边）见 `docs/graph/架构总览.html`。检索语料是独立的 54.9 GB 书库（6,608 个文件），与 items 表里的 519 条不是同一套数据。
 
 ---
 
@@ -114,7 +114,7 @@ venv\Scripts\python.exe app.py
 
 地址 `http://127.0.0.1:5000/rag`。服务启动时就在后台预加载 33.7 万块索引与重排模型（约 142 秒），页面打开时直接显示加载状态；就绪后输入书名、章节名或正文里的一句话即可检索。同一查询会走 128 条进程内缓存，重复查询 0 ms 返回。结果分为「书籍 / 论文」两类，带分类、章名与页码。
 
-依赖 `faiss-cpu`、`torch`、`transformers`；模型权重在 `models/bge-m3`、`models/bge-reranker-v2-m3`，索引在 `data/index_v2`（约 3 GB）。索引缺失时页面会提示加载失败，先跑 `python -m rag.build_index_v2`。检索页可以勾选“每书≤2条”，把同书霸榜压下去；这个开关默认关闭，因为 E11 实测它会把 R@10 从 0.5933 压到 0.4706。
+依赖 `faiss-cpu`、`torch`、`transformers`；模型权重在 `models/bge-m3`、`models/bge-reranker-v2-m3`，索引在 `data/index_v2`（约 3 GB）。索引缺失时页面会提示加载失败，先跑 `python -m rag.build_index_v2`（全量，约 2.4 小时）。只想加一本书时用增量：`python -m rag.incremental add --text 新书.txt --book "书名"`，实测 150 块 61 秒，旧查询零漂移；`status` 核对五处产物，`rollback` 退回上一批。检索页可以勾选“每书≤2条”，把同书霸榜压下去；这个开关默认关闭，因为 E11 实测它会把 R@10 从 0.5933 压到 0.4706。
 
 ---
 
@@ -208,7 +208,7 @@ ai-library/
 ├── templates/        # index（主界面）、reader（阅读页）、rag_search（检索）、lan（手机）
 ├── static/           # 本地化前端库（epub.js、markdown-it、SheetJS、tailwind）
 ├── data/             # 运行时生成（不提交）：library.db、books、covers、snapshots、index（检索索引）
-├── rag/              # 检索实验：分块、三表征索引、重排、LoRA 微调、评测（49 个文件）
+├── rag/              # 检索实验：分块、三表征索引、重排、LoRA 微调、评测、增量入库（51 个文件）
 ├── tests/            # 结果层回归测试（6 条，0.2 秒跑完）
 ├── models/           # 本地模型权重（不提交）：bge-m3、bge-reranker-v2-m3、LoRA 适配器
 ├── docs/             # 项目说明、流程、交付说明、报告、架构图
