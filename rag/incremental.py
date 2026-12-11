@@ -123,17 +123,26 @@ def append_dense(dense_path, vecs, block=20000):
     return n
 
 
-def append_faiss(faiss_path, vecs):
+def rebuild_faiss(faiss_path, dense_path, block=50000):
+    """从 dense.npy 分块重建 faiss，不把旧索引再读进内存。
+
+    旧写法 faiss.read_index + add + write 的峰值是“旧索引 + 写缓冲”约 2.6 GB；
+    本机只有 16 GB，服务占着 3–4 GB 时子进程会 std::bad_alloc（实测过）。
+    分块重建的峰值只有新索引本身加一个 5 万行的块。
+    """
     import faiss
-    index = faiss.read_index(str(faiss_path))
-    n0 = index.ntotal
-    index.add(np.ascontiguousarray(vecs, dtype=np.float32))
+    src = np.load(dense_path, mmap_mode="r")
+    index = faiss.IndexFlatIP(src.shape[1])
+    for i in range(0, src.shape[0], block):
+        end = min(i + block, src.shape[0])
+        index.add(np.array(src[i:end], dtype=np.float32, copy=True))
     tmp = faiss_path.with_suffix(".faiss.tmp")
     faiss.write_index(index, str(tmp))
-    del index
+    n = int(index.ntotal)
+    del index, src
     gc.collect()
     os.replace(tmp, faiss_path)
-    return n0
+    return n
 
 
 def append_pickle_list(path, items):
@@ -231,7 +240,7 @@ def apply_append(rows, vecs, lex, tokens, index_dir=IDX, corpus_dir=CORPUS,
     t = {}
     t0 = time.time(); append_dense(index_dir / "dense.npy", vecs)
     t["dense"] = time.time() - t0
-    t0 = time.time(); append_faiss(index_dir / "dense.faiss", vecs)
+    t0 = time.time(); rebuild_faiss(index_dir / "dense.faiss", index_dir / "dense.npy")
     t["faiss"] = time.time() - t0
     t0 = time.time(); append_pickle_list(index_dir / "lexical.pkl", lex)
     t["lexical"] = time.time() - t0
@@ -244,6 +253,13 @@ def apply_append(rows, vecs, lex, tokens, index_dir=IDX, corpus_dir=CORPUS,
     bm25_add(index_dir / "bm25_post.pkl", corpus_dir / "bm25_tokens.pkl",
              [r["text"] for r in rows])
     t["bm25"] = time.time() - t0
+    # 本批单独留一份，服务进程热更新时只读这几百条，不用把 33 万条重新反序列化。
+    t0 = time.time()
+    with open(index_dir / "lexical_new.pkl", "wb") as f:
+        pickle.dump(lex, f, protocol=pickle.HIGHEST_PROTOCOL)
+    with open(corpus_dir / "chunk_texts_new.pkl", "wb") as f:
+        pickle.dump([r["text"] for r in rows], f, protocol=pickle.HIGHEST_PROTOCOL)
+    t["batch"] = time.time() - t0
 
     man = index_dir / "incremental_manifest.json"
     rec = json.loads(man.read_text(encoding="utf-8")) if man.exists() else {"batches": []}
@@ -256,6 +272,15 @@ def apply_append(rows, vecs, lex, tokens, index_dir=IDX, corpus_dir=CORPUS,
     man.write_text(json.dumps(rec, ensure_ascii=False, indent=2), encoding="utf-8")
     journal.unlink(missing_ok=True)
     return t
+
+
+def read_batch(index_dir=IDX, corpus_dir=CORPUS):
+    """热更新用：只读最近一批的稀疏向量与块文本。"""
+    with open(index_dir / "lexical_new.pkl", "rb") as f:
+        lex = pickle.load(f)
+    with open(corpus_dir / "chunk_texts_new.pkl", "rb") as f:
+        texts = pickle.load(f)
+    return lex, texts
 
 
 # ---------------- 状态与回滚 ----------------
@@ -280,18 +305,9 @@ def read_status(index_dir=IDX, corpus_dir=CORPUS):
     return st
 
 
-def rollback(index_dir=IDX, corpus_dir=CORPUS):
-    """退回最近一批增量：截断五处产物，重建 faiss。"""
+def _truncate_to(keep, index_dir=IDX, corpus_dir=CORPUS):
+    """把五处产物截到 keep 条：回滚和崩溃恢复共用。"""
     import faiss
-    man = index_dir / "incremental_manifest.json"
-    if not man.exists():
-        raise SystemExit("没有增量记录，无需回滚")
-    rec = json.loads(man.read_text(encoding="utf-8"))
-    if not rec["batches"]:
-        raise SystemExit("没有增量记录，无需回滚")
-    last = rec["batches"][-1]
-    keep, drop = last["prev_n"], last["new_n"]
-
     src = np.load(index_dir / "dense.npy", mmap_mode="r")
     dim = src.shape[1]
     tmp = index_dir / "dense.npy.tmp"
@@ -340,12 +356,49 @@ def rollback(index_dir=IDX, corpus_dir=CORPUS):
     with open(index_dir / "bm25_post.pkl", "wb") as f:
         pickle.dump(j, f, protocol=4)
 
+
+def rollback(index_dir=IDX, corpus_dir=CORPUS):
+    """退回最近一批增量：截断五处产物，重建 faiss。"""
+    import faiss
+    man = index_dir / "incremental_manifest.json"
+    if not man.exists():
+        raise SystemExit("没有增量记录，无需回滚")
+    rec = json.loads(man.read_text(encoding="utf-8"))
+    if not rec["batches"]:
+        raise SystemExit("没有增量记录，无需回滚")
+    last = rec["batches"][-1]
+    keep, drop = last["prev_n"], last["new_n"]
+
+    _truncate_to(keep, index_dir, corpus_dir)
+
     rec["batches"].pop()
     man.write_text(json.dumps(rec, ensure_ascii=False, indent=2), encoding="utf-8")
+    # 批次伴生文件跟着作废，避免热更新读到上一批的文本
+    for p in (index_dir / "lexical_new.pkl", corpus_dir / "chunk_texts_new.pkl"):
+        p.unlink(missing_ok=True)
     return keep
 
 
 # ---------------- CLI ----------------
+
+def recover(index_dir=IDX, corpus_dir=CORPUS):
+    """按 incremental.journal 把没写完的一批截掉。
+
+    进程被强杀（内存不够、断电、任务管理器结束）时五处产物会长短不一，
+    这时 manifest 还没有这一批，rollback 无从下手，只能靠 journal 里的
+    prev_n 回到上一个一致状态。
+    """
+    jp = index_dir / "incremental.journal"
+    if not jp.exists():
+        raise SystemExit("没有 incremental.journal，不需要恢复")
+    j = json.loads(jp.read_text(encoding="utf-8"))
+    keep = int(j.get("prev_n", 0))
+    _truncate_to(keep, index_dir, corpus_dir)
+    jp.unlink(missing_ok=True)
+    for p in (index_dir / "lexical_new.pkl", corpus_dir / "chunk_texts_new.pkl"):
+        p.unlink(missing_ok=True)
+    return keep
+
 
 def add_book(text=None, jsonl=None, book="", cat="", index_dir=IDX, corpus_dir=CORPUS,
              device="cuda", dry_run=False, batch=24):
@@ -375,6 +428,15 @@ def add_book(text=None, jsonl=None, book="", cat="", index_dir=IDX, corpus_dir=C
               flush=True)
     vecs = np.concatenate(vecs, axis=0).astype(np.float32)
     enc_s = time.time() - t1
+
+    # 先放掉编码模型（约 1–2 GB 常驻），再去做 lexical/faiss 的重内存步骤。
+    del emb
+    gc.collect()
+    try:
+        import torch
+        torch.cuda.empty_cache()
+    except Exception:
+        pass
 
     t = apply_append(rows, vecs, lex, None, index_dir=index_dir, corpus_dir=corpus_dir)
     print("[inc] 编码 %d 块 %.1fs = %.2f 块/秒" % (len(rows), enc_s, len(rows) / max(enc_s, 1e-6)),
@@ -408,6 +470,10 @@ def main(argv=None):
     r.add_argument("--index", default=str(IDX))
     r.add_argument("--corpus", default=str(CORPUS))
 
+    v = sub.add_parser("recover", help="按 journal 把没写完的一批截掉")
+    v.add_argument("--index", default=str(IDX))
+    v.add_argument("--corpus", default=str(CORPUS))
+
     args = ap.parse_args(argv)
     if args.cmd == "status":
         st = read_status(Path(args.index), Path(args.corpus))
@@ -426,6 +492,10 @@ def main(argv=None):
     if args.cmd == "rollback":
         keep = rollback(Path(args.index), Path(args.corpus))
         print("[inc] 已退回 %d 块" % keep)
+        return 0
+    if args.cmd == "recover":
+        keep = recover(Path(args.index), Path(args.corpus))
+        print("[inc] 已恢复到 %d 块" % keep)
         return 0
 
 

@@ -24,6 +24,7 @@ class Searcher:
         from pathlib import Path
 
         idx = Path(index_dir) if index_dir else config.INDEX
+        self.index_dir = idx
         self.dense = np.load(idx / "dense.npy")
         self.index = faiss.read_index(str(idx / "dense.faiss"))
         self.meta = [json.loads(l) for l in open(idx / "meta.jsonl", encoding="utf-8")]
@@ -69,6 +70,52 @@ class Searcher:
                 for g in j.get("groups", []):
                     for m in g["members"]:
                         self.version_of[m] = g["group"]
+
+    # ---------- 增量续接 ----------
+    def apply_incremental(self, prev_n=None):
+        """把磁盘上刚追加的一批并进内存，不重建整个 Searcher。
+
+        只做四件事：faiss.add 新向量、meta/books 续接、lex/postings 续接、
+        BM25 重读缓存。33 万条的 dense.npy 与 meta 不重新加载，省掉一次
+        20 秒以上的冷启动；代价是调用方要在写入期间挡住并发查询。
+        """
+        idx = self.index_dir
+        n = len(self.meta)
+        if prev_n is None:
+            prev_n = n
+        if prev_n != n:
+            raise ValueError("内存 %d 条与磁盘起点 %d 不一致，只能整只重建" % (n, prev_n))
+        # 必须 copy：mmap 是只读的，faiss.normalize_L2 会原地写，直接传会 access violation
+        vecs = np.array(np.load(idx / "dense.npy", mmap_mode="r")[prev_n:], dtype=np.float32, copy=True)
+        new_meta = []
+        with open(idx / "meta.jsonl", encoding="utf-8") as f:
+            for i, line in enumerate(f):
+                if i >= prev_n:
+                    new_meta.append(json.loads(line))
+        if len(vecs) != len(new_meta):
+            raise ValueError("向量 %d 条、meta %d 条，不一致" % (len(vecs), len(new_meta)))
+        if new_meta:
+            faiss.normalize_L2(vecs)
+            self.index.add(vecs)
+            self.meta.extend(new_meta)
+            for m in new_meta:
+                self.books.setdefault(m["book"], []).append(m["id"])
+            if self.lex is not None:
+                lp = idx / "lexical_new.pkl"
+                if lp.exists():
+                    with open(lp, "rb") as f:
+                        add = pickle.load(f)
+                    if len(add) == len(new_meta):
+                        base = len(self.lex)
+                        self.lex.extend(add)
+                        if self.postings is not None:
+                            for i, w in enumerate(add):
+                                for tok, val in w.items():
+                                    self.postings[tok].append((base + i, val))
+        if self.bm25 is not None:
+            from .bm25_index import BM25
+            self.bm25 = BM25(index_dir=idx, verbose=False)
+        return {"added": len(new_meta), "ntotal": int(self.index.ntotal)}
 
     # ---------- 单路召回 ----------
     def dense_search(self, qvec, k=20, drop_books=None, drop_chunks=None, only_book=None):

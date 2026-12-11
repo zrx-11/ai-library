@@ -142,3 +142,22 @@ def test_text_to_rows_keeps_chapter_and_size_bound():
     assert rows[0]["chapter"].startswith("第一則")
     assert max(len(r["text"]) for r in rows) <= inc.HARD + 40
     assert all(r["text"].startswith("[书] 測試書") for r in rows)
+
+def test_searcher_applies_batch_in_place(fake_index):
+    """服务里的 Searcher 不重建，直接把新块并进内存：faiss、meta、lex、BM25 都要跟着走。"""
+    from rag.search import Searcher
+
+    idx, corpus = fake_index
+    s = Searcher(load_sparse=True, index_dir=str(idx), load_bm25=True)
+    assert s.index.ntotal == len(BASE_TEXTS)
+
+    vecs = _unit(len(NEW_ROWS), seed=3)
+    inc.apply_append(NEW_ROWS, vecs, [{"7": 0.9} for _ in NEW_ROWS], None,
+                     index_dir=idx, corpus_dir=corpus)
+    out = s.apply_incremental(prev_n=len(BASE_TEXTS))
+
+    assert out == {"added": 2, "ntotal": 8}
+    assert len(s.meta) == 8 and s.books["新书"] == [6, 7]
+    assert len(s.lex) == 8 and len(s.postings["1"]) == 6 and len(s.postings["7"]) == 2
+    top = list(s.dense_search(vecs[0], k=3))
+    assert top and top[0] == 6, top

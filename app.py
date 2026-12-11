@@ -1,5 +1,6 @@
 ﻿"""app.py — 个人书库 Flask 应用（入口：双击 start.bat，或 python app.py）"""
 import os
+import gc
 import re
 import sys
 import time
@@ -259,7 +260,15 @@ def upload_book():
     type_, fmt, title = books.probe(str(path), orig_name=f.filename)
     iid = db.add_item(type_, title, fmt, str(path))
     ensure_cover(iid)  # PDF/EPUB 自动提取封面
-    return jsonify(ok=True, id=iid, title=title, fmt=fmt)
+    out = {"ok": True, "id": iid, "title": title, "fmt": fmt}
+    # 纯文本/Markdown 上传后直接走增量入库：后台追加 + 热切换，不用重启服务。
+    if Path(path).suffix.lower() in (".txt", ".md", ".markdown"):
+        if _rag["state"] == "ready":
+            ok, msg = _ensure_hotindex().submit(str(path), title, type_, "cuda")
+            out.update(indexing=ok, index_msg=msg)
+        else:
+            out.update(indexing=False, index_msg="索引未就绪：先打开一次检索页预热，再上传即可自动接入")
+    return jsonify(**out)
 
 
 # ---------- 链接收藏 ----------
@@ -718,7 +727,68 @@ _rag = {"state": "idle", "error": "", "note": "",
         "searcher": None, "emb": None, "rr": None, "texts": None, "versions": {},
         "cache": {}, "cache_hits": 0, "cache_max": 128}
 _rag_lock = threading.Lock()
+_index_lock = threading.RLock()   # 增量续接要短暂挡住并发查询
 _ask_lock = threading.Lock()
+# 增量入库：单本队列 + 热切换。进程内只放状态，队列与文件锁在 rag/hotindex.py。
+_hot = {"indexer": None, "reload_seconds": 0.0, "last": None}
+
+
+def _reload_rag_index():
+    """重建 Searcher 并整体换掉；切换前旧索引一直可查，切换是字典赋值。"""
+    import pickle
+    from rag.search import Searcher
+    from rag import config as rc
+
+    t0 = time.time()
+    s = Searcher(index_dir=str(rc.INDEX_V2), drop_dup_books=True, load_bm25=True)
+    s.dense = None  # faiss 内已有副本
+    with open(rc.CORPUS / "chunk_texts.pkl", "rb") as f:
+        texts = pickle.load(f)
+    with _rag_lock:
+        old = _rag["searcher"]
+        _rag["searcher"] = s
+        _rag["texts"] = texts
+        _rag["cache"].clear()
+        _rag["cache_hits"] = 0
+        _rag["note"] = "索引已热更新 %s（%d 块）" % (time.strftime("%H:%M:%S"), s.index.ntotal)
+    _rag["searcher"].dense = None
+    del old
+    gc.collect()
+    return time.time() - t0
+
+
+def _hot_done(res, seconds):
+    """入库完成：把新块并进当前 Searcher（不重建），再把块文本接上。
+
+    并进失败（比如内存条数与磁盘起点对不上）才退回整只重建，保证不会因为
+    热更新出错而让服务停在旧索引上、又没有任何提示。
+    """
+    from rag import config as rc
+    from rag.incremental import read_batch
+
+    t0 = time.time()
+    prev_n = int((res or {}).get("prev_n") or 0) or None
+    try:
+        with _index_lock:
+            out = _rag["searcher"].apply_incremental(prev_n)
+            _lex, new_texts = read_batch()
+            _rag["texts"].extend(new_texts)
+            _rag["cache"].clear()
+            _rag["cache_hits"] = 0
+        _rag["note"] = "索引已热更新 %s（+%d 块，共 %d）" % (
+            time.strftime("%H:%M:%S"), out["added"], out["ntotal"])
+        _hot["last"] = dict(res or {}, seconds=seconds, applied=out)
+    except Exception as e:
+        _hot["last"] = dict(res or {}, seconds=seconds, applied_error=str(e))
+        _reload_rag_index()
+    _hot["reload_seconds"] = round(time.time() - t0, 1)
+
+
+def _ensure_hotindex():
+    if _hot["indexer"] is None:
+        from rag import hotindex
+        _hot["indexer"] = hotindex.HotIndexer(hotindex.default_job, on_done=_hot_done)
+    return _hot["indexer"]
 
 
 def _load_rag():
@@ -731,6 +801,11 @@ def _load_rag():
 
         s = Searcher(index_dir=str(rc.INDEX_V2), drop_dup_books=True, load_bm25=True)
         s.dense = None  # faiss 内已有副本，释放 npy 备份
+        if s.bm25 is not None:
+            # 有 BM25 倒排时 search() 不再走 lexical_search，lex/postings 是纯占用
+            # （约 1.5 GB）。16 GB 机器上留着它，增量子进程就没地方跑了。
+            s.lex = None
+            s.postings = None
         _rag["searcher"] = s
         with open(rc.CORPUS / "chunk_texts.pkl", "rb") as f:
             _rag["texts"] = pickle.load(f)
@@ -784,9 +859,38 @@ def rag_warmup():
 
 @app.get("/api/rag_status")
 def rag_status():
+    from rag import hotindex
+    idx = hotindex.IDX
+    last, journal = None, (idx / "incremental.journal").exists()
+    man = idx / "incremental_manifest.json"
+    if man.exists():
+        try:
+            last = json.loads(man.read_text(encoding="utf-8")).get("batches", [])[-1]
+        except Exception:
+            last = None
     return jsonify(state=_rag["state"], note=_rag["note"], error=_rag["error"],
                    rerank=_rag["rr"] is not None,
-                   cache=len(_rag["cache"]), cache_hits=_rag["cache_hits"])
+                   cache=len(_rag["cache"]), cache_hits=_rag["cache_hits"],
+                   hot=hotindex.read_hot_status(), reload_seconds=_hot["reload_seconds"],
+                   last_batch=last, journal=journal)
+
+
+@app.post("/api/rag_index_book")
+def rag_index_book():
+    """手工把一本 txt/md 追加进索引；上传路由对 txt/md 会自动调用同一条路径。"""
+    d = request.get_json(silent=True) or {}
+    path = (d.get("path") or "").strip()
+    book = (d.get("book") or "").strip()
+    cat = (d.get("cat") or "book").strip()
+    if not path or not Path(path).exists():
+        return jsonify(ok=False, msg="path 不存在"), 400
+    if Path(path).suffix.lower() not in (".txt", ".md", ".markdown"):
+        return jsonify(ok=False, msg="只支持 txt/md；PDF/EPUB 先走 rag/split_books.py 抽取"), 400
+    if _rag["state"] != "ready":
+        return jsonify(ok=False, msg="索引还没就绪，先打开一次检索页（或调 /api/rag_warmup）"), 409
+    hk = _ensure_hotindex()
+    ok, msg = hk.submit(path, book or Path(path).stem, cat, "cuda")
+    return jsonify(ok=ok, msg=msg, hot=hk.status())
 
 
 @app.get("/api/book_resolve")
@@ -944,8 +1048,9 @@ def rag_search():
 
     t0 = time.time()
     d, l = _rag["emb"].encode([q], batch_size=1, max_length=128)
-    hits = _rag["searcher"].search(d[0], l[0], k=cand_k, mode="hybrid", qtext=q,
-                                   only_book=only_book)
+    with _index_lock:
+        hits = _rag["searcher"].search(d[0], l[0], k=cand_k, mode="hybrid", qtext=q,
+                                       only_book=only_book)
     ids = list(hits.keys())
     texts = _rag["texts"]
     meta = _rag["searcher"].meta
