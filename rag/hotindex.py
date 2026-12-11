@@ -6,9 +6,9 @@
 - 这两件事之间需要一个串行入口：同一时刻只允许一本入库（文件锁），
   入库完再重建一个 Searcher 并热切换，期间旧索引继续服务。
 
-边界：只支持纯文本（.txt）与 Markdown（.md）；PDF/EPUB 要先走
-`rag/split_books.py` 那套抽取，不在这一层做。细节见
-`docs/实验记录/14_上传即入库.md`。
+边界：txt / md 直接入库；PDF / EPUB 先经 `rag/extract.py` 抽成 txt，
+再走同一条增量流水线。扫描件没有文字层会报错，不做 OCR。
+细节见 `docs/实验记录/14_上传即入库.md` 与 `15_PDF上传即入库.md`。
 """
 
 from __future__ import annotations
@@ -152,7 +152,9 @@ class HotIndexer:
                 # 就一定已经能在内存索引里搜到新书，不会抢在切换前查询。
                 self._st.update(state="running", stage="切换内存索引", seconds=sec,
                                 chunks=int(res.get("chunks", 0)),
-                                book=res.get("book", job["book"]), updated=time.time())
+                                book=res.get("book", job["book"]),
+                                extract=res.get("extract") or {},
+                                updated=time.time())
                 _write_status(self.status_path, self._st)
                 if self.on_done is not None:
                     try:
@@ -186,6 +188,15 @@ def default_job(text_path, book="", cat="", device="cuda"):
     import subprocess
     import sys
 
+    from .extract import to_text
+
+    source = str(text_path)
+    text_path, info = to_text(text_path)
+    if info.get("seconds"):
+        print("[hot] 抽取 %s：%s 页 / %d 字 / %.1fs -> %s"
+              % (Path(source).name, info.get("pages"), info.get("chars"),
+                 info.get("seconds"), text_path), flush=True)
+
     cmd = [sys.executable, "-m", "rag.incremental", "add", "--text", str(text_path),
            "--device", device]
     if book:
@@ -206,6 +217,7 @@ def default_job(text_path, book="", cat="", device="cuda"):
         out.update(book=(names[0] if isinstance(names, list) and names else book),
                    chunks=last.get("chunks", 0), seconds=last.get("seconds", 0.0),
                    prev_n=last.get("prev_n", 0), new_n=last.get("new_n", 0))
+    out.update(source=source, extract=info)
     return out
 
 
@@ -217,7 +229,7 @@ def main(argv=None):
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("status", help="看热更新状态与五处产物条数")
     s.add_argument("--status", default=str(DEFAULT_STATUS))
-    a = sub.add_parser("add", help="追加一本 txt/md，并重建 Searcher 计时")
+    a = sub.add_parser("add", help="追加一本 txt/md/pdf/epub，并重建 Searcher 计时")
     a.add_argument("--text", required=True)
     a.add_argument("--book", default="")
     a.add_argument("--cat", default="")

@@ -52,6 +52,8 @@ def lan_ip():
 DATA_ROOT = paths.DATA_ROOT
 
 UPLOAD_BOOKS = DATA_ROOT / "books"
+# 上传后能自动进 RAG 索引的格式；PDF/EPUB 由 rag/extract.py 先抽正文
+INDEXABLE_SUFFIXES = (".txt", ".md", ".markdown", ".pdf", ".epub")
 UPLOAD_PROBLEMS = DATA_ROOT / "problems"
 COVERS = DATA_ROOT / "covers"
 
@@ -261,13 +263,20 @@ def upload_book():
     iid = db.add_item(type_, title, fmt, str(path))
     ensure_cover(iid)  # PDF/EPUB 自动提取封面
     out = {"ok": True, "id": iid, "title": title, "fmt": fmt}
-    # 纯文本/Markdown 上传后直接走增量入库：后台追加 + 热切换，不用重启服务。
-    if Path(path).suffix.lower() in (".txt", ".md", ".markdown"):
+    # 可直接入索引的格式：后台队列追加 + 热切换，不用重启服务。
+    # txt/md 原样入库；PDF/EPUB 由 rag/extract.py 先抽正文再走同一条流水线。
+    suffix = Path(path).suffix.lower()
+    if suffix in INDEXABLE_SUFFIXES:
         if _rag["state"] == "ready":
             ok, msg = _ensure_hotindex().submit(str(path), title, type_, "cuda")
+            if ok and suffix in (".pdf", ".epub"):
+                msg = "已入队（先抽取正文，再追加索引）"
             out.update(indexing=ok, index_msg=msg)
         else:
             out.update(indexing=False, index_msg="索引未就绪：先打开一次检索页预热，再上传即可自动接入")
+    else:
+        out.update(indexing=False,
+                   index_msg="该格式暂不支持自动入库：支持 txt / md / pdf / epub")
     return jsonify(**out)
 
 
@@ -877,15 +886,15 @@ def rag_status():
 
 @app.post("/api/rag_index_book")
 def rag_index_book():
-    """手工把一本 txt/md 追加进索引；上传路由对 txt/md 会自动调用同一条路径。"""
+    """手工把一本 txt/md/pdf/epub 追加进索引；上传路由会自动调用同一条路径。"""
     d = request.get_json(silent=True) or {}
     path = (d.get("path") or "").strip()
     book = (d.get("book") or "").strip()
     cat = (d.get("cat") or "book").strip()
     if not path or not Path(path).exists():
         return jsonify(ok=False, msg="path 不存在"), 400
-    if Path(path).suffix.lower() not in (".txt", ".md", ".markdown"):
-        return jsonify(ok=False, msg="只支持 txt/md；PDF/EPUB 先走 rag/split_books.py 抽取"), 400
+    if Path(path).suffix.lower() not in INDEXABLE_SUFFIXES:
+        return jsonify(ok=False, msg="只支持 txt / md / pdf / epub"), 400
     if _rag["state"] != "ready":
         return jsonify(ok=False, msg="索引还没就绪，先打开一次检索页（或调 /api/rag_warmup）"), 409
     hk = _ensure_hotindex()

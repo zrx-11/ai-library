@@ -1,4 +1,4 @@
-"""走真实 HTTP 的热更新实测：起服务 → 预热 → 上传 txt → 等热切换 → 再检索。
+"""走真实 HTTP 的热更新实测：起服务 → 预热 → 上传文件 → 等热切换 → 再检索。
 
 和 `hotindex_probe.py` 的区别：那个在单进程里直接调函数；这个连 Flask 一起跑，
 验证的是“用户点上传”这一条真实路径：/api/upload_book → 后台队列 → /api/rag_status
@@ -6,6 +6,7 @@
 
 用法（先停掉已有的 5077 服务）：
   venv\\Scripts\\python.exe -m rag.hotindex_http_probe --rollback
+  venv\\Scripts\\python.exe -m rag.hotindex_http_probe --rollback --rollback-after --text 个人书库_综合项目报告.pdf --book 个人书库_综合项目报告 --queries "上传即入库 热切换" "4.11.8 112 秒"
 """
 
 from __future__ import annotations
@@ -36,7 +37,9 @@ def search(base, q, k=10):
     r = requests.post(base + "/api/rag_search", json={"q": q, "k": k, "rerank": False}, timeout=120)
     r.raise_for_status()
     j = r.json()
-    return [{"id": h["id"], "book": h.get("book", "")} for h in j.get("hits", [])], j.get("ms", 0)
+    return [{"id": h["id"], "book": h.get("book", ""),
+             "page_start": h.get("page_start", 0), "page_end": h.get("page_end", 0)}
+            for h in j.get("hits", [])], j.get("ms", 0)
 
 
 def wait_state(base, want, timeout):
@@ -61,13 +64,22 @@ def wait_state(base, want, timeout):
 def main(argv=None):
     ap = argparse.ArgumentParser(description="HTTP 层热更新实测")
     ap.add_argument("--port", type=int, default=5099)
-    ap.add_argument("--text", default=str(rc.DATA / "incoming" / "豆棚閒話.txt"))
+    ap.add_argument("--text", default=str(rc.DATA / "incoming" / "豆棚閒話.txt"),
+                    help="要上传的文件：txt/md/pdf/epub")
     ap.add_argument("--book", default="豆棚閒話")
+    ap.add_argument("--queries", nargs="*", default=None, help="针对新书的查询，默认用豆棚那两条")
+    ap.add_argument("--old-queries", nargs="*", default=None,
+                    help="漂移对照用的旧查询；默认用豆棚那五条。测的文档里若含这些词，换掉")
     ap.add_argument("--rollback", action="store_true")
+    ap.add_argument("--rollback-after", action="store_true", help="测完回滚，保持主索引不变")
     ap.add_argument("--out", default=str(rc.DATA / "incoming" / "hot_http.json"))
     args = ap.parse_args(argv)
 
     from rag.incremental import read_status, rollback
+
+    global NEW_QUERIES, OLD_QUERIES
+    NEW_QUERIES = args.queries or NEW_QUERIES
+    OLD_QUERIES = args.old_queries or OLD_QUERIES
 
     if args.rollback:
         t = time.time()
@@ -99,9 +111,11 @@ def main(argv=None):
         before = {q: search(base, q)[0] for q in OLD_QUERIES + NEW_QUERIES}
 
         t1 = time.time()
+        import mimetypes
+        mime = mimetypes.guess_type(args.text)[0] or "application/octet-stream"
         with open(args.text, "rb") as f:
             r = requests.post(base + "/api/upload_book",
-                              files={"file": (Path(args.text).name, f, "text/plain")}, timeout=120)
+                              files={"file": (Path(args.text).name, f, mime)}, timeout=120)
         up = r.json()
         print("[http] 上传返回 %.1fs：%s" % (time.time() - t1, json.dumps(up, ensure_ascii=False)), flush=True)
 
@@ -110,7 +124,8 @@ def main(argv=None):
         while (j.get("hot") or {}).get("state") not in ("done", "error"):
             time.sleep(2)
             j = requests.get(base + "/api/rag_status", timeout=10).json()
-        print("[http] 入库+切换 %.1fs，hot=%s" % (time.time() - t2, json.dumps(j.get("hot"), ensure_ascii=False)), flush=True)
+        hot_seconds = round(time.time() - t2, 1)
+        print("[http] 入库+切换 %.1fs，hot=%s" % (hot_seconds, json.dumps(j.get("hot"), ensure_ascii=False)), flush=True)
 
         after = {q: search(base, q)[0] for q in OLD_QUERIES + NEW_QUERIES}
         drift = {}
@@ -121,13 +136,22 @@ def main(argv=None):
         newbook = {}
         for q in NEW_QUERIES:
             top5 = after[q][:5]
+            first = top5[0] if top5 else {}
             newbook[q] = {"hit": sum(1 for x in top5 if x["book"] == args.book),
-                          "top1": top5[0]["book"] if top5 else ""}
+                          "top1": first.get("book", ""),
+                          "top1_pages": "%s-%s" % (first.get("page_start", 0), first.get("page_end", 0))}
 
-        res = {"upload_response": up, "index_seconds": round(time.time() - t2, 1),
+        keep = None
+        if args.rollback_after:
+            keep = rollback()
+            print("[http] 测完回滚到 %d 块" % keep, flush=True)
+
+        res = {"upload_response": up, "index_seconds": hot_seconds,
                "hot": j.get("hot"), "reload_seconds": j.get("reload_seconds"),
                "last_batch": j.get("last_batch"), "drift": drift, "newbook": newbook,
+               "extract": (j.get("hot") or {}).get("extract"),
                "counts": {k: read_status()[k] for k in ("meta", "dense", "faiss", "lexical", "texts", "bm25")},
+               "rollback_keep": keep,
                "time": time.strftime("%Y-%m-%d %H:%M:%S")}
         Path(args.out).write_text(json.dumps(res, ensure_ascii=False, indent=2), encoding="utf-8")
         print("[http] 结果 " + json.dumps({k: res[k] for k in ("index_seconds", "reload_seconds", "drift", "newbook")},

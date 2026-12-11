@@ -37,6 +37,7 @@ CORPUS = DATA / "corpus"
 TARGET, HARD = 560, 620
 HEAD_RE = re.compile(
     r"^\s*(第[一二三四五六七八九十百千零〇0-9]+[則则回章節节卷篇]|Chapter\s+\d+|卷[一二三四五六七八九十]+)")
+PAGE_RE = re.compile(r"^\[\[PAGE\s+(\d+)\]\]$")
 SENT_END = "。！？；!?;"
 
 
@@ -61,21 +62,42 @@ def split_flat(flat, target=TARGET, hard=HARD):
 
 
 def text_to_rows(text, book, cat="", target=TARGET, hard=HARD):
-    """按章节切分，再按句长打包；返回与 book_chunks_v2.jsonl 同构的行。"""
+    """按章节切分，再按句长打包；返回与 book_chunks_v2.jsonl 同构的行。
+
+    上传 PDF 的抽取文本带 `[[PAGE n]]` 行：它只更新当前页码，不进正文；
+    一个块跨页时记 page_start..page_end，点击仍能回到块开始的那一页。
+    """
     rows, chapter, buf = [], "", []
+    cur_page = 0
 
     def flush():
         if not buf:
             return
-        flat = "".join(buf).strip()
+        # 记录每一行在拼接串里的区间和它所属页，切块后才能按字符位置反推页码；
+        # 否则一章只在末尾 flush 一次，所有块都会变成“第 1 页到最后一页”。
+        spans, pos, parts = [], 0, []
+        for line, page in buf:
+            parts.append(line)
+            spans.append((pos, pos + len(line), page))
+            pos += len(line)
+        flat = "".join(parts)
         buf.clear()
-        for k, piece in enumerate(split_flat(flat, target, hard)):
+        cursor = 0
+        for piece in split_flat(flat, target, hard):
+            start = flat.find(piece, cursor)
+            if start < 0:
+                start = cursor
+            end = start + len(piece)
+            cursor = end
+            pages = [pg for s0, e0, pg in spans if s0 < end and e0 > start and pg]
+            page_start = min(pages) if pages else 0
+            page_end = max(pages) if pages else 0
             head = "[书] %s" % book
             if chapter:
                 head += "\n[%s]" % chapter
             rows.append({
                 "book": book, "chapter": chapter, "type": "book", "cat": cat,
-                "page_start": 0, "page_end": 0,
+                "page_start": page_start, "page_end": page_end,
                 "text": head + "\n" + piece,
             })
 
@@ -83,11 +105,15 @@ def text_to_rows(text, book, cat="", target=TARGET, hard=HARD):
         line = raw.strip()
         if not line:
             continue
+        m = PAGE_RE.match(line)
+        if m:
+            cur_page = int(m.group(1))
+            continue
         if HEAD_RE.match(line) and len(line) <= 40:
             flush()
             chapter = line
             continue
-        buf.append(line)
+        buf.append((line, cur_page))
     flush()
     return rows
 

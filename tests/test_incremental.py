@@ -161,3 +161,24 @@ def test_searcher_applies_batch_in_place(fake_index):
     assert len(s.lex) == 8 and len(s.postings["1"]) == 6 and len(s.postings["7"]) == 2
     top = list(s.dense_search(vecs[0], k=3))
     assert top and top[0] == 6, top
+
+
+def test_text_to_rows_maps_page_markers():
+    """上传 PDF 的 [[PAGE n]] 不能进正文，但要落到 page_start / page_end。"""
+    text = "[[PAGE 1]]\n" + "第一页的正文。" * 20 + "\n[[PAGE 2]]\n" + "第二页的正文。" * 20
+    rows = inc.text_to_rows(text, "分页书", "测试")
+    assert len(rows) == 1, rows
+    assert rows[0]["page_start"] == 1 and rows[0]["page_end"] == 2
+    assert "[[PAGE" not in rows[0]["text"]
+
+
+def test_text_to_rows_does_not_collapse_pages_to_whole_book():
+    text = "".join("[[PAGE %d]]\n" % p + ("第%d页正文。" % p) * 120 + "\n" for p in (1, 2, 3))
+    rows = inc.text_to_rows(text, "三页书", "测试")
+    assert len(rows) >= 2, rows
+    assert rows[0]["page_start"] == 1
+    assert rows[-1]["page_end"] == 3
+    # 第一块不该直接覆盖到最后一页——那是“一章只 flush 一次”的旧 bug
+    assert rows[0]["page_end"] < 3
+    pages = [(r["page_start"], r["page_end"]) for r in rows]
+    assert pages == sorted(pages)

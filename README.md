@@ -57,7 +57,7 @@ graph TD
     LINKS --> FS
 ```
 
-十五个业务模块，4,316 行；前端四个模板（index、reader、rag_search、lan），2,854 行；51 个路由、48 个唯一路径；`rag/` 6,348 行（51 个文件）。模块之间的实际依赖（236 节点、503 边）见 `docs/graph/架构总览.html`。检索语料是独立的 54.9 GB 书库（6,608 个文件），与 items 表里的 519 条不是同一套数据。
+十五个业务模块，4,316 行；前端四个模板（index、reader、rag_search、lan），2,854 行；51 个路由、48 个唯一路径；`rag/` 7,275 行（56 个文件）。模块之间的实际依赖（236 节点、503 边）见 `docs/graph/架构总览.html`。检索语料是独立的 54.9 GB 书库（6,608 个文件），与 items 表里的 519 条不是同一套数据。
 
 ---
 
@@ -209,7 +209,7 @@ ai-library/
 ├── static/           # 本地化前端库（epub.js、markdown-it、SheetJS、tailwind）
 ├── data/             # 运行时生成（不提交）：library.db、books、covers、snapshots、index（检索索引）
 ├── rag/              # 检索实验：分块、三表征索引、重排、LoRA 微调、评测、增量入库（51 个文件）
-├── tests/            # 结果层回归测试（6 条，0.2 秒跑完）
+├── tests/            # 回归测试（21 条，约 3 秒跑完）
 ├── models/           # 本地模型权重（不提交）：bge-m3、bge-reranker-v2-m3、LoRA 适配器
 ├── docs/             # 项目说明、流程、交付说明、报告、架构图
 ├── build.spec        # PyInstaller 配置（可选）
