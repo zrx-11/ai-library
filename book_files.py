@@ -90,11 +90,48 @@ def _lookup(table, key):
     return None
 
 
+def _from_db(book):
+    """上传文件是 UUID 命名，文件名里没有书名；回 items 表按标题找路径。
+
+    只认 type=book、路径存在、扩展名在 EXTS 里的记录。书库目录优先，
+    这里只是兜底，所以放在 `_lookup` 失败之后调用。
+    """
+    targets = {norm(book), norm(_title_of(book))}
+    targets.discard("")
+    if not targets:
+        return None
+    try:
+        import db
+        rows = db.list_items("book")
+    except Exception:
+        return None
+    for row in rows:
+        p = row.get("path") or ""
+        if not p or os.path.splitext(p)[1].lower() not in EXTS or not os.path.exists(p):
+            continue
+        t = norm(row.get("title") or "")
+        if t and t in targets:
+            return p
+    # 标题带副标题/版本后缀时，退一步做包含匹配，仍要求长度 >= 4
+    for cand in targets:
+        if len(cand) < 4:
+            continue
+        for row in rows:
+            p = row.get("path") or ""
+            if not p or os.path.splitext(p)[1].lower() not in EXTS or not os.path.exists(p):
+                continue
+            t = norm(row.get("title") or "")
+            if t and (cand in t or t in cand):
+                return p
+    return None
+
+
 def resolve(book):
     """书名 → {"path", "ext", "name"}；找不到返回 None。
 
     索引里有两种 book 写法：裸书名，以及整个文件名《书名》[译者][出版社]…
-    两种都按「原样 → 抠书名 → 剥后缀 → 包含」四步试。
+    两种都按「原样 → 抠书名 → 剥后缀 → 包含」四步试；书库目录找不到时，
+    再回 items 表找上传件（上传件用 UUID 命名，文件名折不出书名）。
     """
     if not norm(book):
         return None
@@ -110,6 +147,8 @@ def resolve(book):
                         break
             if p:
                 break
+    if not p:
+        p = _from_db(book)
     if not p:
         return None
     return {"path": p, "ext": os.path.splitext(p)[1].lower(), "name": os.path.basename(p)}

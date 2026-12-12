@@ -68,6 +68,7 @@ def main(argv=None):
                     help="要上传的文件：txt/md/pdf/epub")
     ap.add_argument("--book", default="豆棚閒話")
     ap.add_argument("--queries", nargs="*", default=None, help="针对新书的查询，默认用豆棚那两条")
+    ap.add_argument("--page-check", type=int, default=0, help="入库后请求这一页的 PNG，验“看原书”")
     ap.add_argument("--old-queries", nargs="*", default=None,
                     help="漂移对照用的旧查询；默认用豆棚那五条。测的文档里若含这些词，换掉")
     ap.add_argument("--rollback", action="store_true")
@@ -141,6 +142,17 @@ def main(argv=None):
                           "top1": first.get("book", ""),
                           "top1_pages": "%s-%s" % (first.get("page_start", 0), first.get("page_end", 0))}
 
+        page_check = {}
+        if args.page_check:
+            rp = requests.get(base + "/api/book_page",
+                              params={"book": args.book, "page": args.page_check, "zoom": 80},
+                              timeout=120)
+            page_check = {"page": args.page_check, "status": rp.status_code,
+                          "bytes": len(rp.content), "content_type": rp.headers.get("Content-Type", ""),
+                          "png": rp.content[:8] == b"\x89PNG\r\n\x1a\n"}
+            print("[http] 第 %d 页图 %s %d bytes png=%s" % (
+                args.page_check, rp.status_code, len(rp.content), page_check["png"]), flush=True)
+
         keep = None
         if args.rollback_after:
             keep = rollback()
@@ -149,6 +161,7 @@ def main(argv=None):
         res = {"upload_response": up, "index_seconds": hot_seconds,
                "hot": j.get("hot"), "reload_seconds": j.get("reload_seconds"),
                "last_batch": j.get("last_batch"), "drift": drift, "newbook": newbook,
+               "page_check": page_check,
                "extract": (j.get("hot") or {}).get("extract"),
                "counts": {k: read_status()[k] for k in ("meta", "dense", "faiss", "lexical", "texts", "bm25")},
                "rollback_keep": keep,
