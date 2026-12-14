@@ -22,6 +22,7 @@ import paths
 import db
 import books
 import book_files
+import page_align
 import dedupe
 import page_locate
 import links
@@ -996,11 +997,105 @@ def book_resolve():
     except Exception:
         same = []
     out["copies"] = [{"id": c["id"], "created_at": c["created_at"]} for c in same]
+    for c in same:
+        if os.path.normcase(c["path"]) == os.path.normcase(rec["path"]):
+            out["current"] = c["id"]
+            break
     if len(same) > 1:
         out["ambiguous"] = len(same)
         out["note"] = ("同名文件有 %d 个版本（内容不同，去重压不掉），"
-                       "当前展示的是最新一份；引用的页码若来自旧版可能对不上。" % len(same))
+                       "当前展示的是最新一份；引用的页码若来自旧版可能对不上，"
+                       "要精确到页请调 /api/page_map。" % len(same))
     return jsonify(**out)
+
+
+@app.get("/api/page_map")
+def page_map():
+    """把一个版本的第 N 页翻到另一个版本的页码。
+
+    同名多版本时页码不能按数字对：44 页和 45 页差在中间插了一页，后面
+    全部错位。这里按页正文的哈希做序列对齐，块内直接配、块外按锚点推算。
+    """
+    name = (request.args.get("book") or "").strip()
+    try:
+        page = int(request.args.get("page") or 0)
+    except ValueError:
+        return jsonify(ok=False, msg="page 必须是整数"), 400
+    if page < 1:
+        return jsonify(ok=False, msg="page 从 1 开始"), 400
+
+    rec = book_files.resolve(name)
+    if not rec:
+        return jsonify(ok=False, msg="书库里没有这个文件"), 404
+    same = book_files.copies(name)
+    if len(same) < 2:
+        return jsonify(ok=False, msg="这本书只有一个版本，不需要翻页"), 404
+
+    cur = None
+    for c in same:
+        if os.path.normcase(c["path"]) == os.path.normcase(rec["path"]):
+            cur = c
+            break
+    cur = cur or same[-1]
+
+    want = (request.args.get("to") or "").strip()
+    target = None
+    if want:
+        for c in same:
+            if str(c["id"]) == want:
+                target = c
+                break
+        if not target:
+            return jsonify(ok=False, msg="to 指定的版本不在本书副本里"), 404
+    else:
+        target = next((c for c in same if c["id"] != cur["id"]), None)
+    if target is None or target["id"] == cur["id"]:
+        return jsonify(ok=False, msg="没有可翻的目标版本"), 404
+
+    try:
+        al = page_align.align(cur["path"], target["path"])
+    except Exception as e:
+        return jsonify(ok=False, msg="对齐失败：%s" % e), 500
+
+    if page > max(al["n_a"], al["n_b"]):
+        return jsonify(ok=False, msg="页码超出范围（%d 页 / %d 页）"
+                       % (al["n_a"], al["n_b"])), 400
+
+    tgt, conf = page_align.map_page(page, al)
+    return jsonify(ok=True, book=name, page=page, target=tgt, confidence=conf,
+                   **{"from": {"id": cur["id"], "pages": al["n_a"]},
+                      "to": {"id": target["id"], "pages": al["n_b"]}},
+                   matched=al["matched"], coverage=al["coverage"],
+                   textless=al["textless"],
+                   note=("两版页码按内容对齐：exact 表示该页正文完全相同，"
+                         "offset 是按前后锚点推算，图片型 PDF 只能按页序平移。"))
+
+
+def _map_incoming_page(rec, page):
+    """页码来自另一个版本（`from=<item id>`）时，按内容对齐换算到当前版本。
+
+    返回 (页码, 说明)。没传 from 就原样返回，说明为 None。
+    """
+    raw = (request.args.get("from") or "").strip()
+    if not raw:
+        return page, None
+    try:
+        src = db.get_item(int(raw))
+    except (TypeError, ValueError):
+        return page, {"error": "from 参数不是整数"}
+    if not src or not src.get("path"):
+        return page, {"error": "找不到来源版本"}
+    if os.path.normcase(src["path"]) == os.path.normcase(rec["path"]):
+        return page, {"same": True}
+    t0 = time.time()
+    try:
+        al = page_align.align(src["path"], rec["path"])
+        newp, conf = page_align.map_page(page, al)
+    except Exception as e:
+        return page, {"error": "对齐失败：%s" % e}
+    return newp, {"from_id": src["id"], "from_page": page, "page": newp,
+                  "confidence": conf, "coverage": al["coverage"],
+                  "textless": al["textless"], "ms": int((time.time() - t0) * 1000)}
 
 
 @app.get("/api/book_page")
@@ -1027,6 +1122,7 @@ def book_page():
         return jsonify(ok=False, msg="书库里没有这个文件"), 404
     if rec["ext"] != ".pdf":
         return jsonify(ok=False, msg="这个格式还不支持翻页", ext=rec["ext"]), 415
+    page, mapped = _map_incoming_page(rec, page)
     try:
         import fitz
         doc = fitz.open(rec["path"])
@@ -1048,10 +1144,16 @@ def book_page():
         if focus and rows:
             clip = page_locate.expand_to_lines(pg, page_locate.box_of(rows))
         pix = pg.get_pixmap(dpi=dpi, clip=clip)
-        return Response(pix.tobytes("png"), mimetype="image/png",
-                        headers={"Cache-Control": "max-age=300",
-                                 "X-Page": str(idx + 1), "X-Pages": str(len(doc)),
-                                 "X-Hl": "1" if quads else "0", "X-Focus": "1" if clip else "0"})
+        hdrs = {"Cache-Control": "max-age=300",
+                "X-Page": str(idx + 1), "X-Pages": str(len(doc)),
+                "X-Hl": "1" if quads else "0", "X-Focus": "1" if clip else "0"}
+        if mapped:
+            hdrs["X-Mapped"] = "1"
+            hdrs["X-Map-Confidence"] = str(mapped.get("confidence") or "")
+            hdrs["X-Map-Coverage"] = str(mapped.get("coverage") or "")
+            hdrs["X-Map-Ms"] = str(mapped.get("ms") or "")
+            hdrs["X-Map-From-Page"] = str(mapped.get("from_page") or "")
+        return Response(pix.tobytes("png"), mimetype="image/png", headers=hdrs)
     except Exception as e:
         return jsonify(ok=False, msg=f"渲染失败：{e}"), 500
 
@@ -1069,12 +1171,14 @@ def book_page_text():
         return jsonify(ok=False, msg="书库里没有这个文件"), 404
     if rec["ext"] != ".pdf":
         return jsonify(ok=False, msg="这个格式还不支持取文本", ext=rec["ext"]), 415
+    page, mapped = _map_incoming_page(rec, page)
     try:
         import fitz
         doc = fitz.open(rec["path"])
         idx = max(0, min(page - 1, len(doc) - 1))
         text = doc[idx].get_text().strip()
-        return jsonify(ok=True, page=idx + 1, pages=len(doc), chars=len(text), text=text)
+        return jsonify(ok=True, page=idx + 1, pages=len(doc), chars=len(text),
+                       text=text, mapped=mapped)
     except Exception as e:
         return jsonify(ok=False, msg=f"取文本失败：{e}"), 500
 

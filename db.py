@@ -158,9 +158,9 @@ def list_items(type_=None):
     c = conn()
     if type_:
         rows = c.execute(
-            "SELECT * FROM items WHERE type=? ORDER BY created_at DESC", (type_,)).fetchall()
+            "SELECT * FROM items WHERE type=? ORDER BY created_at DESC, id DESC", (type_,)).fetchall()
     else:
-        rows = c.execute("SELECT * FROM items ORDER BY created_at DESC").fetchall()
+        rows = c.execute("SELECT * FROM items ORDER BY created_at DESC, id DESC").fetchall()
     c.close()
     return [dict(r) for r in rows]
 

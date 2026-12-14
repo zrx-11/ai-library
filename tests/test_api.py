@@ -103,6 +103,105 @@ def test_book_resolve_flags_versions(client, tmp_path, monkeypatch):
     assert "版本" in d["note"]
 
 
+def test_page_map_unknown_and_bad_args(client, tmp_path, monkeypatch):
+    import book_files
+    monkeypatch.setattr(book_files, "BOOK_DIR", tmp_path / "library")
+    assert client.get("/api/page_map?book=没有这本书&page=1").status_code == 404
+    p = tmp_path / "only.pdf"
+    p.write_bytes(b"%PDF-1.4\n")
+    db.add_item("book", "单版本", "pdf", str(p))
+    assert client.get("/api/page_map?book=单版本&page=1").status_code == 404   # 只有一版
+
+
+def test_page_map_between_versions(client, tmp_path, monkeypatch):
+    """45 页对 44 页：中间插一页，后面整体 +1。"""
+    import book_files
+    import pymupdf as fitz
+    monkeypatch.setattr(book_files, "BOOK_DIR", tmp_path / "library")
+
+    body = ["Alpha section on corpus and baseline.",
+            "Beta section on chunking policy.",
+            "Gamma section on nine configurations.",
+            "Delta section on five walkthrough queries.",
+            "Appendix on reproduction steps."]
+
+    def mk(name, texts):
+        d = fitz.open()
+        for t in texts:
+            pg = d.new_page()
+            pg.insert_text((60, 90), t, fontsize=11)
+        d.save(str(tmp_path / name))
+        d.close()
+        return str(tmp_path / name)
+
+    older = db.add_item("book", "两版书", "pdf", mk("old.pdf", body))
+    newer = db.add_item("book", "两版书", "pdf",
+                        mk("new.pdf", body[:2] + ["Inserted page about drift."] + body[2:]))
+
+    r = client.get("/api/book_resolve?book=两版书").get_json()
+    assert r["ambiguous"] == 2
+    cur = r["current"]
+    other = older if cur == newer else newer      # 不依赖 resolve 挑哪一份
+
+    d = client.get("/api/page_map",
+                   query_string={"book": "两版书", "page": 3, "to": other}).get_json()
+    assert d["ok"] is True, d.get("msg")
+    assert d["from"]["pages"] == 6 and d["to"]["pages"] == 5
+    # 第 3 页是插入页，在旧版里没有对应，只能按锚点推算
+    assert d["target"] == 2 and d["confidence"] == "offset"
+
+    d2 = client.get("/api/page_map",
+                    query_string={"book": "两版书", "page": 4, "to": other}).get_json()
+    assert d2["target"] == 3 and d2["confidence"] == "exact"     # Gamma 页原样保留
+
+    d3 = client.get("/api/page_map",
+                    query_string={"book": "两版书", "page": 6, "to": other}).get_json()
+    assert d3["target"] == 5
+
+    assert client.get("/api/page_map", query_string={"book": "两版书", "page": 0}).status_code == 400
+    assert client.get("/api/page_map", query_string={"book": "两版书", "page": 99}).status_code == 400
+    assert client.get("/api/page_map",
+                      query_string={"book": "两版书", "page": 1, "to": 999999}).status_code == 404
+
+
+def test_book_page_maps_from_other_version(client, tmp_path, monkeypatch):
+    """检索命中的页码来自旧版，打开新版时要自动换算，而不是按数字翻。"""
+    import book_files
+    import pymupdf as fitz
+    monkeypatch.setattr(book_files, "BOOK_DIR", tmp_path / "library")
+
+    body = ["Alpha page about corpus.", "Beta page about chunks.",
+            "Gamma page about configurations.", "Delta page about queries."]
+
+    def mk(name, texts):
+        d = fitz.open()
+        for t in texts:
+            pg = d.new_page()
+            pg.insert_text((60, 90), t, fontsize=11)
+        d.save(str(tmp_path / name))
+        d.close()
+        return str(tmp_path / name)
+
+    old_id = db.add_item("book", "翻页书", "pdf", mk("o.pdf", body))
+    db.add_item("book", "翻页书", "pdf",
+                mk("n.pdf", body[:1] + ["Inserted page."] + body[1:]))
+
+    r = client.get("/api/book_page", query_string={"book": "翻页书", "page": 3, "from": old_id})
+    assert r.status_code == 200
+    assert r.headers["X-Pages"] == "5"
+    assert r.headers["X-Page"] == "4"          # 旧版第 3 页 = 新版第 4 页
+    assert r.headers["X-Mapped"] == "1"
+
+    r2 = client.get("/api/book_page_text", query_string={"book": "翻页书", "page": 3, "from": old_id})
+    d = r2.get_json()
+    assert d["page"] == 4 and "Gamma" in d["text"]
+    assert d["mapped"]["confidence"] == "exact"
+
+    # from 省略时页码不动
+    r3 = client.get("/api/book_page_text", query_string={"book": "翻页书", "page": 3})
+    assert r3.get_json()["page"] == 3 and r3.get_json()["mapped"] is None
+
+
 def test_upload_same_file_twice_reuses_item(client, tmp_path):
     payload = b"upload me twice\n"
     first = client.post("/api/upload_book",
