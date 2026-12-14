@@ -22,6 +22,7 @@ import paths
 import db
 import books
 import book_files
+import dedupe
 import page_locate
 import links
 import weread
@@ -169,6 +170,34 @@ def save_upload(file_storage, folder):
     return path
 
 
+def save_upload_dedup(file_storage, folder):
+    """存上传件；内容与库里已有文件逐字节一致时不落第二份。
+
+    返回 (path, dup)：dup 是命中的 items 记录（dict），没有重复则为 None。
+    先写成 .incoming-临时文件再算哈希，命中就直接删掉临时文件。
+    """
+    folder.mkdir(parents=True, exist_ok=True)
+    ext = Path(file_storage.filename or "file").suffix.lower() or ".bin"
+    tmp = folder / f".incoming-{uuid.uuid4().hex}{ext}"
+    file_storage.save(str(tmp))
+    try:
+        size = tmp.stat().st_size
+        sha = dedupe.sha256_file(str(tmp))
+        dup = dedupe.find_existing(sha, size)
+        if dup:
+            tmp.unlink(missing_ok=True)
+            return Path(dup["path"]), dup
+        path = folder / f"{uuid.uuid4().hex}{ext}"
+        tmp.replace(path)
+        return path, None
+    except Exception:
+        try:
+            tmp.unlink(missing_ok=True)
+        except OSError:
+            pass
+        raise
+
+
 # ---------- 页面 ----------
 @app.get("/")
 def index():
@@ -258,26 +287,71 @@ def upload_book():
     f = request.files.get("file")
     if not f or not f.filename:
         return jsonify(ok=False, msg="未选择文件"), 400
-    path = save_upload(f, UPLOAD_BOOKS)
-    type_, fmt, title = books.probe(str(path), orig_name=f.filename)
-    iid = db.add_item(type_, title, fmt, str(path))
-    ensure_cover(iid)  # PDF/EPUB 自动提取封面
-    out = {"ok": True, "id": iid, "title": title, "fmt": fmt}
+    path, dup = save_upload_dedup(f, UPLOAD_BOOKS)
+    if dup:
+        # 内容完全一样：复用旧条目，标题也以旧条目为准 —— 索引里的 book 名
+        # 是旧标题，换名字会让这本书在检索结果里对不上文件。
+        _type, fmt, _title = books.probe(str(path), orig_name=f.filename)
+        type_ = _type
+        title = dup.get("title") or _title
+        n_chunks = 0
+        try:
+            from rag import meta_probe
+            n_chunks = meta_probe.count_book(title)
+        except Exception:
+            n_chunks = -1
+        out = {"ok": True, "id": dup["id"], "title": title, "fmt": dup.get("fmt") or fmt,
+               "dedup": True, "reused": dup["id"], "indexed_chunks": n_chunks,
+               "msg": "内容与库中 #%d 完全一致，已复用，未新增副本" % dup["id"]}
+        iid = dup["id"]
+        ensure_cover(iid)
+    else:
+        type_, fmt, title = books.probe(str(path), orig_name=f.filename)
+        iid = db.add_item(type_, title, fmt, str(path))
+        ensure_cover(iid)  # PDF/EPUB 自动提取封面
+        out = {"ok": True, "id": iid, "title": title, "fmt": fmt}
     # 可直接入索引的格式：后台队列追加 + 热切换，不用重启服务。
     # txt/md 原样入库；PDF/EPUB 由 rag/extract.py 先抽正文再走同一条流水线。
     suffix = Path(path).suffix.lower()
     if suffix in INDEXABLE_SUFFIXES:
-        if _rag["state"] == "ready":
+        if _rag["state"] != "ready":
+            out.update(indexing=False, index_msg="索引未就绪：先打开一次检索页预热，再上传即可自动接入")
+        elif out.get("dedup") and out.get("indexed_chunks", 0) > 0:
+            # 这本书的块已经在索引里，再追加一次就是重复块，召回会挤掉别的内容
+            out.update(indexing=True,
+                       index_msg="索引里已有该书 %d 块，未重复追加" % out["indexed_chunks"])
+        else:
             ok, msg = _ensure_hotindex().submit(str(path), title, type_, "cuda")
             if ok and suffix in (".pdf", ".epub"):
                 msg = "已入队（先抽取正文，再追加索引）"
             out.update(indexing=ok, index_msg=msg)
-        else:
-            out.update(indexing=False, index_msg="索引未就绪：先打开一次检索页预热，再上传即可自动接入")
     else:
         out.update(indexing=False,
                    index_msg="该格式暂不支持自动入库：支持 txt / md / pdf / epub")
     return jsonify(**out)
+
+
+@app.get("/api/dupes")
+def api_dupes():
+    """按内容哈希列出重复入库的文件：留哪条、删哪些、能省多少字节。只读。"""
+    try:
+        return jsonify(dedupe.scan())
+    except Exception as e:
+        return jsonify(ok=False, msg=f"扫描失败：{type(e).__name__}: {e}"), 500
+
+
+@app.post("/api/dupes/apply")
+def api_dupes_apply():
+    """真正合并重复条目。默认 dry-run，要带 ?dry_run=0 才删文件。"""
+    dry = (request.args.get("dry_run") or "1").lower() not in ("0", "false", "no")
+    try:
+        plan = dedupe.scan()
+        res = dedupe.apply(plan, dry_run=dry)
+        res["plan"] = {k: v for k, v in plan.items() if k != "groups"}
+        res["scan"] = plan.get("groups", [])
+        return jsonify(**res)
+    except Exception as e:
+        return jsonify(ok=False, msg=f"合并失败：{type(e).__name__}: {e}"), 500
 
 
 # ---------- 链接收藏 ----------
@@ -916,6 +990,16 @@ def book_resolve():
             out["pages"] = len(fitz.open(rec["path"]))
         except Exception:
             out["pages"] = 0
+    # 同名多版本：把并列的副本摆出来，别让人以为只有一份
+    try:
+        same = book_files.copies(name)
+    except Exception:
+        same = []
+    out["copies"] = [{"id": c["id"], "created_at": c["created_at"]} for c in same]
+    if len(same) > 1:
+        out["ambiguous"] = len(same)
+        out["note"] = ("同名文件有 %d 个版本（内容不同，去重压不掉），"
+                       "当前展示的是最新一份；引用的页码若来自旧版可能对不上。" % len(same))
     return jsonify(**out)
 
 
