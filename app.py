@@ -1067,8 +1067,10 @@ def page_map():
                       "to": {"id": target["id"], "pages": al["n_b"]}},
                    matched=al["matched"], coverage=al["coverage"],
                    textless=al["textless"],
-                   note=("两版页码按内容对齐：exact 表示该页正文完全相同，"
-                         "offset 是按前后锚点推算，图片型 PDF 只能按页序平移。"))
+                   note=("两版页码按内容对齐：exact 该页正文完全相同，"
+                         "close 略有改动，rewrite 整页被改写但段落对得上，"
+                         "offset 按前后锚点推算（这一页没法确证），"
+                         "图片型 PDF 只能按页序平移。"))
 
 
 def _map_incoming_page(rec, page):
