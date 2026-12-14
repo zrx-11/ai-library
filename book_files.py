@@ -46,11 +46,45 @@ def _root_mtime():
         return None
 
 
+def _read_cache(root_mtime):
+    """读磁盘缓存。书库目录的 mtime 没变就直接用，省掉一次全树扫描。
+
+    真实书库 6,402 个文件，扫一遍要 10 秒左右；每次进程启动都重扫，等于
+    `data/book_files.json` 白写。这里按「根目录相同 + 目录 mtime 相同」认缓存。
+    """
+    if root_mtime is None:
+        return None
+    try:
+        with open(CACHE, "r", encoding="utf-8") as f:
+            d = json.load(f)
+    except (OSError, ValueError):
+        return None
+    if d.get("version") != 1 or d.get("root") != str(BOOK_DIR):
+        return None
+    rm = d.get("root_mtime")
+    if rm is None:
+        return None
+    try:
+        if abs(float(rm) - float(root_mtime)) > 1e-6:
+            return None
+    except (TypeError, ValueError):
+        return None
+    m = d.get("map")
+    return m if isinstance(m, dict) and m else None
+
+
 def build(force=False):
     """扫目录重建映射，返回 {norm书名: 绝对路径}。"""
     rm = _root_mtime()
     if not force and _lock_state["map"] is not None and _lock_state["root_mtime"] == rm:
         return _lock_state["map"]
+    if not force:
+        cached = _read_cache(rm)
+        if cached is not None:
+            _lock_state["map"] = cached
+            _lock_state["root_mtime"] = rm
+            _lock_state["file_mtime"] = time.time()
+            return cached
 
     table = {}
     if BOOK_DIR.is_dir():
@@ -67,8 +101,8 @@ def build(force=False):
     _lock_state["file_mtime"] = time.time()
 
     try:
-        json.dump({"version": 1, "root": str(BOOK_DIR), "built_at": int(time.time()),
-                   "n": len(table), "map": table},
+        json.dump({"version": 1, "root": str(BOOK_DIR), "root_mtime": rm,
+                   "built_at": int(time.time()), "n": len(table), "map": table},
                   open(CACHE, "w", encoding="utf-8"), ensure_ascii=False)
     except OSError:
         pass
@@ -107,23 +141,59 @@ def _from_db(book):
         return None
     for row in rows:
         p = row.get("path") or ""
-        if not p or os.path.splitext(p)[1].lower() not in EXTS or not os.path.exists(p):
+        if not p or os.path.splitext(p)[1].lower() not in EXTS:
             continue
-        t = norm(row.get("title") or "")
-        if t and t in targets:
-            return p
+        # 先比标题再摸磁盘：35 条 book 里有 25 条挂载项，逐个 exists 要 2 秒
+        if norm(row.get("title") or "") not in targets:
+            continue
+        if not os.path.exists(p):
+            continue
+        return p
     # 标题带副标题/版本后缀时，退一步做包含匹配，仍要求长度 >= 4
     for cand in targets:
         if len(cand) < 4:
             continue
         for row in rows:
             p = row.get("path") or ""
-            if not p or os.path.splitext(p)[1].lower() not in EXTS or not os.path.exists(p):
+            if not p or os.path.splitext(p)[1].lower() not in EXTS:
                 continue
             t = norm(row.get("title") or "")
-            if t and (cand in t or t in cand):
+            if t and (cand in t or t in cand) and os.path.exists(p):
                 return p
     return None
+
+
+def copies(book):
+    """同名多版本：items 表里标题能对上本书、路径有效的全部记录。
+
+    去重只能压掉「字节完全相同」的副本；同一本书的不同修订版（页数不同、
+    内容不同）仍在库里并列。翻原书时用哪一份必须让人看见，不能静默挑一条。
+    """
+    targets = {norm(book), norm(_title_of(book))}
+    targets.discard("")
+    if not targets:
+        return []
+    try:
+        import db
+        rows = db.list_items("book")
+    except Exception:
+        return []
+    out = []
+    for row in rows:
+        p = row.get("path") or ""
+        if not p or os.path.splitext(p)[1].lower() not in EXTS:
+            continue
+        # 先比标题再摸磁盘：挂载条目指向 D:\library 下的实体文件，
+        # 逐个 exists 在 25 条上要 2 秒；标题对不上的根本不用碰文件。
+        if norm(row.get("title") or "") not in targets:
+            continue
+        if not os.path.exists(p):
+            continue
+        out.append({"id": int(row["id"]), "path": p,
+                    "size": os.path.getsize(p),
+                    "created_at": row.get("created_at") or ""})
+    out.sort(key=lambda r: r["id"])
+    return out
 
 
 def resolve(book):
