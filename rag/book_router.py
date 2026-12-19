@@ -12,7 +12,7 @@ import re
 from collections import defaultdict
 from pathlib import Path
 
-DATA = Path("D:/AI-Projects/ai-library/data")
+DATA = Path("D:/03-AI/codex/人工智能导论_大作业/ai-library/data")
 IDX = DATA / "index_v2"
 
 

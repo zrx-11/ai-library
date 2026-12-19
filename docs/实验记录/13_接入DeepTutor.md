@@ -62,7 +62,7 @@ ai-library 的每条命中带 `book / chapter / page_start / page_end / text / v
 
 ```powershell
 # 书库侧先起来
-cd D:\AI-Projects\ai-library
+cd D:\03-AI\codex\人工智能导论_大作业\ai-library
 $env:PORT="5077"; venv\Scripts\python.exe app.py
 
 # DeepTutor 侧

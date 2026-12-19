@@ -15,7 +15,7 @@ import json
 import pickle
 import re
 
-BASE = r"D:\AI-Projects\ai-library"
+BASE = r"D:\03-AI\codex\人工智能导论_大作业\ai-library"
 V3 = BASE + r"\data\corpus\eval_queries_v3.jsonl"
 TEXTS = BASE + r"\data\corpus\chunk_texts.pkl"
 OUT = BASE + r"\data\eval_v3_leak.json"

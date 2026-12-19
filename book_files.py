@@ -16,7 +16,7 @@ from pathlib import Path
 
 import paths
 
-BOOK_DIR = Path(os.environ.get("AILIB_BOOK_DIR") or r"D:\library\书库")
+BOOK_DIR = Path(os.environ.get("AILIB_BOOK_DIR") or r"D:\03-AI\codex\人工智能导论_大作业\语料库\书库")
 CACHE = paths.DATA_ROOT / "book_files.json"
 EXTS = {".pdf", ".epub", ".txt", ".docx", ".doc", ".md"}
 _SUFFIX = re.compile(r"(书签带目录|扫描版|高清版|完整版|中文版|第[一二三四五六七八九十0-9]+版)$")

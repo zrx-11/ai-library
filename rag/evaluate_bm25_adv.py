@@ -16,7 +16,7 @@ import numpy as np
 
 from .bm25_eval import BOOKF, PAPF, QFILE, TOKS, h, tok_ids, score_one
 
-DATA = Path(r"D:\AI-Projects\ai-library\data")
+DATA = Path(r"D:\03-AI\codex\人工智能导论_大作业\ai-library\data")
 IDX = DATA / "index_v2"
 OUT = DATA / "eval_bm25_adv.json"
 K1, B = 1.2, 0.75

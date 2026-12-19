@@ -2,7 +2,7 @@ Option Explicit
 Dim sh, base, logDir, fso
 Set sh = CreateObject("WScript.Shell")
 Set fso = CreateObject("Scripting.FileSystemObject")
-base = "D:\AI-Projects\ai-library"
+base = "D:\03-AI\codex\人工智能导论_大作业\ai-library"
 sh.CurrentDirectory = base
 
 logDir = base & "\logs"

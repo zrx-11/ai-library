@@ -1,7 +1,7 @@
 """book_files.resolve 的回归测试：书库路径优先，上传件回 items 表兜底。
 
 上传路由用 UUID 保存文件，文件名里没有书名；检索结果只有书名，若只扫
-`D:\\library\\书库`，上传的 PDF 就永远折不回路径，“看原书”会 404。
+`D:\\03-AI\\codex\\人工智能导论_大作业\\语料库\\书库`，上传的 PDF 就永远折不回路径，“看原书”会 404。
 """
 import db
 import book_files

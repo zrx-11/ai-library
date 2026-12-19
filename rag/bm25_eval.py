@@ -14,7 +14,7 @@ from multiprocessing import Pool
 from pathlib import Path
 from zlib import crc32
 
-DATA = Path(r"D:\AI-Projects\ai-library\data")
+DATA = Path(r"D:\03-AI\codex\人工智能导论_大作业\ai-library\data")
 BOOKF = DATA / "corpus" / "book_chunks_v2.jsonl"
 PAPF = DATA / "corpus" / "paper_chunks.jsonl"
 QFILE = DATA / "corpus" / "eval_queries_v2.jsonl"
