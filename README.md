@@ -30,7 +30,7 @@
 | 🍅 番茄小说 | 粘贴链接，章节目录本地化，点章节跳原网页 | f2（a_bogus 签名） |
 | 🧮 题目库 | 拍照或上传题图，OCR 识别成 LaTeX 存档，可手动修正，可切换识别模型 | GLM-OCR 0.9B / Xiaomi-OCR-0 0.8B（界面可选）/ pix2tex（兜底） |
 | 🤖 内嵌 Agent | 对当前书、文章、题目提问，上下文来自本地书库 | openai 兼容接口 + Chroma 本地向量 |
-| 🧠 DeepTutor（可选） | OCR 出来的 LaTeX 一键发给开源解题 Agent | deeptutor，独立目录安装 |
+| 🧠 DeepTutor（内置） | 检索结果就地深度解题 / 问答的学习助手，随项目根 `DeepTutor\\` 内置 | deeptutor（独立 venv），由书库桥接调用 |
 | 📁 文件夹挂载 | 挂载本地文件夹批量入库，引用式不复制，文件缺失时灰显 | 自研，参考 Kavita 的挂载模型 |
 | 🔎 全文检索（课程实验） | 33.7 万块统一索引检索页，书与论文同库，词法召回 + 交叉编码器重排 | bge-m3、bge-reranker-v2-m3、FAISS |
 
@@ -181,9 +181,9 @@ pix2tex 留作兜底：只认纯公式图，4 张里只对 1 张（a→∂、c/d
 
 它和直接问通用助手的区别有三点：一是读写本地数据库，上下文来自你的书库；二是提示词限定只依据本地内容作答，找不到就说找不到；三是接口走 openai 协议，换模型只改三个配置项。
 
-### 7. DeepTutor 对接（可选）
+### 7. DeepTutor 对接（内置）
 
-开源解题 Agent `deeptutor` 与书库解耦。OCR 出的 LaTeX 一键发给 DeepTutor CLI，答案回填。DeepTutor 要独立 venv，避免和书库的 transformers 版本打架，步骤见 `DEEPTUTOR_SETUP.md`。
+开源解题 Agent `deeptutor` **已内置在项目根目录 `DeepTutor\\`**（与 `ai-library\\` 同级，独立 venv `.venv-dt`），书库脚本自动用相对位置 `..\\DeepTutor`，不需要外部绝对路径；`start-ailib.ps1` / `app.py` 会设好 `DEEPTUTOR_ROOT` 与 `DEEPTUTOR_PYTHON`。检索结果可就地问 DeepTutor、题目 OCR 的 LaTeX 可一键发给 DeepTutor CLI。原始独立安装说明见 `DEEPTUTOR_SETUP.md`（仅换机重装时参考）。
 
 ### 8. 文件夹挂载
 

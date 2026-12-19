@@ -1,4 +1,4 @@
-﻿"""app.py — 个人书库 Flask 应用（入口：双击 start.bat，或 python app.py）"""
+"""app.py — 个人书库 Flask 应用（入口：双击 start.bat，或 python app.py）"""
 import os
 import gc
 import re
@@ -37,6 +37,9 @@ if getattr(sys, "frozen", False):
     APP_DIR = Path(getattr(sys, "_MEIPASS"))
 else:
     APP_DIR = Path(__file__).parent
+
+# DeepTutor 内置在项目根目录：<项目根>/DeepTutor（与 ai-library 同级）
+DEFAULT_DT_ROOT = str(APP_DIR.parent / "DeepTutor")
 
 
 def lan_ip():
@@ -1297,7 +1300,7 @@ def _bind_scoped_kb(book: str) -> str:
     pydantic 拒掉），所以限书只能落在 KB 条目自己的 book 字段上。
     固定复用同一个 KB 名字反复改写，避免每问一本书就多注册一个库。
     """
-    cfg = os.path.join(os.environ.get("DEEPTUTOR_ROOT", r"D:\AI-Projects\DeepTutor"),
+    cfg = os.path.join(os.environ.get("DEEPTUTOR_ROOT", DEFAULT_DT_ROOT),
                        "data", "knowledge_bases", "kb_config.json")
     with open(cfg, "r", encoding="utf-8") as f:
         data = json.load(f)
@@ -1325,7 +1328,7 @@ def _bind_scoped_kb(book: str) -> str:
 
 def _ask_argv(q: str, kb: str, book: str, session: str | None = None):
     """组装一次 DeepTutor 单轮问答的命令行。返回 (cmd, kb, dt_root)。"""
-    dt_root = os.environ.get("DEEPTUTOR_ROOT", r"D:\AI-Projects\DeepTutor")
+    dt_root = os.environ.get("DEEPTUTOR_ROOT", DEFAULT_DT_ROOT)
     dt_py = os.environ.get("DEEPTUTOR_PYTHON",
                            os.path.join(dt_root, ".venv-dt", "Scripts", "python.exe"))
     if not os.path.exists(dt_py):
@@ -1364,7 +1367,7 @@ class _DTWorker:
         self._lock = threading.Lock()
 
     def _argv(self):
-        dt_root = os.environ.get("DEEPTUTOR_ROOT", r"D:\AI-Projects\DeepTutor")
+        dt_root = os.environ.get("DEEPTUTOR_ROOT", DEFAULT_DT_ROOT)
         dt_py = os.environ.get("DEEPTUTOR_PYTHON",
                                os.path.join(dt_root, ".venv-dt", "Scripts", "python.exe"))
         if not os.path.exists(dt_py):

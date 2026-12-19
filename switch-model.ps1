@@ -1,7 +1,8 @@
 ﻿param([string]$Name, [switch]$Restart)
 
 $ErrorActionPreference = 'Stop'
-$catalog = 'D:\AI-Projects\DeepTutor\data\user\settings\model_catalog.json'
+$dtRoot = if ($env:DEEPTUTOR_ROOT) { $env:DEEPTUTOR_ROOT } else { Join-Path (Split-Path -Parent $PSScriptRoot) 'DeepTutor' }
+$catalog = Join-Path $dtRoot 'data\user\settings\model_catalog.json'
 
 if (-not (Test-Path $catalog)) {
     Write-Host "[错误] 没找到 $catalog" -ForegroundColor Red

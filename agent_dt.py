@@ -1,6 +1,6 @@
 """agent_dt.py — DeepTutor 桥接：书库后端 → deeptutor CLI
 用法：dt_run(capability, message, timeout, extra) -> {"ok": bool, "text": str}
-说明：DeepTutor 独立安装于 C:\\Users\\asus\\Desktop\\DeepTutor（venv .venv-dt）。
+说明：DeepTutor 内置在项目根目录 `<项目根>\\DeepTutor`（venv .venv-dt），与 ai-library 同级。
       --format json 输出为 NDJSON 事件流，最终回答在 metadata.call_role=="finish" 的块中。
       已核实（deeptutor_cli/common.py stream_turn_as_json）：每行一个 json.dumps 事件。
 """
@@ -8,11 +8,15 @@ import subprocess
 import json
 import os
 
-# DeepTutor 安装位置：默认本机路径；可通过环境变量覆盖（clone 到别的机器时用）
-#   set AILIB_DT_HOME=D:\deeptutor
-#   set AILIB_DT_EXE=D:\deeptutor\.venv-dt\Scripts\deeptutor.exe
-DT_HOME = os.environ.get("AILIB_DT_HOME", r"C:\Users\asus\Desktop\DeepTutor")
-DT_EXE = os.environ.get("AILIB_DT_EXE", os.path.join(DT_HOME, ".venv-dt", "Scripts", "deeptutor.exe"))
+# DeepTutor 内置在项目根目录：<项目根>\DeepTutor（与 ai-library 同级）。
+# 可用环境变量覆盖：AILIB_DT_HOME / DEEPTUTOR_ROOT（目录）、
+# AILIB_DT_PYTHON / DEEPTUTOR_PYTHON（解释器）、AILIB_DT_EXE（旧入口）。
+_HERE = os.path.dirname(os.path.abspath(__file__))
+_DEFAULT_DT_HOME = os.path.join(os.path.dirname(_HERE), "DeepTutor")
+DT_HOME = os.environ.get("AILIB_DT_HOME") or os.environ.get("DEEPTUTOR_ROOT") or _DEFAULT_DT_HOME
+DT_PY = os.environ.get("AILIB_DT_PYTHON") or os.environ.get("DEEPTUTOR_PYTHON") or os.path.join(
+    DT_HOME, ".venv-dt", "Scripts", "python.exe")
+DT_EXE = os.environ.get("AILIB_DT_EXE") or DT_PY
 
 
 def _parse_ndjson(out: str) -> str:
@@ -59,7 +63,10 @@ def dt_run(capability: str, message: str, timeout: int = 300, extra=None):
     try:
         env = dict(os.environ)
         env["DEEPTUTOR_HOME"] = DT_HOME
-        cmd = [DT_EXE, "run", capability, message, "-l", "zh", "--format", "json"]
+        if os.environ.get("AILIB_DT_EXE"):
+            cmd = [DT_EXE, "run", capability, message, "-l", "zh", "--format", "json"]
+        else:
+            cmd = [DT_PY, "-m", "deeptutor_cli", "run", capability, message, "-l", "zh", "--format", "json"]
         for k, v in (extra or {}).items():
             cmd += [f"--{k}", str(v)]
         p = subprocess.run(
@@ -67,6 +74,20 @@ def dt_run(capability: str, message: str, timeout: int = 300, extra=None):
             cwd=DT_HOME, env=env, encoding="utf-8", errors="replace",
         )
         out = (p.stdout or "") + (p.stderr or "")
+        # CLI 在模型 401/限流等失败时仍可能返回退出码 0，但会输出 type=error 事件；
+        # 优先把它报告为失败，避免把错误文本当成正常回答。
+        for line in out.splitlines():
+            line = line.strip()
+            if not line.startswith("{"):
+                continue
+            try:
+                ev = json.loads(line)
+            except Exception:
+                continue
+            if isinstance(ev, dict) and ev.get("type") == "error":
+                msg = str(ev.get("content") or ev.get("text") or "").strip()
+                if msg:
+                    return {"ok": False, "text": msg}
         text = _parse_ndjson(out)
         if not text:
             for line in reversed(out.splitlines()):
@@ -86,7 +107,7 @@ def dt_run(capability: str, message: str, timeout: int = 300, extra=None):
     except subprocess.TimeoutExpired:
         return {"ok": False, "text": f"DeepTutor 调用超时（>{timeout}s）。模型未配置或服务未启动？"}
     except FileNotFoundError:
-        return {"ok": False, "text": "未找到 deeptutor.exe，请先完成 DeepTutor 安装。"}
+        return {"ok": False, "text": f"未找到 DeepTutor 解释器：{DT_PY}（应位于项目根 DeepTutor\\.venv-dt）"}
     except Exception as e:
         return {"ok": False, "text": f"桥接失败：{type(e).__name__}: {e}"}
 

@@ -10,4 +10,8 @@ if (-not $old) {
 }
 
 Stop-Process -Id $old -Force -ErrorAction SilentlyContinue
+for ($i = 0; $i -lt 20; $i++) {
+    Start-Sleep -Milliseconds 300
+    if (-not (Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue)) { break }
+}
 if (-not $Quiet) { Write-Host "已停止（PID $old）。" }

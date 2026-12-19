@@ -17,7 +17,7 @@ if (-not (Test-Path $py)) {
     exit 1
 }
 
-$dt = 'D:\AI-Projects\DeepTutor'
+$dt = if ($env:DEEPTUTOR_ROOT) { $env:DEEPTUTOR_ROOT } else { Join-Path (Split-Path -Parent $root) 'DeepTutor' }
 $dtPy = Join-Path $dt '.venv-dt\Scripts\python.exe'
 if (-not (Test-Path $dtPy)) {
     Say "[警告] 没找到 DeepTutor：$dt" 'Yellow'
@@ -38,6 +38,8 @@ $env:PYTHONIOENCODING = 'utf-8'
 $env:AILIB_OPEN_BROWSER = '1'
 $env:DEEPTUTOR_ROOT = $dt
 $env:DEEPTUTOR_PYTHON = $dtPy
+$env:AILIB_DT_HOME = $dt
+$env:AILIB_DT_PYTHON = $dtPy
 # DeepTutor 会话进程空闲多久自己退出（秒）。不设默认 360；想更"来去匆匆"可以改小。
 $env:AILIB_SIDECAR_IDLE = '360'
 # 单次模型调用等多久没新字就判失败并重试（秒）。DeepTutor 默认写死 90，

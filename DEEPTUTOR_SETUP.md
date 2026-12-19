@@ -1,5 +1,7 @@
 # DeepTutor 接入 ai-library 实施方案（最佳方案版）
 
+> 当前状态（2026-12-19）：DeepTutor **已内置在项目根 `DeepTutor\`**（与 `ai-library\` 同级，`DeepTutor\.venv-dt`），`ai-library` 启动脚本与 `app.py` 默认按相对位置 `..\DeepTutor` 解析；旧文里的 `D:\AI-Projects\DeepTutor` / Desktop 路径仅为历史安装记录，不再是当前默认。
+
 > 结论：DeepTutor（港大 HKUDS 开源，Apache-2.0，35k★）**可接入**。它不是可嵌入 Flask 的库，而是独立 Web 产品（FastAPI 后端 + Next.js 前端），采用「独立安装 + 桥接」方式。
 > 用户已确认：**DeepSeek API**（OpenAI 兼容，完全支持）+ **Node.js 已安装** + **两方案并存**。
 

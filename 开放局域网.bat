@@ -8,5 +8,3 @@ if errorlevel 1 (
   echo 提权被取消或没跑起来。可以手动：右键「allow-lan.ps1」用管理员 PowerShell 运行。
   pause
 )
-</content>
-</invoke>
