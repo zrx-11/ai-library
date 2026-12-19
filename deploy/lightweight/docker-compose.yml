@@ -1,0 +1,21 @@
+# ai-library 轻量版 Docker Compose
+# 适用于 2 核 4G 服务器、只部署个人书库（Flask + SQLite + 远程 API）。
+# 注意：本镜像不包含 DeepTutor；需要学习助手时请用 docs/轻量版部署.md 的原生 systemd 路线，
+# 或在宿主机另行运行 DeepTutor 并自行改造网络访问。
+services:
+  ai-library:
+    build:
+      context: ../..
+      dockerfile: deploy/lightweight/Dockerfile
+    image: ai-library-lightweight:latest
+    container_name: ai-library-lightweight
+    restart: unless-stopped
+    env_file:
+      - .env
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - ./data:/data
+      - ./books:/books
+    mem_limit: 1500m
+    cpus: 1.5

@@ -2,6 +2,15 @@
 
 课程项目将本地书架和“知枢”研读台连在一起。用户可以查古文出处、定位原句、对照讲义、给结论保留引文，也能把文件、链接和笔记放进自己的书架。以下命令以当前源码目录为工作目录，适用于 Python 3.12。先完整解压 ZIP。
 
+## 两个版本入口
+
+同一份源码通过部署方式区分两个版本，无需维护两套代码：
+
+| 版本 | 适用环境 | 入口 |
+| --- | --- | --- |
+| **Windows 完整版** | 本机 Windows，保留本地 OCR、本地向量检索与 DeepTutor 完整配置 | [Windows 完整版说明](deploy/windows-full/README.md)，根目录 `start-ailib.bat` / `run_local.py` |
+| **Linux 服务器轻量版** | 2 核 4G 服务器常驻，本地模型关闭/替换为 API | [轻量版部署](docs/轻量版部署.md)，`AILIB_LIGHTWEIGHT=1` 与 `deploy/lightweight/` |
+
 ## 路径一　无需安装第三方库
 
 ```powershell

@@ -1,0 +1,12 @@
+# Caddy 反向代理示例：把 ailib.example.com 换成你的域名，Caddy 自动申请 HTTPS。
+# 应用自身通过 AILIB_PASSWORD 做 Basic Auth，所以这里不用重复配置 basic_auth。
+ailib.example.com {
+    encode zstd gzip
+    reverse_proxy 127.0.0.1:8000 {
+        flush_interval -1
+    }
+    header {
+        Strict-Transport-Security "max-age=31536000"
+        X-Content-Type-Options "nosniff"
+    }
+}

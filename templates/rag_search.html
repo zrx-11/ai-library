@@ -286,6 +286,10 @@ async function poll() {
       $('status').className = 'status err';
       $('status').textContent = '索引加载失败：' + (s.error || '未知错误');
       $('go').disabled = true;
+    } else if (s.state === 'disabled') {
+      $('status').className = 'status err';
+      $('status').textContent = s.note || '轻量模式已关闭本地向量检索';
+      $('go').disabled = true;
     } else {
       $('status').textContent = '正在加载索引，首次需要 1–2 分钟……';
       setTimeout(poll, 2000);

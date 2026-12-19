@@ -9,20 +9,36 @@ import threading
 from collections import Counter
 
 from db import get_setting, conn
+import lightweight
 
 # ---------- L2 向量检索（懒加载，缺依赖自动降级 L1） ----------
+# 轻量模式：禁止导入 fastembed，只允许已安装的 chromadb + 远程 embedding API；
+# 没配远程 API 或没装 chromadb 时自动退回 L1 规则检索。
 _VEC_OK = False
-try:
-    import chromadb
-    from fastembed import TextEmbedding
-    _VEC_OK = True
-except Exception:
-    _VEC_OK = False
+if lightweight.enabled():
+    try:
+        import chromadb  # noqa: F401
+        _VEC_OK = lightweight.embedding_configured()
+    except Exception:
+        _VEC_OK = False
+else:
+    try:
+        import chromadb
+        from fastembed import TextEmbedding
+        _VEC_OK = True
+    except Exception:
+        _VEC_OK = False
 
 _embed_model = None
 _collection = None
 _lock = threading.Lock()
 _VEC_DIR = None  # app 启动时注入：BASE / "data" / "vector"
+
+
+def _vec_ready() -> bool:
+    if not _VEC_OK:
+        return False
+    return True if not lightweight.enabled() else lightweight.embedding_configured()
 
 STOPWORDS = set("的了吗呢吧啊哦嗯这那一是有和我你他她它在与及或了着过个就要都地得").union(
     set("请问帮我关于什么怎么为什么如何哪些介绍一下总结解释分析谈谈你觉得可以").union(set("\n\r\t ")))
@@ -36,13 +52,29 @@ def set_vec_dir(path):
 def _get_embed():
     global _embed_model
     if _embed_model is None:
+        from fastembed import TextEmbedding
         _embed_model = TextEmbedding("BAAI/bge-small-zh-v1.5")
     return _embed_model
 
 
+def _embed_texts(texts):
+    """统一 embedding 入口：轻量走远程 API，本地仍用 fastembed。"""
+    if lightweight.enabled():
+        return lightweight.embed_texts(texts)
+    return [v.astype("float32").tolist() for v in _get_embed().embed(texts)]
+
+
+def _vec_unavailable_msg() -> str:
+    if lightweight.enabled():
+        if not lightweight.embedding_configured():
+            return "轻量模式：未配置远程 embedding（AILIB_EMBEDDING_*），已用关键词检索兜底"
+        return "轻量模式：未安装 chromadb，已用关键词检索兜底（pip install chromadb 可启用远程向量检索）"
+    return "向量库未安装（pip install chromadb fastembed），已用规则检索兜底"
+
+
 def _get_collection():
     global _collection
-    if not _VEC_OK or not _VEC_DIR:
+    if not _vec_ready() or not _VEC_DIR:
         return None
     if _collection is None:
         with _lock:
@@ -55,8 +87,8 @@ def _get_collection():
 
 def index_all(force=False):
     """把全部条目的标题+标签+正文摘要向量化入库（幂等：按 id 去重）"""
-    if not _VEC_OK:
-        return 0, "向量库未安装（pip install chromadb fastembed），已用规则检索兜底"
+    if not _vec_ready():
+        return 0, _vec_unavailable_msg()
     col = _get_collection()
     if col is None:
         return 0, "向量目录未初始化"
@@ -92,8 +124,7 @@ def index_all(force=False):
         metas.append({"id": iid, "title": title, "fmt": r["fmt"], "tags": tags})
     if not docs:
         return len(old_set), f"无需新增（已有 {len(old_set)} 条向量）"
-    model = _get_embed()
-    embs = [v.astype("float32").tolist() for v in model.embed(docs)]
+    embs = _embed_texts(docs)
     for i in range(0, len(ids), 64):
         col.upsert(ids=ids[i:i + 64], documents=docs[i:i + 64],
                    embeddings=embs[i:i + 64], metadatas=metas[i:i + 64])
@@ -102,13 +133,13 @@ def index_all(force=False):
 
 def _vector_retrieve(question, top_k=8):
     """L2：语义相似度 top-k → [dict(id,title,tags,score,snippet)]；失败返回 None"""
-    if not _VEC_OK:
+    if not _vec_ready():
         return None
     try:
         col = _get_collection()
         if col is None:
             return None
-        q = list(_get_embed().embed([question]))[0].astype("float32").tolist()
+        q = _embed_texts([question])[0]
         res = col.query(query_embeddings=[q], n_results=min(top_k * 2, 50),
                         include=["documents", "metadatas", "distances"])
         out = []
@@ -180,7 +211,7 @@ def _rule_retrieve(question, top_n=8):
 def build_context(question, top_k=8):
     """返回 (context_text, retrieval_meta)：
     retrieval_meta 用于前端展示“命中了哪几本书/题目”（答辩可演示 RAG 链路）"""
-    vec = _vector_retrieve(question, top_k) if _VEC_OK else None
+    vec = _vector_retrieve(question, top_k) if _vec_ready() else None
     rule = _rule_retrieve(question, top_k)
     merged, seen = [], set()
     for src in (vec, rule):   # 向量优先，规则补充

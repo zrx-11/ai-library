@@ -1,5 +1,12 @@
 data/
+deploy/lightweight/data/
+deploy/lightweight/books/
+deploy/lightweight/.env
 venv/
+.venv/
+models/
+logs/
+.env
 dist/
 build/
 __pycache__/

@@ -14,8 +14,18 @@ import os
 _HERE = os.path.dirname(os.path.abspath(__file__))
 _DEFAULT_DT_HOME = os.path.join(os.path.dirname(_HERE), "DeepTutor")
 DT_HOME = os.environ.get("AILIB_DT_HOME") or os.environ.get("DEEPTUTOR_ROOT") or _DEFAULT_DT_HOME
-DT_PY = os.environ.get("AILIB_DT_PYTHON") or os.environ.get("DEEPTUTOR_PYTHON") or os.path.join(
-    DT_HOME, ".venv-dt", "Scripts", "python.exe")
+
+
+def default_dt_python(dt_home: str) -> str:
+    """未显式指定解释器时，兼容 Windows Scripts/python.exe 与 Linux bin/python。"""
+    win = os.path.join(dt_home, ".venv-dt", "Scripts", "python.exe")
+    nix = os.path.join(dt_home, ".venv-dt", "bin", "python")
+    if os.name == "nt":
+        return win if os.path.exists(win) or not os.path.exists(nix) else nix
+    return nix if os.path.exists(nix) or not os.path.exists(win) else win
+
+
+DT_PY = os.environ.get("AILIB_DT_PYTHON") or os.environ.get("DEEPTUTOR_PYTHON") or default_dt_python(DT_HOME)
 DT_EXE = os.environ.get("AILIB_DT_EXE") or DT_PY
 
 
@@ -131,7 +141,7 @@ def dt_run(capability: str, message: str, timeout: int = 300, extra=None):
     except subprocess.TimeoutExpired:
         return {"ok": False, "text": f"DeepTutor 调用超时（>{timeout}s）。模型未配置或服务未启动？"}
     except FileNotFoundError:
-        return {"ok": False, "text": f"未找到 DeepTutor 解释器：{DT_PY}（应位于项目根 DeepTutor\\.venv-dt）"}
+        return {"ok": False, "text": f"未找到 DeepTutor 解释器：{DT_PY}（应位于 DeepTutor/.venv-dt 下，可用 DEEPTUTOR_PYTHON 覆盖）"}
     except Exception as e:
         return {"ok": False, "text": f"桥接失败：{type(e).__name__}: {e}"}
 

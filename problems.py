@@ -20,7 +20,13 @@
 import importlib.util
 import os
 
+import lightweight
+
 _backend_env = (os.environ.get("AILIB_OCR_BACKEND") or "auto").strip().lower()
+
+
+def _is_off() -> bool:
+    return lightweight.enabled() or _backend_env == "off"
 
 _ocr = None            # pix2tex 的 LatexOCR 实例（懒加载）
 _OCR_STATE = None      # None=未尝试 / True=模型已加载 / False=确认不可用
@@ -60,6 +66,8 @@ def _module(key):
 
 
 def backend_available(key: str) -> bool:
+    if _is_off():
+        return False
     if key == "pix2tex":
         if _OCR_STATE is False:
             return False
@@ -72,6 +80,8 @@ def backend_available(key: str) -> bool:
 
 def ocr_backend():
     """这次会用哪个后端（按环境变量或优先级挑）。"""
+    if _is_off():
+        return "off"
     if _backend_env in _BACKENDS:
         return _backend_env
     for key in _ORDER:
@@ -82,11 +92,16 @@ def ocr_backend():
 
 def ocr_name(backend=None):
     """给人看的名字，页面上显示用。"""
-    return _BACKENDS.get(backend or ocr_backend(), (None, "pix2tex"))[1]
+    key = backend or ocr_backend()
+    if key == "off":
+        return "轻量模式（未启用本地 OCR）"
+    return _BACKENDS.get(key, (None, "pix2tex"))[1]
 
 
 def list_backends():
     """前端下拉框用：每个后端能不能跑、缺什么。"""
+    if _is_off():
+        return []
     out = []
     for key in _ORDER:
         ok = backend_available(key)
@@ -100,6 +115,8 @@ def list_backends():
 
 
 def _missing_text(key: str) -> str:
+    if _is_off():
+        return "轻量模式已关闭本地 OCR 模型"
     if key == "pix2tex":
         miss = _missing_deps()
         return ("缺少依赖：" + "、".join(miss)) if miss else ""
@@ -148,6 +165,8 @@ def ocr_missing(backend=None):
 
 def ocr_latex(img_path, mode=None, backend=None):
     """图片路径 → LaTeX / 文本。首次调用会加载模型（慢，仅一次）。"""
+    if _is_off():
+        raise RuntimeError("轻量模式已关闭本地 OCR 模型；图片已存档，如需识别请接远程视觉 API")
     key = backend or ocr_backend()
     if key != "pix2tex":
         mod = _module(key)

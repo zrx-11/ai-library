@@ -1,0 +1,24 @@
+[Unit]
+Description=ai-library lightweight (ZhiShu personal library)
+Documentation=https://github.com/zrx-11/ai-library
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# 按实际用户名修改；建议专用低权限用户
+User=ailib
+Group=ailib
+WorkingDirectory=/opt/ai-library
+EnvironmentFile=/opt/ai-library/.env
+ExecStart=/opt/ai-library/venv/bin/gunicorn -w 1 -k gthread --threads 4 --timeout 120 --bind 127.0.0.1:8000 app:app
+Restart=always
+RestartSec=3
+# 2 核 4G：用 MemoryHigh/MemoryMax 限制单进程内存；同时建议开 2GB swap
+MemoryHigh=1200M
+MemoryMax=1600M
+KillSignal=SIGTERM
+TimeoutStopSec=30
+
+[Install]
+WantedBy=multi-user.target

@@ -31,6 +31,7 @@ import links
 import weread
 import agent
 import fanqie
+import lightweight
 from problems import (list_backends, ocr_available, ocr_backend, ocr_latex,
                       ocr_missing, ocr_name)
 
@@ -42,6 +43,25 @@ else:
 
 # DeepTutor 内置在项目根目录：<项目根>/DeepTutor（与 ai-library 同级）
 DEFAULT_DT_ROOT = str(APP_DIR.parent / "DeepTutor")
+
+
+def _dt_python_path(dt_root: str) -> str:
+    """DeepTutor 解释器：优先环境变量，其次按 Windows / Linux venv 目录猜。"""
+    env_py = os.environ.get("DEEPTUTOR_PYTHON") or os.environ.get("AILIB_DT_PYTHON")
+    if env_py:
+        return env_py
+    win = os.path.join(dt_root, ".venv-dt", "Scripts", "python.exe")
+    nix = os.path.join(dt_root, ".venv-dt", "bin", "python")
+    if os.name == "nt":
+        return win if os.path.exists(win) or not os.path.exists(nix) else nix
+    return nix if os.path.exists(nix) or not os.path.exists(win) else win
+
+
+def _lightweight_rag_disabled():
+    return jsonify(
+        ok=False,
+        msg="轻量模式已关闭本地向量检索（bge-m3 / 重排模型）；请使用书架基础阅读与 DeepTutor 学习助手",
+        state="disabled"), 503
 
 
 def lan_ip():
@@ -75,6 +95,8 @@ app.jinja_env.auto_reload = True
 @app.before_request
 def _auth_guard():
     """设置了 AILIB_PASSWORD 时启用 HTTP Basic 认证；本地默认不启用"""
+    if request.path == "/api/health":
+        return None
     pwd = os.environ.get("AILIB_PASSWORD")
     if not pwd:
         return None
@@ -90,6 +112,11 @@ study.register(app)
 UPLOAD_BOOKS.mkdir(parents=True, exist_ok=True)
 UPLOAD_PROBLEMS.mkdir(parents=True, exist_ok=True)
 COVERS.mkdir(parents=True, exist_ok=True)
+
+
+@app.get("/api/health")
+def api_health():
+    return jsonify(ok=True, service="ai-library", lightweight=lightweight.enabled())
 
 
 def cover_path(iid):
@@ -136,6 +163,9 @@ def ensure_missing_covers():
 
 # 启动时后台建立向量索引（bge-small-zh 本地模型，不阻塞启动）
 def _bg_index():
+    if lightweight.enabled():
+        print("[lightweight] 轻量模式：跳过本地向量索引、批量补封面与 RAG 预热", flush=True)
+        return
     try:
         agent.set_vec_dir(str(DATA_ROOT / "vector"))
         n, msg = agent.index_all()
@@ -271,6 +301,11 @@ def api_ocr_status():
     d = {"backend": ocr_backend(), "backend_name": ocr_name(),
          "available": ocr_available(), "missing": ocr_missing(),
          "engines": list_backends()}
+    if lightweight.enabled():
+        # 不 import 本地 OCR 模块，避免连带加载 torch/transformers
+        d["glm"] = {"disabled": True}
+        d["xiaomi"] = {"disabled": True}
+        return jsonify(d)
     for key, mod_name in (("glm", "ocr_vlm"), ("xiaomi", "ocr_xiaomi")):
         try:
             d[key] = importlib.import_module(mod_name).stats()
@@ -360,7 +395,10 @@ def upload_book():
     # txt/md 原样入库；PDF/EPUB 由 rag/extract.py 先抽正文再走同一条流水线。
     suffix = Path(path).suffix.lower()
     if suffix in INDEXABLE_SUFFIXES:
-        if _rag["state"] != "ready":
+        if lightweight.enabled():
+            out.update(indexing=False,
+                       index_msg="轻量模式已关闭本地向量索引：书籍已保存，可正常阅读与检索书名")
+        elif _rag["state"] != "ready":
             out.update(indexing=False, index_msg="索引未就绪：先打开一次检索页预热，再上传即可自动接入")
         elif out.get("dedup") and out.get("indexed_chunks", 0) > 0:
             # 这本书的块已经在索引里，再追加一次就是重复块，召回会挤掉别的内容
@@ -473,6 +511,10 @@ def upload_problem():
     if engine and engine not in ("glm", "xiaomi", "pix2tex"):
         engine = None
     path = save_upload(f, UPLOAD_PROBLEMS)
+    if lightweight.enabled():
+        iid = db.add_item("problem", f.filename, "problem", str(path), "", tags="待OCR")
+        return jsonify(ok=True, id=iid, title=f.filename, latex="", engine=ocr_name(),
+                       warn="轻量模式已关闭本地 OCR，图片已存档；可在本地完整版识别或接入远程视觉 API")
     if not ocr_available(engine):
         iid = db.add_item("problem", f.filename, "problem", str(path), "", tags="待OCR")
         return jsonify(ok=True, id=iid, title=f.filename, latex="", engine=ocr_name(engine),
@@ -988,6 +1030,11 @@ def _ensure_hotindex():
 
 
 def _load_rag():
+    if lightweight.enabled():
+        _rag["state"] = "disabled"
+        _rag["note"] = "轻量模式：已关闭本地向量检索与重排"
+        _rag["error"] = ""
+        return
     _rag["state"] = "loading"
     try:
         import pickle
@@ -1046,6 +1093,9 @@ def rag_page():
 
 @app.post("/api/rag_warmup")
 def rag_warmup():
+    if lightweight.enabled():
+        return jsonify(state="disabled", note="轻量模式：已关闭本地向量检索与重排",
+                       error="")
     with _rag_lock:
         if _rag["state"] in ("idle", "error"):
             _rag["state"] = "loading"
@@ -1055,6 +1105,10 @@ def rag_warmup():
 
 @app.get("/api/rag_status")
 def rag_status():
+    if lightweight.enabled():
+        return jsonify(state="disabled", note="轻量模式：已关闭本地向量检索与重排",
+                       error="", rerank=False, cache=0, cache_hits=0,
+                       hot=None, reload_seconds=0, last_batch=None, journal=False)
     from rag import hotindex
     idx = hotindex.IDX
     last, journal = None, (idx / "incremental.journal").exists()
@@ -1074,6 +1128,8 @@ def rag_status():
 @app.post("/api/rag_index_book")
 def rag_index_book():
     """手工把一本 txt/md/pdf/epub 追加进索引；上传路由会自动调用同一条路径。"""
+    if lightweight.enabled():
+        return _lightweight_rag_disabled()
     d = request.get_json(silent=True) or {}
     path = (d.get("path") or "").strip()
     book = (d.get("book") or "").strip()
@@ -1300,6 +1356,8 @@ def book_page_text():
 @app.get("/api/rag_books")
 def rag_books():
     """可选书列表：书名、分类、块数、章数、同书版本数。用于检索页的选书入口。"""
+    if lightweight.enabled():
+        return _lightweight_rag_disabled()
     if _rag["state"] != "ready":
         return jsonify(ok=False, msg="索引未就绪", state=_rag["state"]), 503
     meta = _rag["searcher"].meta
@@ -1334,6 +1392,8 @@ def rag_books():
 
 @app.post("/api/rag_search")
 def rag_search():
+    if lightweight.enabled():
+        return _lightweight_rag_disabled()
     if _rag["state"] != "ready":
         return jsonify(ok=False, msg="索引未就绪", state=_rag["state"]), 503
     body = request.get_json(silent=True) or {}
@@ -1438,8 +1498,7 @@ def _bind_scoped_kb(book: str) -> str:
 def _ask_argv(q: str, kb: str, book: str, session: str | None = None):
     """组装一次 DeepTutor 单轮问答的命令行。返回 (cmd, kb, dt_root)。"""
     dt_root = os.environ.get("DEEPTUTOR_ROOT", DEFAULT_DT_ROOT)
-    dt_py = os.environ.get("DEEPTUTOR_PYTHON",
-                           os.path.join(dt_root, ".venv-dt", "Scripts", "python.exe"))
+    dt_py = _dt_python_path(dt_root)
     if not os.path.exists(dt_py):
         raise RuntimeError(f"找不到 DeepTutor 解释器：{dt_py}")
     if book:
@@ -1477,8 +1536,7 @@ class _DTWorker:
 
     def _argv(self):
         dt_root = os.environ.get("DEEPTUTOR_ROOT", DEFAULT_DT_ROOT)
-        dt_py = os.environ.get("DEEPTUTOR_PYTHON",
-                               os.path.join(dt_root, ".venv-dt", "Scripts", "python.exe"))
+        dt_py = _dt_python_path(dt_root)
         if not os.path.exists(dt_py):
             raise RuntimeError(f"找不到 DeepTutor 解释器：{dt_py}")
         script = os.path.join(os.path.dirname(os.path.abspath(__file__)), "dt_sidecar.py")
@@ -1512,6 +1570,7 @@ class _DTWorker:
     def _start(self, book):
         cmd, dt_root = self._argv()
         env = dict(os.environ, PYTHONIOENCODING="utf-8")
+        env.setdefault("DEEPTUTOR_HOME", dt_root)
         self._proc = subprocess.Popen(cmd, cwd=dt_root, stdin=subprocess.PIPE,
                                       stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                                       text=True, encoding="utf-8", errors="replace",
@@ -1664,6 +1723,8 @@ def rag_ask():
     --kb 指向已注册的 ai_library 指针，检索仍然回到本服务。
     串行执行：同一时刻只允许一个问答，避免两个进程抢同一份会话库。
     """
+    if lightweight.enabled():
+        return _lightweight_rag_disabled()
     if _rag["state"] != "ready":
         return jsonify(ok=False, msg="索引未就绪", state=_rag["state"]), 503
     body = request.get_json(silent=True) or {}
@@ -1681,6 +1742,7 @@ def rag_ask():
 
     t0 = time.time()
     env = dict(os.environ, PYTHONIOENCODING="utf-8")
+    env.setdefault("DEEPTUTOR_HOME", dt_root)
     with _ask_lock:
         try:
             proc = subprocess.run(cmd, cwd=dt_root, capture_output=True, text=True,
@@ -1731,6 +1793,8 @@ def rag_ask_stream():
     文本增量（trace_kind=llm_chunk），所以这里只是在中间做一次转发，
     不需要接 DeepTutor 的 WebSocket。
     """
+    if lightweight.enabled():
+        return _lightweight_rag_disabled()
     if _rag["state"] != "ready":
         return jsonify(ok=False, msg="索引未就绪", state=_rag["state"]), 503
     body = request.get_json(silent=True) or {}
