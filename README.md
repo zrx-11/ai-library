@@ -40,7 +40,7 @@
 
 ```mermaid
 graph TD
-    UI["index.html / reader / rag_search / lan"] --> APP["app.py · 51 个路由"]
+    UI["index.html / reader / rag_search / lan"] --> APP["app.py · 55 个路由"]
     APP --> DB["db.py · items 单表"]
     APP --> BOOKS["books.py · 六格式解析"]
     APP --> LINKS["links.py · 链接分层存档"]
@@ -57,7 +57,7 @@ graph TD
     LINKS --> FS
 ```
 
-十五个业务模块，4,316 行；前端四个模板（index、reader、rag_search、lan），2,854 行；51 个路由、48 个唯一路径；`rag/` 7,275 行（56 个文件）。模块之间的实际依赖（236 节点、503 边）见 `docs/graph/架构总览.html`。检索语料是独立的 54.9 GB 书库（6,608 个文件），与 items 表里的 519 条不是同一套数据。
+十八个业务模块，5,485 行（含 `app.py` 1,724 行）；前端四个模板（index、reader、rag_search、lan），2,850 行；55 个路由、52 个唯一路径；`rag/` 7,353 行（57 个文件）。模块之间的实际依赖（236 节点、503 边）见 `docs/graph/架构总览.html`。检索语料是独立的 54.9 GB 书库（6,625 个文件），与 items 表里的 519 条不是同一套数据；语料清单与获取方式见下文「数据与获取方式」。
 
 ---
 
@@ -195,7 +195,7 @@ pix2tex 留作兜底：只认纯公式图，4 张里只对 1 张（a→∂、c/d
 
 ```
 ai-library/
-├── app.py            # Flask 入口与 51 个路由
+├── app.py            # Flask 入口与 55 个路由
 ├── paths.py          # 数据根目录解析（本地 ./data，云端 AILIB_DATA）
 ├── db.py             # SQLite：items 单表 + settings + 分类
 ├── books.py          # 六种书格式的解析与页图渲染
@@ -208,8 +208,8 @@ ai-library/
 ├── templates/        # index（主界面）、reader（阅读页）、rag_search（检索）、lan（手机）
 ├── static/           # 本地化前端库（epub.js、markdown-it、SheetJS、tailwind）
 ├── data/             # 运行时生成（不提交）：library.db、books、covers、snapshots、index（检索索引）
-├── rag/              # 检索实验：分块、三表征索引、重排、LoRA 微调、评测、增量入库（51 个文件）
-├── tests/            # 回归测试（21 条，约 3 秒跑完）
+├── rag/              # 检索实验：分块、三表征索引、重排、LoRA 微调、评测、增量入库（57 个文件）
+├── tests/            # 回归测试（8 个文件 53 条，约 30 秒跑完）
 ├── models/           # 本地模型权重（不提交）：bge-m3、bge-reranker-v2-m3、LoRA 适配器
 ├── docs/             # 项目说明、流程、交付说明、报告、架构图
 ├── build.spec        # PyInstaller 配置（可选）
@@ -222,9 +222,25 @@ ai-library/
 ├── Dockerfile        # 容器部署
 ├── render.yaml       # Render 蓝图
 ├── CHANGELOG.md      # 变更记录
+├── 语料清单.csv      # 6,625 个语料文件的复点清单（编号/类别/扩展名/字节/sha1 前 12 位，不含文件名与正文）
+├── arXiv_ids.csv     # 5,000 篇 arXiv 论文编号与链接；scripts/fetch_arxiv.py 可按此重下
 ├── demo_mini/        # 13 本公版书 + BM25 最小 Demo（仅交付包附）
 └── DEEPTUTOR_SETUP.md
 ```
+
+---
+
+## 数据与获取方式
+
+| 资源 | 获取方式 |
+|---|---|
+| 电子书语料（6,625 个文件、54.9 GB、11 类） | 不公开分发（版权 / 体积 / 隐私）。随仓库给 `语料清单.csv`（6,625 行，不含文件名与正文）；重建脚本见 `rag/split_books.py`、`rag/build_index_v2.py` |
+| arXiv 论文（5,000 篇，10 个领域各 500） | `arXiv_ids.csv`（含 `https://arxiv.org/abs/<id>` 链接列）；批量重下 `python scripts/fetch_arxiv.py --out arxiv_pdf` |
+| 演示语料（13 本公版古籍，2.6 MB） | 取自 GitHub [`JasonWade001/chtxt`](https://github.com/JasonWade001/chtxt)（commit `6623a45`，公有领域，繁转简）；见交付包 `demo_mini/DATA_SOURCE.md` |
+| 训练对样例（254 对） | 交付包 `demo_mini/pairs_demo.jsonl`，`python demo_mini/make_pairs.py` 生成（规则同 `rag/finetune.py`） |
+| 模型权重 | ModelScope：`BAAI/bge-m3`、`BAAI/bge-reranker-v2-m3`、`ZhipuAI/GLM-OCR`、`xiaomi-research/Xiaomi-OCR-0`；下载脚本 `scripts/download_ocr_model.py` |
+
+完整说明（含评测集与引用）见交付包 `数据集说明.md` 第十节「来源与下载地址」。
 
 ---
 
