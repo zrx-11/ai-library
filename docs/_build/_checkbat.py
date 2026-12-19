@@ -2,7 +2,7 @@
 import io
 import os
 
-ROOT = r"C:\Users\asus\Desktop\ai-library"
+ROOT = r"C:\Users\<user>\Desktop\ai-library"
 
 print("== 文件字节检查 ==")
 for name in ("start.bat", "install.bat", "selfcheck.py", "README.md"):

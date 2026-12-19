@@ -1,6 +1,6 @@
 import io, os, re
 
-ROOT = r"C:\Users\asus\Desktop\ai-library"
+ROOT = r"C:\Users\<user>\Desktop\ai-library"
 P = os.path.join(ROOT, "docs", "项目报告.md")
 txt = io.open(P, encoding="utf-8").read()
 

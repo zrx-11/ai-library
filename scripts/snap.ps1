@@ -8,7 +8,7 @@ param(
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 
-$dir = "D:\03-AI\codex\人工智能导论_大作业\ai-library\docs\实验记录\screenshots"
+$dir = Join-Path $PSScriptRoot "..\docs\实验记录\screenshots"
 New-Item -ItemType Directory -Force -Path $dir | Out-Null
 
 $bounds = [System.Windows.Forms.SystemInformation]::VirtualScreen

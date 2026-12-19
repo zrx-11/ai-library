@@ -46,6 +46,8 @@ Desktop.ini
 
 # ---------- 隐私/密钥（API Key 不要提交） ----------
 .env
+.env.*
+!.env.example
 *.pem
 *.key
 

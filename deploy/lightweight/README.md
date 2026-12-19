@@ -26,4 +26,4 @@ AILIB_LIGHTWEIGHT=1 AILIB_WARMUP=0 AILIB_DATA=/tmp/ailib-test \
 curl -s http://127.0.0.1:8000/api/health
 ```
 
-注意：`.env`、`data/`、`books/` 和真实 API Key 均不入库；当前麦块只有 chat 模型，embedding 需另配。
+注意：`.env`、`data/`、`books/` 和真实 API Key 均不入库；当前第三方 API只有 chat 模型，embedding 需另配。

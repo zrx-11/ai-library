@@ -2,7 +2,7 @@
 
 ## 17.1 缘起
 
-手上多了一个中转站：`https://ai-api.minekuai.cn/v1`，每天一千万 tokens，说明是给项目内部测试与使用。
+手上多了一个第三方 OpenAI 兼容中转站，地址在文档中脱敏为 `https://api.example.com/v1`。
 
 诉求只有一句：接进项目，然后继续。没说接到哪一层，也没说要不要换掉默认模型。
 
@@ -45,7 +45,7 @@ DeepTutor 的模型配置在 `D:\AI-Projects\DeepTutor\data\user\settings\model_
 
 做法是**新增一个 profile，不覆盖原来的**：
 
-- id：`llm-profile-minekuai`，binding 仍用 `openai`，base_url 换成中转站，模型填 `deepseek-v4.1-flash-1017`
+- id：`llm-profile-thirdparty`，binding 仍用 `openai`，base_url 换成中转站，模型填 `deepseek-v4.1-flash-1017`
 - 原 `llm-profile-agent-setup`（官方 `api.deepseek.com` + `deepseek-chat`）原样留着，随时可回去
 
 **密钥只写在这个文件里，不写进 ai-library 仓库。** 该文件位于 DeepTutor 的 `data/` 下，DeepTutor 目录不是 git 仓库，不会被误提交。
@@ -106,7 +106,7 @@ $env:DEEPTUTOR_LLM_IDLE_TIMEOUT = '20'
 
 - 不带参数：列出所有 profile，标出当前用的那个
 - `switch-model.bat deepseek`：切回官方
-- `switch-model.bat minekuai`：切到中转站
+- `switch-model.bat thirdparty`：切到中转站
 - 加 `-Restart`：切完顺手重启服务
 
 脚本按 id、名称、模型名做模糊匹配，改的是 `active_profile_id` 和 `active_model_id` 两个字段。
@@ -117,9 +117,9 @@ $env:DEEPTUTOR_LLM_IDLE_TIMEOUT = '20'
 
 **默认仍是官方 deepseek-chat。**
 
-理由只有一条：中转站的尖刺概率。8 次里 1 次、一轮问答 4–5 次调用，按这个概率接近一半的问答会明显变慢。1000 万 tokens/天 的额度是省钱，不是省时间。
+理由只有一条：中转站的尖刺概率。8 次里 1 次、一轮问答 4–5 次调用，按这个概率接近一半的问答会明显变慢。中转站的额度是省钱，不是省时间。
 
-要用额度就 `switch-model.bat minekuai -Restart`，觉得慢就 `switch-model.bat deepseek -Restart`。两个 profile 都在，切来切去不丢配置。
+要用额度就 `switch-model.bat thirdparty -Restart`，觉得慢就 `switch-model.bat deepseek -Restart`。两个 profile 都在，切来切去不丢配置。
 
 ## 17.8 遗留
 

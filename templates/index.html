@@ -449,17 +449,17 @@
   <section id="tab-settings" class="tab">
     <p class="hint">填你自己的 API Key 即可启用内嵌 Agent（兼容 DeepSeek / 通义千问 / 豆包 / 本地 Ollama）。Key 只保存在本机数据库。</p>
     <input class="set" id="s_base" placeholder="Base URL（默认 https://api.deepseek.com）">
-    <input class="set" id="s_key" placeholder="API Key">
+    <input class="set" id="s_key" type="password" autocomplete="new-password" placeholder="API Key（留空保持不变）">
     <input class="set" id="s_model" placeholder="模型名（默认 deepseek-chat）">
     <button class="btn" onclick="saveSettings()">保存设置</button>
     <span class="msg" id="setmsg"></span>
     <hr style="margin:16px 0;border:none;border-top:1px dashed #e2e8f0">
     <p class="hint"><b>微信读书书架同步（腾讯官方 API）</b>：浏览器打开 <a href="https://weread.qq.com/r/weread-skills" target="_blank">weread.qq.com/r/weread-skills</a> → 点「登录微信读书」→ 复制你的 API Key（wrk- 开头）粘贴到下面保存，然后点「同步微信读书书架」。</p>
-    <textarea class="set" id="s_wr" rows="2" placeholder="微信读书 API Key（wrk- 开头，只存本机数据库）"></textarea>
+    <input class="set" id="s_wr" type="password" autocomplete="off" placeholder="微信读书 API Key（wrk- 开头，已保存时留空保持不变）">
     <hr style="margin:16px 0;border:none;border-top:1px dashed #e2e8f0">
     <p class="hint"><b>抖音 / 小红书内嵌预览（可选）</b>：这两个平台无登录时只会给登录墙，看不到视频和图集。要解锁内嵌预览，请在浏览器登录对应 App 网页版后复制整段 Cookie 粘贴到下面保存。获取方式：浏览器打开 <b>douyin.com</b>（或 <b>xiaohongshu.com</b>）→ F12 → 控制台输入 <code>document.cookie</code> → 复制输出。不填则收藏为「标题 + 跳转原文」卡片。</p>
-    <textarea class="set" id="s_dy" rows="2" placeholder="抖音 Cookie（可选，解锁视频/图文内嵌预览）"></textarea>
-    <textarea class="set" id="s_xhs" rows="2" placeholder="小红书 Cookie（可选，解锁图文多图内嵌预览）"></textarea>
+    <input class="set" id="s_dy" type="password" autocomplete="off" placeholder="抖音 Cookie（可选，已保存时留空保持不变）">
+    <input class="set" id="s_xhs" type="password" autocomplete="off" placeholder="小红书 Cookie（可选，已保存时留空保持不变）">
     <hr style="margin:16px 0;border:none;border-top:1px dashed #e2e8f0">
     <p class="hint"><b>文件夹挂载</b>：把本机文件夹直接挂进书库（引用式，不复制文件、不移动磁盘文件）。支持 PDF / EPUB / CBZ / CBR / TXT / MD / DOCX / XLSX / ZIP。文件被移走时书架灰显但保留记录。</p>
     <div style="display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap">
@@ -1002,22 +1002,34 @@ async function loadSettings() {
   const r = await fetch('/api/settings'); const d = await r.json();
   if (d.ok) {
     document.getElementById('s_base').value = d.settings.base_url;
-    document.getElementById('s_key').value = d.settings.api_key;
     document.getElementById('s_model').value = d.settings.model;
-    document.getElementById('s_wr').value = d.settings.weread_api_key || '';
-    document.getElementById('s_dy').value = d.settings.douyin_cookie || '';
-    document.getElementById('s_xhs').value = d.settings.xhs_cookie || '';
+    const keyEl = document.getElementById('s_key');
+    keyEl.value = '';
+    keyEl.placeholder = d.settings.api_key_set ? 'API Key 已保存（留空保持不变）' : 'API Key';
+    for (const [id, flag, label] of [
+      ['s_wr', 'weread_api_key_set', '微信读书 API Key'],
+      ['s_dy', 'douyin_cookie_set', '抖音 Cookie'],
+      ['s_xhs', 'xhs_cookie_set', '小红书 Cookie'],
+    ]) {
+      const el = document.getElementById(id);
+      el.value = '';
+      el.placeholder = d.settings[flag] ? `${label} 已保存（留空保持不变）` : label;
+    }
   }
 }
 async function saveSettings() {
   const form = new FormData();
   form.append('base_url', document.getElementById('s_base').value.trim());
-  form.append('api_key', document.getElementById('s_key').value.trim());
   form.append('model', document.getElementById('s_model').value.trim());
-  form.append('weread_api_key', document.getElementById('s_wr').value.trim());
-  form.append('douyin_cookie', document.getElementById('s_dy').value.trim());
-  form.append('xhs_cookie', document.getElementById('s_xhs').value.trim());
+  for (const [id, field] of [
+    ['s_key', 'api_key'], ['s_wr', 'weread_api_key'],
+    ['s_dy', 'douyin_cookie'], ['s_xhs', 'xhs_cookie'],
+  ]) {
+    const v = document.getElementById(id).value.trim();
+    if (v) form.append(field, v);
+  }
   const d = await postForm('/api/settings', form);
+  if (d.ok) await loadSettings();
   document.getElementById('setmsg').textContent = d.ok ? '已保存 ✓' : '失败';
 }
 

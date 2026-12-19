@@ -9,8 +9,8 @@ import time
 import urllib.request
 import zipfile
 
-ZIP = r"C:\Users\asus\DoubaoWork\chats\2026-11-24\new-chat\ai-library-src-20261124.zip"
-PY = r"C:\Users\asus\Desktop\ai-library\venv\Scripts\python.exe"
+ZIP = r"C:\Users\<user>\DoubaoWork\chats\2026-11-24\new-chat\ai-library-src-20261124.zip"
+PY = r"C:\Users\<user>\Desktop\ai-library\venv\Scripts\python.exe"
 
 tmp = os.path.join(tempfile.gettempdir(), "ailib_pack_test")
 if os.path.exists(tmp):

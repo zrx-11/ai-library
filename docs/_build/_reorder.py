@@ -1,6 +1,6 @@
 import io
 
-P = r"C:\Users\asus\Desktop\ai-library\docs\项目报告.md"
+P = r"C:\Users\<user>\Desktop\ai-library\docs\项目报告.md"
 txt = io.open(P, encoding="utf-8").read()
 
 i_app = txt.index("## 附录 A：五分钟答辩脚本")

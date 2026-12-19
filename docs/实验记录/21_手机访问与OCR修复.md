@@ -52,7 +52,7 @@ pip install torchvision==0.24.1 --index-url https://download.pytorch.org/whl/cu1
 手机要进来，三件事得同时成立：
 
 1. **服务监听在对外网卡**——已经是 `0.0.0.0`，这条过；
-2. **Windows 防火墙放行入站**——当前网络是「公用」，公用配置默认拦入站；机器上已有的 `python.exe` 入站规则只覆盖 `C:\Users\asus\AppData\Local\Programs\Python\Python312\python.exe`，而这个进程正好就是这个 exe，所以大概率本来就是通的；
+2. **Windows 防火墙放行入站**——当前网络是「公用」，公用配置默认拦入站；机器上已有的 `python.exe` 入站规则只覆盖 `C:\Users\<user>\AppData\Local\Programs\Python\Python312\python.exe`，而这个进程正好就是这个 exe，所以大概率本来就是通的；
 3. **路由器/校园网不隔离设备**——这条最容易被忽略。当前网卡是「以太网」`10.150.156.229/16`，`WLAN` 只有 `169.254.x`（未连）。如果手机走的是校园 WiFi，而电脑插的网线，两边不在一个广播域里，防火墙放行也没用。
 
 为了不让人靠猜，做了两件事。

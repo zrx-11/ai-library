@@ -1,7 +1,7 @@
 # Late Chunking 重建：技术上跑得通，指标上崩得更彻底
 
 日期：2026-12-01
-脚本：`rag/late_chunk_pilot.py`、`C:\Users\asus\AppData\Local\Temp\lc_stageA.py`
+脚本：`rag/late_chunk_pilot.py`、`C:\Users\<user>\AppData\Local\Temp\lc_stageA.py`
 数据：`data/lc_pilot.json`、`data/lc_bookeval_w20_s10.json`
 
 ## 一、为什么做这一步
@@ -104,7 +104,7 @@ mean 口径余弦 .73，看起来“只偏了一点”，但检索掉 52 点。�
 
 ```powershell
 # 阶段 A（约 15 秒）
-.\venv\Scripts\python.exe C:\Users\asus\AppData\Local\Temp\lc_stageA.py
+.\venv\Scripts\python.exe C:\Users\<user>\AppData\Local\Temp\lc_stageA.py
 
 # 阶段 B（约 41 分钟，29 本书）
 .\venv\Scripts\python.exe -m rag.late_chunk_pilot 20 10

@@ -140,7 +140,7 @@ Obsidian：面板检索 10 条 843 ms，原页 `p.117 / 296`，点「就这页�
 
 ### 改动
 
-- 新增 `book_files.py`：把索引里的书名折回 `D:\03-AI\codex\人工智能导论_大作业\语料库\书库` 上的文件，292 本全部命中（285 PDF / 7 EPUB）。
+- 新增 `book_files.py`：把索引里的书名折回 `D:\path\to\project\语料库\书库` 上的文件，292 本全部命中（285 PDF / 7 EPUB）。
 - `app.py`：新增 `GET /api/book_resolve`（书名→文件信息）与 `GET /api/book_page`（渲染某页为 PNG）。
 - `templates/rag_search.html`：命中块加「看原书 p.N」按钮；新增全屏翻页浮层，带上一页/下一页/关闭。
 - Obsidian 插件：卡片加「看原页 p.N」，弹原生 `Modal` 翻页。
@@ -166,7 +166,7 @@ Obsidian：面板检索 10 条 843 ms，原页 `p.117 / 296`，点「就这页�
 
 ### 改动
 
-- DeepTutor 的 `model_catalog.json` 新增 `llm-profile-minekuai`（`https://ai-api.minekuai.cn/v1` / `deepseek-v4.1-flash-1017`），原官方 profile 原样保留，默认仍指向官方 `deepseek-chat`。
+- DeepTutor 的 `model_catalog.json` 新增 `llm-profile-thirdparty`（`https://api.example.com/v1` / `deepseek-v4.1-flash-1017`），原官方 profile 原样保留，默认仍指向官方 `deepseek-chat`。
 - 新增 `switch-model.bat` + `switch-model.ps1`：列出现有模型、一键切换、可选 `-Restart` 顺带重启服务。
 - `start-ailib.ps1`：新增 `DEEPTUTOR_LLM_IDLE_TIMEOUT=20`。
 - DeepTutor `openai_compat_provider.py`：流式空闲超时从写死 90 s 改成读环境变量（默认仍 90）。
@@ -705,7 +705,7 @@ E8 清掉 84 本重复书，但只处理了"整本书被解析两次"。块级�
 
 ### 新增
 
-- 三盘整合书库：C / D / Z 三盘电子书去重合并到 `D:\03-AI\codex\人工智能导论_大作业\语料库\书库`，6,608 个文件、54.9 GB、11 个分类；发现 `Z:\团队空间\g&z` 与 `D:\01-资料\library\gezi` 是同一批文件的镜像（675 组重复、30 GB），已去重。
+- 三盘整合书库：C / D / Z 三盘电子书去重合并到 `D:\path\to\project\语料库\书库`，6,608 个文件、54.9 GB、11 个分类；发现 `Z:\团队空间\g&z` 与 `D:\01-资料\library\gezi` 是同一批文件的镜像（675 组重复、30 GB），已去重。
 - `rag/build_index_v2.py`、`rag/eval_set_v2.py`、`rag/evaluate_v2.py`、`rag/evaluate_v2_adv.py`、`rag/patch_meta_cat.py`。
 - `data/index_v2/`：337,322 块统一索引（书籍 202,439 + 论文 134,883），五类块编码用时 4,872 秒。
 - 应用接入：`GET /rag` 检索页，配套 `POST /api/rag_search`、`POST /api/rag_warmup`、`GET /api/rag_status`；首次访问懒加载索引（约 1–2 分钟，页面有进度提示）。

@@ -4,7 +4,7 @@ import os
 import subprocess
 import time
 
-PY = r"C:\Users\asus\Desktop\ai-library\venv\Scripts\python.exe"
+PY = r"C:\Users\<user>\Desktop\ai-library\venv\Scripts\python.exe"
 CASES = [
     ("import app", "import app"),
     ("import chromadb", "import chromadb"),
@@ -15,7 +15,7 @@ CASES = [
 ]
 DIRS = [
     ("干净目录", os.path.join(os.environ["TEMP"], "ailib_pack_test")),
-    ("项目目录", r"C:\Users\asus\Desktop\ai-library"),
+    ("项目目录", r"C:\Users\<user>\Desktop\ai-library"),
 ]
 
 for label, wd in DIRS:

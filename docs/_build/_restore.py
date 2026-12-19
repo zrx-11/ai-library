@@ -1,6 +1,6 @@
 import io
 
-P = r"C:\Users\asus\Desktop\ai-library\docs\项目报告.md"
+P = r"C:\Users\<user>\Desktop\ai-library\docs\项目报告.md"
 txt = io.open(P, encoding="utf-8").read()
 
 bad = "自研轻量 RAG 链路，不依赖 LangChain/LlamaIndex/Dify："

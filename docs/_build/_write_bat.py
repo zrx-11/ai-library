@@ -1,6 +1,6 @@
 import io
 
-BAT = r"C:\Users\asus\Desktop\ai-library\start.bat"
+BAT = r"C:\Users\<user>\Desktop\ai-library\start.bat"
 
 content = (
 "@echo off\r\n"

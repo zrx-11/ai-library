@@ -1,6 +1,6 @@
 import io, os, re
 
-ROOT = r"C:\Users\asus\Desktop\ai-library"
+ROOT = r"C:\Users\<user>\Desktop\ai-library"
 DOCS = os.path.join(ROOT, "docs")
 PARTS = ["_archive_part1.md", "_archive_part2.md", "_archive_part3.md"]
 PAT = re.compile(r"\[\[CODE:([A-Za-z0-9_.]+):(\d+):(\d+)\]\]")

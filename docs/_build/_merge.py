@@ -1,6 +1,6 @@
 import io, os, shutil
 
-DOCS = r"C:\Users\asus\Desktop\ai-library\docs"
+DOCS = r"C:\Users\<user>\Desktop\ai-library\docs"
 SRC = os.path.join(DOCS, "项目报告.md")
 BAK_DIR = os.path.join(DOCS, "_backup")
 BAK = os.path.join(BAK_DIR, "项目报告.v1.md")

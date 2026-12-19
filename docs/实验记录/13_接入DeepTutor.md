@@ -52,7 +52,7 @@ ai-library 的每条命中带 `book / chapter / page_start / page_end / text / v
 
 ## 13.5 现在的边界
 
-1. **LLM 曾经没配，现已可用**。早期启动日志一直报 `No active LLM model is configured`，根因不是没配 key，而是所有 workspace 记录的 `path` 都指着一个已删除的旧目录（`C:\Users\asus\Desktop\DeepTutor\...`），workspace 解析失败连带 LLM client 初始化失败。把 `data\user\.runtime\workspaces.sqlite3` 里两个 workspace 的 `path` 改成实际存在的目录后，问答正常返回（详见 13.7）。
+1. **LLM 曾经没配，现已可用**。早期启动日志一直报 `No active LLM model is configured`，根因不是没配 key，而是所有 workspace 记录的 `path` 都指着一个已删除的旧目录（`C:\Users\<user>\Desktop\DeepTutor\...`），workspace 解析失败连带 LLM client 初始化失败。把 `data\user\.runtime\workspaces.sqlite3` 里两个 workspace 的 `path` 改成实际存在的目录后，问答正常返回（详见 13.7）。
 2. **界面显示 0 docs**。连接指针在本地没有文档，Knowledge Center 的 `0 docs` 是正确反映，不是空库。这一点容易被误读成"没接上"，实际检索是通的。
 3. **改的是 site-packages**。`pip install --upgrade deeptutor` 会覆盖掉这六处改动。重装后把 `_patch_ai_library/` 里的文件按原路径覆盖回去即可，`_patch_backup/` 是回滚用的原件。
 4. **DeepTutor 的 embedding 是 ollama bge-m3**，和我们的 bge-m3 同模型但不同索引。两边向量不通用，走 provider 就绕开了这个问题；如果哪天想让它读我们的 faiss，维度对得上（1024）但归一化与切块口径不同，不能直接混用。
@@ -62,7 +62,7 @@ ai-library 的每条命中带 `book / chapter / page_start / page_end / text / v
 
 ```powershell
 # 书库侧先起来
-cd D:\03-AI\codex\人工智能导论_大作业\ai-library
+cd D:\path\to\project\ai-library
 $env:PORT="5077"; venv\Scripts\python.exe app.py
 
 # DeepTutor 侧

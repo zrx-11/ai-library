@@ -2,7 +2,7 @@
 import io
 import re
 
-src = io.open(r"C:\Users\asus\Desktop\ai-library\app.py", encoding="utf-8").read().splitlines()
+src = io.open(r"C:\Users\<user>\Desktop\ai-library\app.py", encoding="utf-8").read().splitlines()
 
 rows = []
 pending = None

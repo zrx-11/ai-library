@@ -3,7 +3,7 @@ import io
 import os
 import re
 
-BASE = r"C:\Users\asus\Desktop\1\11"
+BASE = r"C:\Users\<user>\Desktop\1\11"
 
 FILES = [
     ("总入口", "index.html"),

@@ -912,21 +912,27 @@ def api_cat_remove(cid):
 # ---------- 设置 ----------
 @app.get("/api/settings")
 def get_settings():
+    # 敏感字段绝不回传明文，只告诉前端是否已设置
     return jsonify(ok=True, settings={
         "base_url": db.get_setting("base_url", ""),
-        "api_key": db.get_setting("api_key", ""),
         "model": db.get_setting("model", ""),
-        "weread_api_key": db.get_setting("weread_api_key", ""),
-        "douyin_cookie": db.get_setting("douyin_cookie", ""),
-        "xhs_cookie": db.get_setting("xhs_cookie", ""),
+        "api_key_set": bool(db.get_setting("api_key", "")),
+        "weread_api_key_set": bool(db.get_setting("weread_api_key", "")),
+        "douyin_cookie_set": bool(db.get_setting("douyin_cookie", "")),
+        "xhs_cookie_set": bool(db.get_setting("xhs_cookie", "")),
     })
 
 
 @app.post("/api/settings")
 def save_settings():
-    for key in ("base_url", "api_key", "model", "weread_api_key", "douyin_cookie", "xhs_cookie"):
+    for key in ("base_url", "model"):
         val = request.form.get(key)
         if val is not None:
+            db.set_setting(key, val.strip())
+    # 敏感字段留空表示保持原值，避免保存普通设置时误清空
+    for key in ("api_key", "weread_api_key", "douyin_cookie", "xhs_cookie"):
+        val = request.form.get(key)
+        if val is not None and val.strip():
             db.set_setting(key, val.strip())
     return jsonify(ok=True)
 

@@ -47,7 +47,7 @@
 python -m venv $env:TEMP\graphify-venv
 & "$env:TEMP\graphify-venv\Scripts\python.exe" -m pip install graphifyy
 $work = "$env:TEMP\graphify-ai-lib"; New-Item -ItemType Directory -Path $work -Force | Out-Null
-Copy-Item "C:\Users\asus\Desktop\ai-library\*.py" -Destination $work -Force
+Copy-Item "C:\Users\<user>\Desktop\ai-library\*.py" -Destination $work -Force
 & "$env:TEMP\graphify-venv\Scripts\graphify.exe" extract $work --code-only --out $work
 & "$env:TEMP\graphify-venv\Scripts\graphify.exe" cluster-only $work --no-label --no-viz
 & "$env:TEMP\graphify-venv\Scripts\graphify.exe" export html --graph "$work\graphify-out\graph.json"

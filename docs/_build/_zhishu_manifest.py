@@ -2,7 +2,7 @@
 import json
 import os
 
-BASE = r"C:\Users\asus\Desktop\1\11"
+BASE = r"C:\Users\<user>\Desktop\1\11"
 BOOKS = ["01-什么是数学", "02-数学手册", "03-普林斯顿数学指南"]
 
 for b in BOOKS:

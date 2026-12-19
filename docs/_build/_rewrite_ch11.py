@@ -1,6 +1,6 @@
 import io, re
 
-DOCS = r"C:\Users\asus\Desktop\ai-library\docs"
+DOCS = r"C:\Users\<user>\Desktop\ai-library\docs"
 P = DOCS + r"\项目报告.md"
 txt = io.open(P, encoding="utf-8").read()
 new = io.open(DOCS + r"\_build\_ch11.md", encoding="utf-8").read().strip()

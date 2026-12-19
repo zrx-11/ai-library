@@ -87,7 +87,7 @@ XHTML。入队之后的事情——单槽队列、文件锁、子进程追加、
 
 ## 五、真实语料 12 本抽样
 
-`rag/extract_probe.py` 从 `D:\03-AI\codex\人工智能导论_大作业\语料库\书库` 随机抽 12 本 PDF（种子 20261211），
+`rag/extract_probe.py` 从 `D:\path\to\project\语料库\书库` 随机抽 12 本 PDF（种子 20261211），
 只调 `to_text()` 与 `text_to_rows()`，不建索引、不载模型：
 
 | 指标 | 结果 |

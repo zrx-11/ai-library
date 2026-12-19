@@ -5,7 +5,7 @@ import py_compile
 import re
 import sys
 
-ROOT = r"C:\Users\asus\Desktop\ai-library"
+ROOT = r"C:\Users\<user>\Desktop\ai-library"
 
 PY_FILES = [
     "app.py", "db.py", "books.py", "links.py", "weread.py", "fanqie.py",

@@ -3,8 +3,8 @@
 import os
 import zipfile
 
-ROOT = r"C:\Users\asus\Desktop\ai-library"
-OUT_DIR = r"C:\Users\asus\DoubaoWork\chats\2026-11-24\new-chat"
+ROOT = r"C:\Users\<user>\Desktop\ai-library"
+OUT_DIR = r"C:\Users\<user>\DoubaoWork\chats\2026-11-24\new-chat"
 OUT = os.path.join(OUT_DIR, "ai-library-src-20261124.zip")
 
 FILES = [

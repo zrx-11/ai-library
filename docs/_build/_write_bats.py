@@ -1,6 +1,6 @@
 import io
 
-ROOT = r"C:\Users\asus\Desktop\ai-library"
+ROOT = r"C:\Users\<user>\Desktop\ai-library"
 
 PORT_PROBE = (
 "\"venv\\Scripts\\python.exe\" -c \"import socket; s=socket.socket(); "

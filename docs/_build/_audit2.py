@@ -2,7 +2,7 @@
 import os
 import re
 
-ROOT = r"C:\Users\asus\Desktop\ai-library"
+ROOT = r"C:\Users\<user>\Desktop\ai-library"
 
 src = open(os.path.join(ROOT, "app.py"), encoding="utf-8").read()
 

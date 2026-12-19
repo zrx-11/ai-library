@@ -26,8 +26,8 @@
 
 ### 1. 建独立目录 + 独立 venv（避免与书库 OCR 的 transformers 4.57 冲突）
 ```bat
-mkdir C:\Users\asus\Desktop\DeepTutor
-cd C:\Users\asus\Desktop\DeepTutor
+mkdir C:\Users\<user>\Desktop\DeepTutor
+cd C:\Users\<user>\Desktop\DeepTutor
 py -3.12 -m venv .venv-dt
 .\.venv-dt\Scripts\Activate.ps1
 ```
@@ -76,8 +76,8 @@ deeptutor run <capability> "<问题>" --format json   # NDJSON 输出
 """agent_dt.py — DeepTutor 桥接：书库后端 → deeptutor CLI"""
 import subprocess, json, os
 
-DT_EXE = r"C:\Users\asus\Desktop\DeepTutor\.venv-dt\Scripts\deeptutor.exe"
-DT_HOME = r"C:\Users\asus\Desktop\DeepTutor"   # runtime home（init 所在目录）
+DT_EXE = r"C:\Users\<user>\Desktop\DeepTutor\.venv-dt\Scripts\deeptutor.exe"
+DT_HOME = r"C:\Users\<user>\Desktop\DeepTutor"   # runtime home（init 所在目录）
 
 def _parse_ndjson(out: str) -> str:
     """解析 NDJSON 事件流，按序拼接最终答案文本（call_role=finish 优先）。"""
@@ -188,7 +188,7 @@ async function askDt() {
 
 ```bat
 deeptutor kb create --name "我的书库"
-deeptutor kb add "我的书库" --source "C:\Users\asus\Desktop\ai-library\data\books"
+deeptutor kb add "我的书库" --source "C:\Users\<user>\Desktop\ai-library\data\books"
 deeptutor kb sync "我的书库"
 deeptutor kb search "我的书库" "支持向量机 原理"
 ```
@@ -222,7 +222,7 @@ deeptutor kb search "我的书库" "支持向量机 原理"
 
 - Embedding：本地 Ollama bge-m3（本机已装 Ollama 0.40.11，pull bge-m3，1024 维，零 API 成本）
   - DeepTutor 配置：`config apply` {"embedding":{"provider":"ollama","model":"bge-m3","base_url":"http://127.0.0.1:11434/api/embed","dimension":1024}}
-- 知识库：`deeptutor kb create "我的书库" --docs-dir C:\Users\asus\Desktop\ai-library\data\books`
+- 知识库：`deeptutor kb create "我的书库" --docs-dir C:\Users\<user>\Desktop\ai-library\data\books`
   - 10 文档，llamaindex，ready，已设 default
   - 注意：kb create 的库名是位置参数，`--name` 不存在
 - 验证：`kb search "我的书库" "关键词"`；带库问答 `run chat "问" -l zh --kb "我的书库" --format json`（实测引用库内 txt 并如实回答，cost≈0.004 USD/次）

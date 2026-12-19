@@ -21,7 +21,7 @@ if (-not $Name) {
         Write-Host ("{0} {1,-26} {2,-30} {3}" -f $mark, $p.name, $model, $p.base_url)
     }
     Write-Host ""
-    Write-Host "切换：switch-model.bat deepseek   或   switch-model.bat minekuai" -ForegroundColor Gray
+    Write-Host "切换：switch-model.bat deepseek   或   switch-model.bat thirdparty" -ForegroundColor Gray
     exit 0
 }
 
