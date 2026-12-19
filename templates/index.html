@@ -3,11 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>个人书库</title>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<title>知枢 · 个人书库</title>
+
 <style>
-  /* KaTeX 没加载 CSS 时会把 MathML 备用层也画出来，公式就会重影；这里兜一层 */
-  .katex-mathml { display: none; }
   .prob .latex .katex, .prob .latex .katex-display { white-space: normal; }
   :root {
     --bg: #f1f5f9; --bg-grad: #eef2f7;
@@ -261,92 +259,126 @@
   .wr-pct { font-size: 11px; color: var(--muted); font-weight: 600; flex: none; }
   .wr-notes { font-size: 11px; color: #d97706; font-weight: 600; flex: none; }
 </style>
-<script src="/static/tailwind.js"></script>
+<link rel="stylesheet" href="/static/shelf.css?v=archives1">
 </head>
 <body>
 <div class="flex min-h-screen" style="background:var(--bg)">
 
   <!-- 左侧边栏（Kavita 风书库导航） -->
   <aside class="sidebar">
-    <div style="padding:20px 16px 14px;border-bottom:1px solid rgba(255,255,255,.07)">
-      <div class="flex items-center gap-3">
-        <div style="width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,#818cf8,#4f46e5);display:flex;align-items:center;justify-content:center;font-size:19px;box-shadow:0 4px 12px rgba(79,70,229,.4)">📚</div>
-        <div>
-          <div style="color:#fff;font-weight:700;font-size:16px;letter-spacing:.3px">个人书库</div>
-          <div style="color:#64748b;font-size:11px;margin-top:1px">AI · Library</div>
-        </div>
-      </div>
-    </div>
+    <div class="library-brand"><span class="mark" data-icon="library"></span><div><strong>知枢</strong><small>个人书库</small></div></div>
     <nav class="flex-1" style="padding:14px 10px;display:flex;flex-direction:column;gap:3px">
       <div style="font-size:10px;color:#475569;padding:4px 10px 6px;letter-spacing:1.5px">收藏与阅读</div>
-      <button class="navitem active" data-tab="tab-books" onclick="showTab('tab-books')"><span class="ic">📚</span><span class="lbl">书架</span></button>
-      <button class="navitem" data-tab="tab-links" onclick="showTab('tab-links')"><span class="ic">🔗</span><span class="lbl">链接 / 笔记</span></button>
-      <button class="navitem" data-tab="tab-weread" onclick="showTab('tab-weread')"><span class="ic">📖</span><span class="lbl">微信读书</span></button>
-      <button class="navitem" data-tab="tab-problems" onclick="showTab('tab-problems')"><span class="ic">✏️</span><span class="lbl">题目</span></button>
+      <button class="navitem active" data-tab="tab-books" onclick="showTab('tab-books')"><span class="ic" data-icon="books"></span><span class="lbl">书架</span></button>
+      <button class="navitem" data-tab="tab-links" onclick="showTab('tab-links')"><span class="ic" data-icon="links"></span><span class="lbl">链接与笔记</span></button>
+      <button class="navitem" data-tab="tab-weread" onclick="showTab('tab-weread')"><span class="ic" data-icon="weread"></span><span class="lbl">微信读书</span></button>
+      <button class="navitem" data-tab="tab-problems" onclick="showTab('tab-problems')"><span class="ic" data-icon="problems"></span><span class="lbl">题目</span></button>
       <div style="font-size:10px;color:#475569;padding:14px 10px 6px;letter-spacing:1.5px">工具</div>
-      <button class="navitem" data-tab="tab-agent" onclick="showTab('tab-agent')"><span class="ic">🤖</span><span class="lbl">Agent</span></button>
-      <button class="navitem" data-tab="tab-settings" onclick="showTab('tab-settings')"><span class="ic">⚙️</span><span class="lbl">设置</span></button>
+      <button class="navitem" data-tab="tab-agent" onclick="showTab('tab-agent')"><span class="ic" data-icon="agent"></span><span class="lbl">学习助手</span></button>
+      <button class="navitem" data-tab="tab-settings" onclick="showTab('tab-settings')"><span class="ic" data-icon="settings"></span><span class="lbl">设置</span></button>
     </nav>
-    <div style="padding:14px 16px;border-top:1px solid rgba(255,255,255,.07);display:flex;gap:16px">
-      <div><div class="statnum" id="st-books">0</div><div class="statlab">本书</div></div>
-      <div><div class="statnum" id="st-links">0</div><div class="statlab">篇文</div></div>
-      <div><div class="statnum" id="st-probs">0</div><div class="statlab">道题</div></div>
+    <img class="landscape" src="/static/hills.svg" alt="">
+    <div class="library-totals">
+      <div><div class="statnum" id="st-books">0</div><div class="statlab">图书</div></div>
+      <div><div class="statnum" id="st-links">0</div><div class="statlab">链接与笔记</div></div>
+      <div><div class="statnum" id="st-probs">0</div><div class="statlab">题目</div></div>
     </div>
   </aside>
 
   <!-- 主区 -->
   <main class="flex-1 min-w-0">
-    <div style="max-width:1180px;margin:0 auto;padding:16px 22px 0">
-      <!-- 收藏链接工具条（常驻） -->
-      <div class="linkbar" style="background:#fff;border:1px solid var(--border);border-radius:14px;padding:12px;box-shadow:var(--shadow-sm);align-items:center">
-        <input id="linkurl" placeholder="粘贴公众号 / 抖音 / 小红书 / B站 / 番茄小说等分享链接（支持一大段话里夹着链接，自动提取）">
-        <button class="btn" onclick="addLink()">收藏</button>
+    <div class="wrap top-tools">
+      <div class="command">
+        <label class="finder"><span data-icon="search"></span>
+          <input type="search" id="find" autocomplete="off" aria-label="搜索全库" placeholder="搜书名、作者、标签、笔记或题目" maxlength="150">
+          <kbd>/</kbd>
+        </label>
+        <a class="tool-link" id="study-link" href="/study"><span data-icon="books"></span>研读台</a>
+        <a class="tool-link" id="deep-search" href="/rag"><span data-icon="spark"></span>正文检索</a>
+        <a class="tool-link phone-link" href="/lan" aria-label="手机访问" title="手机扫码访问"><span data-icon="phone"></span><span>手机访问</span></a>
       </div>
-      <div id="linkmsg" class="msg"></div>
-      <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:12.5px">
-        <a href="/rag" style="text-decoration:none">书库检索 →</a>
-        <a href="/lan" style="text-decoration:none">手机访问（扫码）→</a>
+      <section id="results" hidden aria-label="全库搜索结果">
+        <div class="section-row"><h2>全库搜索 <small id="hit-count" role="status"></small></h2>
+          <button class="quiet" id="end-search">退出搜索</button>
+        </div>
+        <div id="scopes" aria-label="筛选类型"></div>
+        <div id="hits"></div>
+        <div class="more-area"><button class="btn ghost" id="more-hits" hidden>显示更多</button></div>
+      </section>
+    </div>
+    <div id="library-tabs" class="wrap">
+  <section id="tab-books" class="tab active">
+    <a id="discover-study" href="/study#experiment">
+      <img src="/static/river.svg" alt="">
+      <div><strong>只记得半句古文，怎么找出处？</strong><span>用 13 本古籍训练模型，看看它在哪些地方会猜错。</span></div>
+      <b>辨源实验 <span>→</span></b>
+    </a>
+    <div id="resume" hidden></div>
+    <div class="section-row">
+      <h2>我的书架 <small id="book-count" role="status"></small></h2>
+      <div class="row-actions">
+        <button class="quiet" id="sync-corpus" onclick="importCorpus()" title="把 语料库/书库 的电子书与论文登记到书架（引用式，不复制文件）"><span data-icon="library"></span>同步语料库</button>
+        <button class="quiet" onclick="showTab('tab-links');document.getElementById('linkurl').focus()"><span data-icon="links"></span>收藏链接</button>
+        <button class="btn" id="add-books" aria-expanded="false" aria-controls="dropzone"><span data-icon="plus"></span>导入书籍</button>
       </div>
     </div>
-
-<div class="wrap" style="max-width:1180px">
-
-  <!-- 书架 -->
-  <section id="tab-books" class="tab active">
-    <div class="uploadzone" id="dropzone" ondragover="dzOver(event)" ondragleave="dzLeave(event)" ondrop="dropFiles(event)">
-      <div class="uz-ico">📚</div>
+    <div id="import-status" role="status" hidden></div>
+    <div class="uploadzone" id="dropzone" hidden ondragover="dzOver(event)" ondragleave="dzLeave(event)" ondrop="dropFiles(event)">
+      <div class="uz-ico" data-icon="books"></div>
       <div class="uz-text">
         <div class="uz-t">导入本地书</div>
-        <div class="uz-s">拖拽文件到这里，或点击选择 · EPUB / PDF / 漫画 CBZ·CBR / TXT / Markdown / DOCX / XLSX / ZIP，PDF/EPUB 自动提取封面</div>
+        <div class="uz-s">可拖入多个文件，也可点击选择 · EPUB / PDF / 漫画 CBZ·CBR / TXT / Markdown / DOCX / XLSX / ZIP，PDF/EPUB 自动提取封面</div>
         <div class="uz-f" id="bfname"></div>
       </div>
       <label class="btn" for="bookfile">选择文件</label>
-      <input type="file" id="bookfile" accept=".epub,.pdf,.cbz,.cbr,.txt,.md,.docx,.xlsx,.zip" style="display:none">
-      <button class="btn ghost" onclick="uploadBook()">导入</button>
+      <input type="file" id="bookfile" multiple accept=".epub,.pdf,.cbz,.cbr,.txt,.md,.docx,.xlsx,.zip" style="display:none">
+      <button class="btn ghost" id="upload-confirm" onclick="uploadBook()">导入</button>
     </div>
-    <div class="upload" style="background:#fff;border:1px solid var(--border);border-radius:12px;padding:10px 12px;box-shadow:var(--shadow-sm)">
-      <span class="hint" style="margin:0">视图：</span>
-      <button class="btn ghost active" id="vw-all" onclick="setView('all')">全部</button>
-      <button class="btn ghost" id="vw-time" onclick="setView('time')">按时间</button>
-      <span style="flex:1"></span>
-      <span class="hint" style="margin:0">我的合集（把书拖进来）：</span>
-      <span id="catlist"></span>
-      <input class="set" id="catname" placeholder="新合集名" style="width:130px;margin:0;padding:7px 10px">
-      <button class="btn ghost" onclick="newCat()">新建</button>
+    <div class="shelf-filters">
+      <div class="segments">
+        <button id="vw-all" class="active" onclick="setView('all')">全部</button>
+        <button id="vw-time" onclick="setView('time')">按日期</button>
+        <button id="vw-reading" onclick="setView('reading')">最近阅读</button>
+      </div>
+      <div class="filter-pair">
+        <select aria-label="筛选书籍分类" id="book-tag"><option value="">所有分类</option></select>
+        <select aria-label="筛选书籍格式" id="book-format"><option value="">所有格式</option></select>
+        <select aria-label="书架排序" id="book-order"><option value="new">最新导入</option><option value="old">最早导入</option><option value="title">书名排序</option></select>
+        <div class="view-mode" role="group" aria-label="显示方式">
+          <button id="as-grid" data-icon="grid" title="封面视图" aria-label="封面视图"></button>
+          <button id="as-list" data-icon="rows" title="列表视图" aria-label="列表视图"></button>
+        </div>
+      </div>
+    </div>
+    <div id="collections"><span id="catlist"></span>
+      <details><summary><span data-icon="folder"></span> 新建合集</summary>
+        <div><input class="set" id="catname" placeholder="输入合集名" aria-label="合集名称">
+          <button class="btn ghost" onclick="newCat()">新建</button>
+        </div>
+      </details>
     </div>
     <div id="catview" style="display:none;margin-bottom:16px;background:#fff;border:1px solid var(--border);border-radius:12px;padding:12px;box-shadow:var(--shadow-sm)"></div>
     <div id="bookshelf">
       <div class="grid" id="grid-books"></div>
+      <div class="more-area"><button class="btn ghost" id="more-books" onclick="showMoreBooks()" hidden>显示更多</button></div>
     </div>
   </section>
 
   <!-- 链接 -->
   <section id="tab-links" class="tab">
+    <h2>链接与笔记</h2>
+    <div class="linkbar"><input id="linkurl" placeholder="粘贴文章链接或分享文字" aria-label="收藏链接">
+      <button class="btn" onclick="addLink()">收藏</button></div>
+    <div id="linkmsg" class="msg" role="status"></div>
     <div class="upload">
       <input class="set" id="note_title" placeholder="笔记标题（可选）" style="width:200px;margin:0">
       <button class="btn" onclick="addNote()">保存 Markdown 笔记</button>
     </div>
     <textarea id="note_body" rows="4" placeholder="写你自己的 Markdown 笔记（支持 # 标题、**加粗**、列表、代码块、图片链接等语法），保存后就像文章一样排版阅读"></textarea>
+    <div class="upload">
+      <span class="hint">DeepTutor 学习助手的会话会自动导出为 Markdown 笔记放在这里；也可以一次导入历史会话。</span>
+      <button class="btn ghost" onclick="importDtSessions()">导入 DeepTutor 历史会话</button>
+    </div>
     <div class="grid" id="grid-links"></div>
   </section>
 
@@ -366,6 +398,7 @@
     <div id="wr-notes" style="margin-top:18px"></div>
     <div id="wr-stats" style="margin-top:18px"></div>
     <div class="grid" id="grid-weread"></div>
+    <div class="more-area"><button id="more-weread" class="btn ghost" hidden>显示更多</button></div>
   </section>
 
   <!-- 题目 -->
@@ -387,26 +420,28 @@
 
   <!-- Agent -->
   <section id="tab-agent" class="tab">
-    <div class="dt-panel" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px;margin-bottom:12px">
-      <b>DeepTutor 深度解题（多智能体）</b>
+    <div class="dt-panel">
+      <div class="dt-heading"><b>DeepTutor 深度解题</b><span>多智能体</span></div>
       <div class="dt-row" style="display:flex;gap:8px;margin-top:6px">
-        <select id="dt_cap" class="set" style="width:170px">
+        <select id="dt_cap" class="set" aria-label="DeepTutor 模式">
           <option value="chat">Chat 问答</option>
           <option value="deep_solve" selected>Deep Solve 深度解题</option>
           <option value="ask_questions">Ask Questions 出题</option>
           <option value="mastery_path">Mastery Path 学习路径</option>
           <option value="course_study">Course Study 课程研习</option>
         </select>
-        <input class="set" id="dt_msg" placeholder="输入问题（题目OCR结果可粘贴，支持 LaTeX）" style="flex:1">
+        <input class="set" id="dt_msg" aria-label="DeepTutor 问题" placeholder="输入问题，可粘贴题目或 LaTeX 公式" style="flex:1">
         <label class="hint" style="white-space:nowrap"><input type="checkbox" id="dt_kb" style="vertical-align:middle"> 基于知识库</label>
         <button class="btn" onclick="askDt()">求解</button>
       </div>
-      <pre id="dt_out" class="hint" style="white-space:pre-wrap;max-height:320px;overflow:auto;margin-top:6px;display:none"></pre>
-      <span class="hint" style="display:block;margin-top:4px">依赖 DeepTutor（http://127.0.0.1:3782，独立安装）与 DeepSeek API Key。未配置时点「求解」会提示原因。</span>
+      <div id="dt_out" role="region" aria-label="DeepTutor 答复" tabindex="0" hidden></div>
+      <div id="dt_note" class="hint" style="margin-top:6px"></div>
+      <span class="hint" style="display:block;margin-top:4px">需先配置 DeepTutor 和模型。答复支持 Markdown 与公式，自动保存到「链接与笔记」，打开笔记可以继续提问。</span>
     </div>
+    <div class="dt-heading"><b>书库问答</b><a href="/study">打开研读台 →</a></div>
     <div id="chatbox"></div>
     <textarea id="q" rows="2" placeholder="问我你的书库：如「总结我收藏的一篇文章」「解释这道题的思路」"></textarea>
-    <button class="btn" onclick="askAgent()">发送</button>
+    <button class="btn" id="agent-send" onclick="askAgent()">发送</button>
     <button class="btn ghost" onclick="clearChat()">清空对话</button>
   </section>
 
@@ -428,7 +463,7 @@
     <hr style="margin:16px 0;border:none;border-top:1px dashed #e2e8f0">
     <p class="hint"><b>文件夹挂载</b>：把本机文件夹直接挂进书库（引用式，不复制文件、不移动磁盘文件）。支持 PDF / EPUB / CBZ / CBR / TXT / MD / DOCX / XLSX / ZIP。文件被移走时书架灰显但保留记录。</p>
     <div style="display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap">
-      <input class="set" id="s_mount" placeholder="文件夹路径，如 D:\Books" style="flex:1;min-width:220px">
+      <input class="set" id="s_mount" placeholder="输入本机文件夹的完整路径" style="flex:1;min-width:220px">
       <button class="btn" onclick="addMount()">添加路径</button>
     </div>
     <div id="mount_list" style="margin-bottom:8px"></div>
@@ -440,61 +475,78 @@
   </main>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<nav class="mobile-tabbar">
+  <button class="navitem active" data-tab="tab-books" onclick="showTab('tab-books')"><span class="ic" data-icon="books"></span><span class="lbl">书架</span></button>
+  <button class="navitem" data-tab="tab-links" onclick="showTab('tab-links')"><span class="ic" data-icon="links"></span><span class="lbl">链接</span></button>
+  <button class="navitem" data-tab="tab-weread" onclick="showTab('tab-weread')"><span class="ic" data-icon="weread"></span><span class="lbl">读书</span></button>
+  <button class="navitem" data-tab="tab-problems" onclick="showTab('tab-problems')"><span class="ic" data-icon="problems"></span><span class="lbl">题目</span></button>
+  <button class="navitem" data-tab="tab-agent" onclick="showTab('tab-agent')"><span class="ic" data-icon="agent"></span><span class="lbl">学习助手</span></button>
+  <button class="navitem" data-tab="tab-settings" onclick="showTab('tab-settings')"><span class="ic" data-icon="settings"></span><span class="lbl">设置</span></button>
+</nav>
+<dialog id="book-menu" aria-labelledby="menu-title">
+  <div class="menu-heading"><h2 id="menu-title"></h2><button aria-label="关闭" id="menu-close" data-icon="close"></button></div>
+  <a id="menu-open"><span data-icon="books"></span>打开阅读</a>
+  <details id="rename-book">
+    <summary>修改书名</summary>
+    <form id="rename-form">
+      <label for="rename-title">书架上的书名</label>
+      <textarea id="rename-title" name="title" rows="3" required maxlength="400"></textarea>
+      <small id="old-title"></small>
+      <button class="btn">保存书名</button>
+      <p role="alert" id="rename-error"></p>
+    </form>
+  </details>
+  <form id="choose-collection">
+    <label for="menu-collections">加入合集</label>
+    <select id="menu-collections"></select>
+    <input id="menu-cat-name" aria-label="新合集名称" maxlength="80" placeholder="输入新合集名称">
+    <button class="btn">加入合集</button>
+    <p role="alert" id="menu-error"></p>
+  </form>
+  <button id="menu-reset"><span data-icon="reset"></span>重置阅读位置</button>
+  <button id="menu-delete"><span data-icon="trash"></span>从书库移除</button>
+</dialog>
+<div id="action-status" role="status" hidden></div>
+{% include '_answer_assets.html' %}
+<script src="/static/shelf.js?v=titles1"></script>
 <script>
 const ITEMS = {{ items | tojson }};
 
 function showTab(id) {
-  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === id));
+  if (document.getElementById('find').value) clearSearch();
+  if (id === 'tab-weread') renderWeread();
+
+
+  document.querySelectorAll('nav button').forEach(b => {
+    b.classList.toggle('active', b.dataset.tab === id);
+    if (b.dataset.tab === id) b.setAttribute('aria-current','page');
+    else b.removeAttribute('aria-current');
+  });
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.id === id));
   try { localStorage.setItem('ailib_tab', id); } catch(e) {}
 }
 
-function ico(type, fmt) {
-  if (type === 'problem') return '✏️';
-  if (fmt === 'html' || fmt === 'markdown' || fmt === 'text') return '📄';
-  if (fmt === 'card') return '🔗';
-  if (fmt === 'pdf') return '📕';
-  if (fmt === 'epub') return '📖';
-  return '📚';
-}
-
-// 书脊封面配色（模拟实体书书脊）
-const SPINES = {
-  pdf: 'linear-gradient(150deg,#fb7185,#e11d48)',
-  epub: 'linear-gradient(150deg,#818cf8,#6d28d9)',
-  cbz: 'linear-gradient(150deg,#fbbf24,#f59e0b)',
-  cbr: 'linear-gradient(150deg,#fbbf24,#ea580c)',
-  txt: 'linear-gradient(150deg,#34d399,#059669)',
-  md: 'linear-gradient(150deg,#38bdf8,#0284c7)',
-  docx: 'linear-gradient(150deg,#a78bfa,#7c3aed)',
-  xlsx: 'linear-gradient(150deg,#4ade80,#16a34a)',
-  zip: 'linear-gradient(150deg,#94a3b8,#475569)',
-};
-
 function card(it) {
-  const fmt = it.fmt || '';
-  const cover = it.cover
-    ? `<img class="bookcover" src="${it.cover}" onerror="this.style.display='none'">`
-    : `<div class="spine" style="background:${SPINES[fmt] || 'linear-gradient(150deg,#94a3b8,#64748b)'}"><div class="sic">${ico(it.type, fmt)}</div><div class="sno">${escapeHtml(fmt.toUpperCase())}</div></div>`;
-  const dim = (it.exists === false) ? ' style="opacity:.5;filter:grayscale(1)"' : '';
-  return `<div class="card"${dim} draggable="true" ondragstart="dragStart(event,${it.id})" ondragover="cardOver(event)" ondragleave="cardLeave(event)" ondrop="cardDrop(event)" onclick="location.href='/read/${it.id}'">
-    <span class="del" onclick="event.stopPropagation();delItem(${it.id})">✕</span>
-    ${cover}
-    <div class="t">${escapeHtml(it.title || '未命名')}</div>
-    <div class="m"><span class="tag">${it.fmt}</span>${it.created_at || ''}${it.exists === false ? '<span class="tag" style="background:#fee2e2;color:#dc2626">文件缺失</span>' : ''}</div>
-  </div>`;
+  if (it.type === 'book') return libraryCard(it);
+  const title = escapeHtml(it.title || '未命名');
+  const preview = (it.excerpt || (it.type === 'note' ? it.content : '') || '').slice(0,240)
+    .replace(/!\[[^\]]*\]\([^)]*(?:\)|$)/g,' ')
+    .replace(/\[([^\]]+)\]\([^)]*(?:\)|$)/g,'$1')
+    .replace(/https?:\/\/\S+/gi,'').replace(/[#*>_~|]+/g,' ').replace(/\s+/g,' ').trim().slice(0,96);
+  const label = it.type === 'note' ? '本地笔记' : it.tags === '番茄小说' ? '简介与目录' :
+    it.fmt === 'card' ? (it.has_media || /^(bvid|vurl|imgs):/.test(it.content || '') ? '媒体预览' : '仅原链接') :
+    it.tags === '平台图文' ? '图文快照' : it.fmt === 'markdown' ? '可读正文' : '链接';
+  return '<article class="card" onclick="location.href=\'/read/' + it.id + '\'">' +
+    icon(it.type === 'note' ? 'problems' : 'links') +
+    '<button class="del" aria-label="移除' + title + '" onclick="event.stopPropagation();delItem(' + it.id + ')">×</button>' +
+    '<div class="t"><a onclick="event.stopPropagation()" href="/read/' + it.id + '">' + title + '</a></div>' +
+    (preview ? '<p class="link-excerpt">' + escapeHtml(preview) + '</p>' : '') +
+    '<div class="m"><span class="tag">' + label + '</span> ' + escapeHtml((it.created_at || '').slice(0,10)) +
+    '</div></article>';
 }
 
 // ---------- 书架视图：全部 / 按时间 / 合集 ----------
 let VIEW = 'all', ACTIVE_CAT = null, CATS = [];
-
-function setView(v) {
-  VIEW = v; ACTIVE_CAT = null;
-  document.getElementById('vw-all').classList.toggle('active', v === 'all');
-  document.getElementById('vw-time').classList.toggle('active', v === 'time');
-  renderShelf();
-}
 
 function dayLabel(d) {
   const today = new Date();
@@ -504,23 +556,6 @@ function dayLabel(d) {
   const ys = y.getFullYear() + '-' + String(y.getMonth() + 1).padStart(2, '0') + '-' + String(y.getDate()).padStart(2, '0');
   if (d === ys) return '昨天';
   return d;
-}
-
-function renderShelf() {
-  const box = document.getElementById('grid-books');
-  if (ACTIVE_CAT !== null) return;   // 合集视图渲染在 catview
-  const books = ITEMS.filter(i => i.type === 'book');
-  if (VIEW === 'time') {
-    const byDate = {};
-    books.forEach(b => { const d = (b.created_at || '').slice(0, 10) || '未知'; (byDate[d] = byDate[d] || []).push(b); });
-    const days = Object.keys(byDate).sort().reverse();
-    box.innerHTML = days.map(d =>
-      `<div class="daygroup"><div class="daytitle">${dayLabel(d)}<span class="cnt">${byDate[d].length} 本</span></div>
-       <div class="grid">${byDate[d].map(card).join('')}</div></div>`).join('') ||
-      '<p class="hint">还没有书，导入一本试试。</p>';
-  } else {
-    box.innerHTML = books.map(card).join('') || '<p class="hint">还没有书，导入一本试试。</p>';
-  }
 }
 
 // ---------- 合集 ----------
@@ -533,9 +568,9 @@ function renderCats() {
   document.getElementById('catlist').innerHTML = CATS.map(c =>
     `<span class="catpill${ACTIVE_CAT === c.id ? ' on' : ''}" data-cid="${c.id}"
        onclick="openCat(${c.id})" ondragover="catOver(event)" ondragleave="catLeave(event)" ondrop="dropToCat(event,${c.id})">
-       📁 ${escapeHtml(c.name)} <span class="cnt" style="color:inherit;opacity:.7">${c.cnt}</span>
+       ${escapeHtml(c.name)} <span class="cnt" style="color:inherit;opacity:.7">${c.cnt}</span>
        <span class="x" onclick="event.stopPropagation();delCat(${c.id})">×</span>
-     </span>`).join('') || '<span class="hint" style="margin:0;color:var(--muted-2)">（还没有合集）</span>';
+     </span>`).join('');
 }
 async function newCat() {
   const name = document.getElementById('catname').value.trim();
@@ -543,6 +578,7 @@ async function newCat() {
   const f = new FormData(); f.append('name', name);
   await postForm('/api/categories', f);
   document.getElementById('catname').value = '';
+  document.querySelector('#collections details').open = false;
   await loadCats();
 }
 async function delCat(cid) {
@@ -551,17 +587,19 @@ async function delCat(cid) {
   if (ACTIVE_CAT === cid) closeCat();
   await loadCats();
 }
-async function openCat(cid) {
-  if (ACTIVE_CAT === cid) { closeCat(); return; }
+async function openCat(cid, refresh=false) {
+  if (!refresh && ACTIVE_CAT === cid) { closeCat(); return; }
   ACTIVE_CAT = cid;
+  document.getElementById('discover-study').hidden = true;
   const d = await (await fetch(`/api/category/${cid}/items`)).json();
+  if (ACTIVE_CAT !== cid) return;
   const cv = document.getElementById('catview');
   const cat = CATS.find(c => c.id === cid) || {};
   cv.style.display = 'block';
-  cv.innerHTML = `<div class="catviewhead"><span class="t">📁 ${escapeHtml(cat.name || '')}</span>
-    <span class="hint">${(d.items || []).length} 本 · 拖书架里的书进来可加入</span>
+  cv.innerHTML = `<div class="catviewhead"><span class="t">${escapeHtml(cat.name || '')}</span>
+    <span class="hint">${(d.items || []).length} 本 · 可拖入图书或用书名旁的「···」加入</span>
     <button class="btn ghost" onclick="closeCat()">返回书架</button></div>
-    <div class="grid">${(d.items || []).map(card).join('') || '<p class="hint">合集还是空的，去书架拖几本书进来吧。</p>'}</div>`;
+    <div class="grid">${(d.items || []).map(card).join('') || '<p class="hint">合集还是空的，点击书名旁的「···」即可加入。</p>'}</div>`;
   renderCats();
 }
 function closeCat() {
@@ -571,7 +609,7 @@ function closeCat() {
 }
 // 拖拽
 let DRAG_ID = null;
-function dragStart(e, iid) { DRAG_ID = iid; e.dataTransfer.effectAllowed = 'move'; e.target.classList.add('dragging'); }
+function dragStart(e, iid) { DRAG_ID = iid; e.dataTransfer.effectAllowed = 'move'; e.currentTarget.classList.add('dragging'); }
 function catOver(e) { e.preventDefault(); e.currentTarget.classList.add('dragover'); }
 function catLeave(e) { e.currentTarget.classList.remove('dragover'); }
 async function dropToCat(e, cid) {
@@ -582,6 +620,7 @@ async function dropToCat(e, cid) {
   await postForm(`/api/category/${cid}/add`, f);
   DRAG_ID = null;
   await loadCats();
+  if (ACTIVE_CAT === cid) await openCat(cid, true);
 }
 function cardOver(e) { e.preventDefault(); e.currentTarget.classList.add('dragover'); }
 function cardLeave(e) { e.currentTarget.classList.remove('dragover'); }
@@ -629,7 +668,6 @@ function renderGrids() {
   renderStats();
   renderShelf();
   document.getElementById('grid-links').innerHTML = ITEMS.filter(i => (i.type === 'link' || i.type === 'note') && i.tags !== '微信读书').map(card).join('') || '<p class="hint">还没有收藏的链接或笔记。</p>';
-  renderWeread();
   const probs = ITEMS.filter(i => i.type === 'problem');
   document.getElementById('grid-problems').innerHTML = probs.map(it =>
     `<div class="prob card" style="cursor:default" onclick="event.stopPropagation()">
@@ -647,10 +685,7 @@ function wereadCard(it) {
   if (it.content && it.content.indexOf('{') === 0) {
     try { meta = Object.assign(meta, JSON.parse(it.content)); } catch (e) {}
   }
-  const fallback = `<div class="spine" style="background:${SPINES.epub}"><div class="sic">📖</div><div class="sno">EPUB</div></div>`;
-  const cover = meta.cover
-    ? `<img class="bookcover" src="${meta.cover}" referrerpolicy="no-referrer" onerror="this.onerror=null;this.classList.add('broken')">`
-    : fallback;
+  const cover = coverMarkup({...it,fmt:'微信读书'},meta.cover);
   let stCls = 'gray';
   if (meta.status === '在读') stCls = 'green';
   else if (meta.status === '读过') stCls = 'blue';
@@ -663,15 +698,11 @@ function wereadCard(it) {
   const notes = (meta.notes && meta.notes > 0) ? `<span class="wr-notes">📝 ${meta.notes}</span>` : '';
   const auth = meta.author ? `<div class="wr-author">${escapeHtml(meta.author)}</div>` : '';
   return `<div class="card" onclick="location.href='/read/${it.id}'">
-    <div class="coverwrap">${cover}${st}</div>
-    <div class="t">${escapeHtml(it.title || '未命名')}</div>
+    <div class="wr-jacket">${cover}${st}</div>
+    <div class="t"><a onclick="event.stopPropagation()" href="/read/${it.id}" title="${escapeHtml(it.title || '未命名')}">${escapeHtml(it.title || '未命名')}</a></div>
     ${auth}
     <div class="wr-prog">${bar}${notes}</div>
   </div>`;
-}
-
-function renderWeread() {
-  document.getElementById('grid-weread').innerHTML = ITEMS.filter(i => i.tags === '微信读书').map(wereadCard).join('') || '<p class="hint">微信读书书架还是空的：点上面「重新同步书架」。</p>';
 }
 
 function escapeHtml(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
@@ -740,27 +771,6 @@ async function loadWereadStats() {
     <div style="font-size:13px;color:#64748b;margin-top:8px">${escapeHtml(s.prefer_category)}${s.prefer_time ? ' · ' + escapeHtml(s.prefer_time) : ''}</div>
   </div>`;
   try { box.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch(e) {}
-}
-
-let pendingFile = null;
-function dzOver(e) { e.preventDefault(); document.getElementById('dropzone').classList.add('over'); }
-function dzLeave(e) { document.getElementById('dropzone').classList.remove('over'); }
-function dropFiles(e) {
-  e.preventDefault();
-  document.getElementById('dropzone').classList.remove('over');
-  const f = e.dataTransfer.files && e.dataTransfer.files[0];
-  if (!f) return;
-  pendingFile = f;
-  document.getElementById('bfname').textContent = '已选择：' + f.name;
-  uploadBook();
-}
-async function uploadBook() {
-  const f = pendingFile || (document.getElementById('bookfile').files && document.getElementById('bookfile').files[0]);
-  if (!f) return alert('先选择一本电子书');
-  const form = new FormData(); form.append('file', f);
-  const d = await postForm('/api/upload_book', form);
-  alert(d.ok ? `导入成功：${d.title}` : d.msg);
-  if (d.ok) { pendingFile = null; document.getElementById('bfname').textContent = ''; location.reload(); }
 }
 
 async function addLink() {
@@ -836,6 +846,39 @@ async function addNote() {
   if (d.ok) { document.getElementById('note_body').value = ''; setTimeout(() => location.reload(), 500); }
 }
 
+async function importCorpus() {
+  const btn = document.getElementById('sync-corpus');
+  if (!btn || btn.disabled) return;
+  if (!confirm('把「语料库/书库」里的电子书和论文登记到书架？只登记引用，不复制、不移动原文件；重复同步只更新已有条目。')) return;
+  const old = btn.innerHTML;
+  btn.disabled = true;
+  btn.textContent = '同步中…';
+  try {
+    const r = await fetch('/api/import_corpus', { method: 'POST' }).then(x => x.json());
+    if (!r.ok) { alert(r.msg || '同步失败'); return; }
+    const titles = r.retitled ? ' 已整理 ' + r.retitled + ' 个书名。' : '';
+    alert(`同步完成：共 ${r.found} 个文件，新增 ${r.added} 本，更新 ${r.updated} 本。` + titles);
+    location.reload();
+  } catch (e) {
+    alert('同步异常：' + e);
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = old;
+  }
+}
+
+async function importDtSessions() {
+  if (!confirm('把 DeepTutor 历史会话导入书架「链接与笔记」？重复导入只更新已有笔记，不会重复创建。')) return;
+  try {
+    const r = await fetch('/api/deeptutor/import_sessions', { method: 'POST' }).then(x => x.json());
+    if (!r.ok) return alert(r.msg || '导入失败');
+    alert(`导入完成：共 ${r.total} 条，新建 ${r.created} 条，更新 ${r.updated} 条${r.skipped ? '，跳过空会话 ' + r.skipped + ' 条' : ''}。`);
+    setTimeout(() => location.reload(), 400);
+  } catch (e) {
+    alert('导入异常：' + e);
+  }
+}
+
 async function importShelf() {
   const lines = document.getElementById('wr_list').value.trim().split('\n').map(s => s.trim()).filter(Boolean);
   if (!lines.length) return alert('先粘贴书架链接，每行一条「书名|链接」');
@@ -860,13 +903,22 @@ async function editLatex(id) {
 }
 
 async function delItem(id) {
-  if (!confirm('删除这条？')) return;
-  await fetch('/api/item/' + id + '/delete', { method: 'POST' }); location.reload();
+  const name = ITEMS.find(b => b.id === id)?.title || '未命名';
+  if (!confirm('从书库移除《' + name + '》？')) return;
+  try {
+    const res = await fetch('/api/item/' + id + '/delete', { method: 'POST' });
+    if (!res.ok || !(await res.json()).ok) throw Error('移除失败');
+    location.reload();
+  } catch { alert('移除失败，请稍后重试。'); }
 }
 
 // Agent
 let CHAT_HISTORY = [];   // 多轮记忆：随请求发给后端
+let chatRequest = null;
 function clearChat() {
+  chatRequest?.abort();
+  chatRequest = null;
+  document.getElementById('agent-send').disabled = false;
   CHAT_HISTORY = [];
   document.getElementById('chatbox').innerHTML = '<p class="hint">对话已清空。重新提问即可。</p>';
 }
@@ -875,9 +927,12 @@ async function askDt() {
   if (!msg) return alert('先输入问题');
   const out = document.getElementById('dt_out');
   const btn = document.querySelector('.dt-panel .btn');
-  out.style.display = 'block';
-  out.textContent = 'DeepTutor 思考中…（首次调用会较慢，30-180秒）';
-  if (btn) btn.disabled = true;
+  if (btn.disabled) return;
+  out.hidden = false;
+  document.getElementById('dt_note').replaceChildren();
+  out.setAttribute('aria-busy', 'true');
+  Answers.plain(out, 'DeepTutor 思考中…（首次调用会较慢，30-180秒）');
+  btn.disabled = true;
   try {
     const r = await fetch('/api/deeptutor', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -887,57 +942,58 @@ async function askDt() {
         kb: document.getElementById('dt_kb').checked ? '我的书库' : ''
       })
     }).then(x => x.json());
-    out.textContent = r.ok ? r.text : ('调用失败：' + r.text);
+    const noteBox = document.getElementById('dt_note');
+    if (r.ok) {
+      Answers.render(out, r.text);
+      if (noteBox) {
+        noteBox.innerHTML = r.note_id
+          ? '已自动保存到书架「链接与笔记」：<a href="/read/' + r.note_id + '">' + escapeHtml(r.note_title || '打开笔记') + '</a>（在该笔记底部可继续这个会话）'
+          : '';
+      }
+    } else {
+      if (noteBox) noteBox.innerHTML = '';
+      Answers.plain(out, '调用失败：' + (r.text || r.msg || '请稍后重试。'));
+    }
   } catch (e) {
-    out.textContent = '请求异常：' + e;
+    Answers.plain(out, '请求异常：' + e);
   } finally {
-    if (btn) btn.disabled = false;
+    out.scrollTop = 0;
+    out.removeAttribute('aria-busy');
+    btn.disabled = false;
   }
 }
 async function askAgent() {
-  const q = document.getElementById('q').value.trim();
-  if (!q) return;
+  const input = document.getElementById('q'), q = input.value.trim();
+  if (!q || chatRequest) return;
   const box = document.getElementById('chatbox');
-  box.innerHTML += `<div class="bubble user">${escapeHtml(q)}</div>`;
-  document.getElementById('q').value = '';
-  box.innerHTML += `<div class="bubble ai">思考中…</div>`;
-  box.scrollTop = box.scrollHeight;
-  const r = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question: q, history: CHAT_HISTORY }) });
-  if (!r.ok) {
-    let msg = '请求失败 ' + r.status;
-    try { const j = await r.json(); if (j && j.msg) msg = j.msg; } catch(e) {}
-    box.lastElementChild.innerHTML = escapeHtml(msg);
-    return;
+  const send = document.getElementById('agent-send');
+  const request = new AbortController();
+  chatRequest = request;
+  send.disabled = true;
+  function bubble(who, text) {
+    const message = document.createElement('div');
+    message.className = 'bubble ' + who;
+    message.textContent = text;
+    box.append(message);
+    return message;
   }
-  const reader = r.body.getReader();
-  const dec = new TextDecoder();
-  let buf = '', ans = '', meta = null;
+  bubble('user', q);
+  input.value = '';
+  const reply = bubble('ai', '思考中…');
+  const scroll = () => { if (!request.signal.aborted) box.scrollTop = box.scrollHeight; };
+  scroll();
   try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      buf += dec.decode(value, { stream: true });
-      const parts = buf.split('\n\n');
-      buf = parts.pop();
-      for (const p of parts) {
-        if (!p.startsWith('data: ')) continue;
-        let d; try { d = JSON.parse(p.slice(6)); } catch(e) { continue; }
-        if (d.chunk) {
-          ans += d.chunk;
-          box.lastElementChild.innerHTML = escapeHtml(ans);
-          box.scrollTop = box.scrollHeight;
-        }
-        if (d.meta) meta = d.meta;
-        if (d.error) { box.lastElementChild.innerHTML = escapeHtml(d.error); return; }
-      }
+    const result = await Answers.chat(reply, {question: q, history: CHAT_HISTORY}, scroll, request.signal);
+    if (request.signal.aborted || !result) return;
+    const {answer, meta} = result;
+    if (meta.length) {
+      const books = meta.map(m => '《' + m.title + '》(' + m.kind + ')').join('、');
+      bubble('rag', '🔍 本次检索命中（自研RAG）：' + books);
     }
-    if (meta && meta.length) {
-      box.innerHTML += `<div class="bubble rag">🔍 本次检索命中（自研RAG）：${meta.map(m => `《${escapeHtml(m.title)}》(${escapeHtml(m.kind)})`).join('、')}</div>`;
-    }
-    CHAT_HISTORY.push({ role: 'user', content: q }, { role: 'assistant', content: ans });
-    box.scrollTop = box.scrollHeight;
-  } catch (e) {
-    box.lastElementChild.innerHTML = escapeHtml(e.message || e);
+    CHAT_HISTORY.push({role: 'user', content: q}, {role: 'assistant', content: answer});
+    scroll();
+  } finally {
+    if (chatRequest === request) { chatRequest = null; send.disabled = false; }
   }
 }
 
@@ -976,7 +1032,7 @@ function renderMounts() {
   const box = document.getElementById('mount_list');
   box.innerHTML = MOUNT_FOLDERS.map((f, i) =>
     `<div style="display:flex;gap:8px;align-items:center;padding:4px 0">
-       <span style="flex:1;font-family:monospace;font-size:13px">📁 ${escapeHtml(f)}</span>
+       <span style="flex:1;font-family:monospace;font-size:13px">${escapeHtml(f)}</span>
        <button class="btn ghost" onclick="removeMount(${i})">移除</button>
      </div>`).join('') ||
     '<p class="hint" style="margin:0">还没有挂载路径。填一个本机文件夹路径再点「添加路径」。</p>';
@@ -1019,7 +1075,7 @@ async function syncWeread() {
 }
 
 document.getElementById('linkurl').addEventListener('keydown', e => { if (e.key === 'Enter') addLink(); });
-document.getElementById('bookfile').addEventListener('change', function(){ if (this.files && this.files[0]) { pendingFile = null; document.getElementById('bfname').textContent = '已选择：' + this.files[0].name; } });
+initShelf();
 renderGrids();
 loadSettings();
 loadMounts();
@@ -1027,20 +1083,13 @@ loadCats();
 // 恢复上次所在标签页和滚动位置（导入/阅读后返回不再跳回书架第一页）
 try {
   const savedTab = localStorage.getItem('ailib_tab');
-  if (savedTab && document.getElementById(savedTab)) showTab(savedTab);
+  showTab(savedTab && document.getElementById(savedTab)?.classList.contains('tab') ? savedTab : 'tab-books');
+  restoreSearch();
   const sy = parseInt(localStorage.getItem('ailib_scroll') || '0', 10);
-  if (sy > 0) setTimeout(() => window.scrollTo(0, sy), 60);
+  if (sy > 0 && document.getElementById('results').hidden) setTimeout(() => window.scrollTo(0, sy), 60);
 } catch(e) {}
 window.addEventListener('beforeunload', () => { try { localStorage.setItem('ailib_scroll', String(window.scrollY)); } catch(e) {} });
 </script>
 
-<nav class="mobile-tabbar">
-  <button class="navitem active" data-tab="tab-books" onclick="showTab('tab-books')"><span class="ic">📚</span><span class="lbl">书架</span></button>
-  <button class="navitem" data-tab="tab-links" onclick="showTab('tab-links')"><span class="ic">🔗</span><span class="lbl">链接</span></button>
-  <button class="navitem" data-tab="tab-weread" onclick="showTab('tab-weread')"><span class="ic">📖</span><span class="lbl">读书</span></button>
-  <button class="navitem" data-tab="tab-problems" onclick="showTab('tab-problems')"><span class="ic">✏️</span><span class="lbl">题目</span></button>
-  <button class="navitem" data-tab="tab-agent" onclick="showTab('tab-agent')"><span class="ic">🤖</span><span class="lbl">Agent</span></button>
-  <button class="navitem" data-tab="tab-settings" onclick="showTab('tab-settings')"><span class="ic">⚙️</span><span class="lbl">设置</span></button>
-</nav>
 </body>
 </html>

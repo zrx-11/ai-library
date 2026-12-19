@@ -1,0 +1,60 @@
+/* 仅约束回答区域，输入的问题和错误提示保留纯文本。 */
+.answer-md {
+  --answer-ink:var(--text,#20352f);
+  --answer-border:var(--border,#d9e3db);
+  color:var(--answer-ink); min-width:0; white-space:normal; line-height:1.8;
+  overflow-wrap:anywhere; word-break:normal; text-align:start;
+}
+.answer-md :is(h1,h2,h3,h4,h5,h6) {font-weight:700;line-height:1.45;margin:1.1em 0 .5em;font-size:1.08em}
+.answer-md h1 {font-size:1.28em}
+.answer-md h2 {font-size:1.18em}
+.answer-md strong {font-weight:700}
+.answer-md p {margin:.8em 0}
+.answer-md :is(ul,ol) {margin:.5em 0;padding-inline-start:1.65em}
+.answer-md li {margin:.28em 0}
+.answer-md li>p {margin:.25em 0}
+.answer-md :is(li,blockquote)>:first-child,.answer-md>:first-child {margin-top:0}
+.answer-md :is(li,blockquote)>:last-child,.answer-md>:last-child {margin-bottom:0}
+.answer-md blockquote {margin:.8em 0;padding:.4em .95em;border-left:3px solid #8aab9d;color:var(--muted,#546962)}
+.answer-md hr {margin:1em 0;border:0;border-top:1px solid var(--answer-border)}
+.answer-md a {text-decoration:underline;text-underline-offset:3px;color:var(--primary,#185948)}
+.answer-md code {font: .92em/1.6 Consolas,"Courier New",monospace;background:#eaf0ed;color:#224336;padding:.12em .32em;border-radius:4px}
+.answer-md pre {max-width:100%;padding:12px 14px;margin:.7em 0;overflow-x:auto;background:#eff3f1;border-radius:8px;white-space:pre;overflow-wrap:normal}
+.answer-md pre code {background:none;padding:0}
+.answer-md table {display:block;width:max-content;max-width:100%;overflow-x:auto;border-collapse:collapse;margin:.75em 0;font-size:.96em}
+.answer-md :is(td,th) {border:1px solid var(--answer-border);padding:5px 11px;text-align:left;vertical-align:top}
+.answer-md th {background:#ecf2ee;font-weight:600}
+.answer-md .katex-display {margin:.65em 0;overflow-x:auto;overflow-y:hidden;padding:.25em 0}
+.answer-md .katex {font-size:1.1em;white-space:normal;overflow-wrap:normal}
+.answer-md .answer-warning {color:#93432e;font-size:.94em}
+#dt_out {
+  max-height:clamp(320px,56vh,680px);overflow:auto;overscroll-behavior:contain;
+  margin:12px 0 8px;background:var(--card,#fff);border:1px solid var(--border,#dfe3dc);
+  border-radius:9px;padding:16px 20px;line-height:1.8;font-size:15px;overflow-wrap:anywhere;
+}
+#dt_out:not(.answer-md) {white-space:pre-wrap;color:var(--muted)}
+#dt_out p>strong:first-child:has(+br) {color:var(--primary,#185948);font-size:1.08em}
+#dt_out p:has(>strong:first-child+br)+p:has(>strong:first-child+br) {padding-top:.8em;border-top:1px solid var(--border)}
+#dt_cap {width:218px;min-width:0}
+.dt-row {align-items:center}
+.dt-row #dt_msg {min-width:0;margin-bottom:6px}
+.dt-row .btn {white-space:nowrap}
+#chatbox .bubble {min-width:0;flex-shrink:0}
+#chatbox .bubble.ai.answer-md {font-size:14px;max-height:none;line-height:1.8;overflow-x:auto}
+#chatbox:empty {display:none}
+#chatbox:empty+textarea {margin-top:8px}
+#dt_out[aria-busy=true]:before{content:"";display:inline-block;width:13px;height:13px;vertical-align:middle;border-radius:50%;border:2px solid #ccdfd4;border-top-color:#185948;margin-right:8px}
+@media(prefers-reduced-motion:no-preference){
+  @keyframes answerWait{to{transform:rotate(360deg)}}
+  #dt_out[aria-busy=true]:before{animation:answerWait .9s linear 5}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+@media(max-width:780px){
+  .dt-row {flex-wrap:wrap}
+  .dt-row #dt_cap,.dt-row #dt_msg {width:100%;flex:1 1 100%!important;margin:0;font-size:16px}
+  .dt-row .btn {width:auto;margin-left:auto}
+  #dt_out {padding:13px;font-size:14px}
+  .answer-md table {font-size:13px}
+}

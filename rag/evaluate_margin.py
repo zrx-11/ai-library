@@ -15,7 +15,7 @@ from .embedder import BGE
 
 DATA = Path(__file__).resolve().parent.parent / "data"
 IDX = DATA / "index_v2"
-LORA = Path(r"D:\03-AI\codex\人工智能导论_大作业\ai-library\models\bge-m3-lora-margin")
+LORA = Path(__file__).resolve().parents[1] / "models/bge-m3-lora-margin"
 
 
 def score_one(q, ranking, k=10):

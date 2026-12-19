@@ -15,10 +15,12 @@ import json
 import pickle
 import re
 
-BASE = r"D:\03-AI\codex\人工智能导论_大作业\ai-library"
-V3 = BASE + r"\data\corpus\eval_queries_v3.jsonl"
-TEXTS = BASE + r"\data\corpus\chunk_texts.pkl"
-OUT = BASE + r"\data\eval_v3_leak.json"
+from pathlib import Path
+
+BASE = Path(__file__).resolve().parents[1] / "data"
+V3 = BASE / "corpus" / "eval_queries_v3.jsonl"
+TEXTS = BASE / "corpus" / "chunk_texts.pkl"
+OUT = BASE / "eval_v3_leak.json"
 
 N = 8
 SPLIT = re.compile(r"[^\w\u4e00-\u9fff]+")

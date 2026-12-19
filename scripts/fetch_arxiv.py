@@ -6,7 +6,7 @@ arXiv_ids.csv 是项目实际用到的 5,000 篇论文的编号清单（10 个�
 
 用法（在仓库根目录）：
     python scripts\\fetch_arxiv.py --limit 20            # 先试 20 篇
-    python scripts\\fetch_arxiv.py --out D:\\arxiv_pdf    # 全量，默认 ./arxiv_pdf
+    python scripts\\fetch_arxiv.py --out ./arxiv_pdf    # 全量，默认 ./arxiv_pdf
     python scripts\\fetch_arxiv.py --id 1012.5415v1     # 只下一指定的编号
 
 注意：arXiv 是公共学术站点，脚本每篇之间默认停 3 秒（--sleep 可调）。

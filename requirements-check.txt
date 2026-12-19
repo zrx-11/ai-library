@@ -1,0 +1,6 @@
+# 完整书架及本项目 Python 回归所需的扩展，仅测试时安装。
+-r requirements-library.txt
+pytest>=8,<9
+numpy>=1.26,<3
+faiss-cpu>=1.8,<2
+jieba==0.42.1

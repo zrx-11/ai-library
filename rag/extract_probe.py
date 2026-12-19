@@ -15,6 +15,7 @@ import statistics
 import time
 from pathlib import Path
 
+from .config import LIBRARY
 from .extract import to_text
 from .incremental import text_to_rows
 
@@ -75,7 +76,7 @@ def one(path, catalog):
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("--src", default=r"D:\03-AI\codex\人工智能导论_大作业\语料库\书库")
+    ap.add_argument("--src", default=str(LIBRARY))
     ap.add_argument("--catalog", default="data/corpus/catalog_v2.jsonl")
     ap.add_argument("--limit", type=int, default=12)
     ap.add_argument("--seed", type=int, default=20261211)

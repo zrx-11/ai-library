@@ -62,11 +62,11 @@ def digest(path, cache=None):
     key = os.path.abspath(path)
     if cache is not None:
         hit = cache["files"].get(key)
-        if hit and hit.get("size") == st.st_size and abs(hit.get("mtime", 0) - st.st_mtime) < 1.0:
+        if hit and hit.get("size") == st.st_size and hit.get("mtime_ns") == st.st_mtime_ns:
             return hit["sha"]
     sha = sha256_file(path)
     if cache is not None:
-        cache["files"][key] = {"size": st.st_size, "mtime": st.st_mtime, "sha": sha}
+        cache["files"][key] = {"size": st.st_size, "mtime_ns": st.st_mtime_ns, "sha": sha}
     return sha
 
 
@@ -138,13 +138,13 @@ def scan(items=None, use_cache=True):
         except OSError:
             skipped["missing"] += 1
             continue
-        bysize[n].append(r)
+        bysize[(r.get("type"), n)].append(r)
 
     cache = _load_cache() if use_cache else None
     groups = []
     hashed = 0
     cache_hit = 0
-    for size, rs in bysize.items():
+    for (_, size), rs in bysize.items():
         if size <= 0 or len(rs) < 2:
             continue
         bysha = defaultdict(list)
@@ -169,7 +169,7 @@ def scan(items=None, use_cache=True):
                 "keep": int(keep["id"]),
                 "drop": [int(x["id"]) for x in drop],
                 "ids": [int(x["id"]) for x in g],
-                "reclaim": size * len(drop),
+                "reclaim": size * (len({Path(x["path"]).resolve() for x in g}) - 1),
             })
     if cache is not None:
         _save_cache(cache)
@@ -215,28 +215,44 @@ def apply(result=None, dry_run=False, items=None, log=None):
     if result is None:
         result = scan(items=items)
     done = []
+    skipped = []
     for g in result.get("groups", []):
         keep_id = g["keep"]
         keep = db.get_item(keep_id)
         if not keep:
             continue
+        retained = {Path(keep["path"]).resolve()}
+        if not dry_run:
+            # 删除前绕过扫描缓存，防止内容在预览后变化或保留文件已丢失。
+            if not _candidates([keep]) or sha256_file(keep["path"]) != g["sha"]:
+                skipped.extend(g["drop"])
+                continue
         for did in g["drop"]:
             row = db.get_item(did)
-            if not row:
+            if not row or did == keep_id:
                 continue
-            saved = 0
-            try:
-                saved = os.path.getsize(row["path"])
-            except OSError:
-                saved = 0
-            if not dry_run:
+            path = Path(row["path"]).resolve()
+            saved = 0 if path in retained else g["size"]
+            if dry_run:
+                retained.add(path)
+            else:
+                if (row["type"] != keep["type"] or not _candidates([row])
+                        or sha256_file(row["path"]) != g["sha"]):
+                    skipped.append(did)
+                    continue
                 _merge_into(keep, row)
                 _reassign_categories(did, keep_id)
                 db.delete_item(did)
-                try:
-                    os.remove(row["path"])
-                except OSError:
-                    pass
+                if saved:
+                    # 还有条目指向同一文件时保留它，包括其他类别和挂载条目。
+                    if any(Path(r["path"]).resolve() == path for r in db.list_items()
+                           if r.get("path") and not r["path"].startswith(("http://", "https://"))):
+                        saved = 0
+                    else:
+                        try:
+                            os.remove(row["path"])
+                        except OSError:
+                            saved = 0
                 keep = db.get_item(keep_id) or keep
             done.append({"keep": keep_id, "dropped": did, "title": row.get("title") or "",
                          "bytes": saved})
@@ -248,6 +264,7 @@ def apply(result=None, dry_run=False, items=None, log=None):
         "merged": len(done),
         "reclaim": sum(d["bytes"] for d in done),
         "detail": done,
+        "skipped_ids": skipped,
     }
 
 

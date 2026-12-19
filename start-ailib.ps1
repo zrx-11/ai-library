@@ -28,9 +28,9 @@ if (-not (Test-Path $dtPy)) {
 $old = Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue |
        Select-Object -First 1 -ExpandProperty OwningProcess
 if ($old) {
-    Say "[提示] $port 已被进程 $old 占用，正在结束" 'Yellow'
-    Stop-Process -Id $old -Force -ErrorAction SilentlyContinue
-    Start-Sleep -Seconds 2
+    Say "端口 $port 已由进程 $old 使用。若书库已启动，请使用原窗口。" 'Yellow'
+    if (-not $Silent) { Read-Host '按回车退出' }
+    exit 2
 }
 
 $env:PORT = "$port"
@@ -53,7 +53,7 @@ Say ' 浏览器几秒后自动打开，关掉本窗口即退出'
 Say '============================================' 'Cyan'
 Say ''
 
-& $py app.py
+& $py (Join-Path $root 'app.py')
 
 Say ''
 Say '服务已停止。'

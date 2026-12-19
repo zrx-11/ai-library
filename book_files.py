@@ -16,7 +16,11 @@ from pathlib import Path
 
 import paths
 
-BOOK_DIR = Path(os.environ.get("AILIB_BOOK_DIR") or r"D:\03-AI\codex\人工智能导论_大作业\语料库\书库")
+# 个人安装按项目相对位置查找原书库。单独解压后默认使用数据目录内的 library。
+_PROJECT_BOOKS = Path(__file__).resolve().parents[1] / "语料库" / "书库"
+BOOK_DIR = Path(os.environ.get("AILIB_BOOK_DIR") or
+                (_PROJECT_BOOKS if _PROJECT_BOOKS.is_dir() and not os.environ.get("AILIB_DATA")
+                 else paths.DATA_ROOT / "library"))
 CACHE = paths.DATA_ROOT / "book_files.json"
 EXTS = {".pdf", ".epub", ".txt", ".docx", ".doc", ".md"}
 _SUFFIX = re.compile(r"(书签带目录|扫描版|高清版|完整版|中文版|第[一二三四五六七八九十0-9]+版)$")
@@ -144,7 +148,8 @@ def _from_db(book):
         if not p or os.path.splitext(p)[1].lower() not in EXTS:
             continue
         # 先比标题再摸磁盘：35 条 book 里有 25 条挂载项，逐个 exists 要 2 秒
-        if norm(row.get("title") or "") not in targets:
+        if (norm(row.get("title") or "") not in targets
+                and norm(row.get("file_title") or "") not in targets):
             continue
         if not os.path.exists(p):
             continue
@@ -183,9 +188,10 @@ def copies(book):
         p = row.get("path") or ""
         if not p or os.path.splitext(p)[1].lower() not in EXTS:
             continue
-        # 先比标题再摸磁盘：挂载条目指向 D:\library 下的实体文件，
+        # 先比标题再摸磁盘：挂载条目指向 书库目录下的实体文件，
         # 逐个 exists 在 25 条上要 2 秒；标题对不上的根本不用碰文件。
-        if norm(row.get("title") or "") not in targets:
+        if (norm(row.get("title") or "") not in targets
+                and norm(row.get("file_title") or "") not in targets):
             continue
         if not os.path.exists(p):
             continue

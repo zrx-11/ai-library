@@ -7,6 +7,7 @@
 - CBZ  → zipfile 列出图片页，前端图片翻页
 - XLSX → 前端 SheetJS 解析渲染（后端只透传文件）"""
 import re
+import tempfile
 import sys
 import hashlib
 import zipfile
@@ -14,7 +15,7 @@ import mimetypes
 from pathlib import Path
 
 import paths
-import fitz  # PyMuPDF
+import pymupdf as fitz  # PyMuPDF
 from charset_normalizer import from_bytes
 
 # 打包后渲染缓存写到 exe 同目录（_MEIPASS 只读不可写）
@@ -45,12 +46,32 @@ def extract_epub(path, limit=60000):
 
 def pdf_page_image(path, page, dpi=110):
     """PDF → 指定页渲染为 PNG，返回 (图片路径, 总页数)"""
-    doc = fitz.open(path)
-    page = max(0, min(page, len(doc) - 1))
-    pix = doc[page].get_pixmap(dpi=dpi)
-    out = paths.DATA_ROOT / f"_pdf_{Path(path).stem}_{page}.png"
-    pix.save(str(out))
-    return str(out), len(doc)
+    source = Path(path).resolve()
+    st = source.stat()
+    version = f"{source}|{st.st_size}|{st.st_mtime_ns}|{dpi}"
+    key = hashlib.sha256(version.encode()).hexdigest()[:24]
+    with fitz.open(str(source)) as doc:
+        total = len(doc)
+        if not total or doc.needs_pass:
+            raise ValueError("PDF 为空或需要密码")
+        page = max(0, min(page, total - 1))
+        out = paths.DATA_ROOT / f"_pdf_{key}_{page}.png"
+        if out.is_file():
+            return str(out), total
+        pix = doc[page].get_pixmap(dpi=dpi)
+    # 先写完整 PNG，避免并发请求读到半张图片。
+    with tempfile.NamedTemporaryFile(dir=out.parent, suffix=".png", delete=False) as f:
+        tmp = Path(f.name)
+    try:
+        pix.save(str(tmp))
+        try:
+            tmp.replace(out)
+        except PermissionError:
+            if not out.is_file():
+                raise
+    finally:
+        tmp.unlink(missing_ok=True)
+    return str(out), total
 
 
 def epub_cover(path):
@@ -148,7 +169,8 @@ def probe(path, orig_name=None):
     ext = Path(path).suffix.lower()
     base = Path(orig_name).stem if orig_name else Path(path).stem
     if ext == ".pdf":
-        return "book", "pdf", base
+        from book_titles import pdf_title
+        return "book", "pdf", pdf_title(path, base, Path(path).parent.name)
     if ext == ".epub":
         title, _, _ = extract_epub(path)
         return "book", "epub", title or base
@@ -254,12 +276,19 @@ def scan_mount_folders(folders, max_depth=4):
             size, mtime = 0, 0
         old_id = db.find_by_abs_path(abs_p)
         if old_id:
+            if p.suffix.lower() == ".pdf" and size:
+                from book_titles import mount_title
+                old = db.get_item(old_id)
+                title = mount_title(p, p.parent.name, old, size, mtime) if old else None
+                if title is not None:
+                    db.refresh_title(old_id, old["title"], title, p.stem)
             db.update_item(old_id, size=size, mtime=mtime)
             updated += 1
             continue
         type_, fmt, title = probe(str(p), orig_name=p.name)
         tags = p.parent.name or "挂载"
         db.add_item(type_, title, fmt, abs_p, "", tags=tags, source="mount",
-                    abs_path=abs_p, size=size, mtime=mtime)
+                    abs_path=abs_p, size=size, mtime=mtime,
+                    file_title=p.stem if fmt == "pdf" and title != p.stem else None)
         added += 1
     return {"found": len(found), "added": added, "updated": updated}

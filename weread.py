@@ -1,7 +1,7 @@
 """weread.py — 微信读书书架同步（腾讯官方 Agent 网关）
 官方方案：WeChatReading Skill（Tencent/WeChatReading）
 POST https://i.weread.qq.com/api/agent/gateway
-鉴权：Authorization: Bearer wrk-xxxx（用户在 weread.qq.com/r/weread-skills 登录获取 API Key）
+鉴权：Authorization: Bearer <用户自行配置的密钥>（用户在 weread.qq.com/r/weread-skills 登录获取 API Key）
 功能：查本人书架（书名/作者/封面/直达阅读链接）"""
 import requests
 

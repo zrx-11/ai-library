@@ -20,6 +20,7 @@ a = Analysis(
     datas=[
         ('templates', 'templates'),
         ('static', 'static'),
+        ('arXiv_ids.csv', '.'),
         (rf'{VENV}\Lib\site-packages\pix2tex\model\checkpoints', 'pix2tex/model/checkpoints'),
         (rf'{VENV}\Lib\site-packages\pix2tex\model\settings', 'pix2tex/model/settings'),
         (rf'{VENV}\Lib\site-packages\pix2tex\model\dataset', 'pix2tex/model/dataset'),

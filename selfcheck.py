@@ -7,6 +7,8 @@
 """
 import importlib.util
 import socket
+import os
+import tempfile
 import sqlite3
 import sys
 from pathlib import Path
@@ -111,9 +113,8 @@ print("\n-- 数据 --")
 data_dir = ROOT / "data"
 try:
     data_dir.mkdir(exist_ok=True)
-    probe = data_dir / ".selfcheck.tmp"
-    probe.write_text("ok", encoding="utf-8")
-    probe.unlink()
+    with tempfile.NamedTemporaryFile(dir=data_dir) as probe:
+        probe.write(b"ok")
     print("[OK]  data/ 可写")
     ok += 1
 except Exception as e:
@@ -139,28 +140,26 @@ else:
     print("[--]  还没有 library.db，首次启动时自动创建")
     warn += 1
 
-# 7. 端口
+# 7. 默认使用启动脚本端口，直接运行 app.py 可指定 PORT。
 print("\n-- 端口 --")
 try:
-    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-        s.settimeout(0.6)
-        busy = s.connect_ex(("127.0.0.1", 5000)) == 0
-    if busy:
-        print("[!]   5000 已被占用，启动会失败。先结束残留的 python 进程")
-        warn += 1
-    else:
-        print("[OK]  5000 空闲")
-        ok += 1
-except Exception as e:
-    print("[!]   端口检查失败：%s" % e)
-    warn += 1
+    port = int(os.environ.get("PORT", "5077"))
+    if not 1 <= port <= 65535:
+        raise ValueError
+    with socket.socket() as sock:
+        if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        sock.bind((os.environ.get("AILIB_HOST", "0.0.0.0"), port))
+    print(f"[OK]  {port} 可绑定")
+    ok += 1
+except ValueError:
+    print("[X]   PORT 必须是 1 至 65535 的整数")
+    bad += 1
+except OSError as exc:
+    print(f"[X]   {port} 无法绑定，请检查服务是否已运行。{exc}")
+    bad += 1
 
-# 总结
 print("\n" + "-" * 52)
-print("通过 %d 项，缺失 %d 项，提示 %d 项" % (ok, bad, warn))
-if bad:
-    print("核心依赖有缺失，先运行 install.bat 安装。")
-else:
-    print("核心环境齐全，双击 start.bat 即可启动。")
-
+print("通过 %d 项，失败 %d 项，提示 %d 项" % (ok, bad, warn))
+print("请先处理上面的失败项。" if bad else "核心环境检查通过。")
 sys.exit(1 if bad else 0)

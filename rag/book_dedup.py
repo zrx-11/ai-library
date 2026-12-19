@@ -19,7 +19,7 @@ import pickle
 from collections import defaultdict
 from pathlib import Path
 
-DATA = Path(r"D:\03-AI\codex\人工智能导论_大作业\ai-library\data")
+DATA = Path(__file__).resolve().parents[1] / "data"
 IDX = DATA / "index_v2"
 OUT = DATA / "book_dedup.json"
 

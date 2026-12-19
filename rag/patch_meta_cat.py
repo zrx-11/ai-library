@@ -8,10 +8,10 @@ import re
 import shutil
 from pathlib import Path
 
-IDX = Path(r"D:\03-AI\codex\人工智能导论_大作业\ai-library\data\index_v2")
+IDX = Path(__file__).resolve().parents[1] / "data/index_v2"
 META = IDX / "meta.jsonl"
-CAT = Path(r"D:\03-AI\codex\人工智能导论_大作业\ai-library\data\corpus\catalog_v2.jsonl")
-PCF = Path(r"D:\03-AI\codex\人工智能导论_大作业\ai-library\data\corpus\paper_chunks.jsonl")
+CAT = Path(__file__).resolve().parents[1] / "data/corpus/catalog_v2.jsonl"
+PCF = Path(__file__).resolve().parents[1] / "data/corpus/paper_chunks.jsonl"
 
 
 def norm_stem(s):

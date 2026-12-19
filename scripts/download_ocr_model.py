@@ -10,7 +10,7 @@
 用法：
     venv\\Scripts\\python.exe scripts\\download_ocr_model.py --model all
     venv\\Scripts\\python.exe scripts\\download_ocr_model.py --model xiaomi
-    venv\\Scripts\\python.exe scripts\\download_ocr_model.py --model glm --dest D:\\models\\GLM-OCR
+    venv\\Scripts\\python.exe scripts\\download_ocr_model.py --model glm --dest ./models/GLM-OCR
 
 断点续传：已完整的文件跳过，下到一半的从 .part 接着下。
 """

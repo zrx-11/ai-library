@@ -55,7 +55,7 @@ def _cuts(text, wins=(34, 24, 16, 10, 7)):
 
 def _blocks_fallback(page, text):
     """按文本块找：拿每块的字做字符集合，重合率最高的那块算命中。"""
-    import fitz
+    import pymupdf as fitz
     want = set(_flat(text)[:200])
     if not want:
         return []
@@ -89,7 +89,7 @@ def locate(page, text):
 
 def box_of(quads):
     """把若干 quad 合成一个外接矩形；空列表返回 None。"""
-    import fitz
+    import pymupdf as fitz
     box = None
     for q in quads:
         r = getattr(q, "rect", q)
@@ -103,7 +103,7 @@ def rows_for(page, start_box, text, max_rows=60):
     只高亮命中片段本身，往往只盖住第一行半句，下面还是得自己找。按话长度往下补行，
     高亮才对得上「这一段」。
     """
-    import fitz
+    import pymupdf as fitz
     if start_box is None:
         return []
     lines = []
@@ -129,7 +129,7 @@ def rows_for(page, start_box, text, max_rows=60):
 
 def expand_to_lines(page, box, margin=12):
     """把框撑到整行宽度，上下留一点白——只框半行读起来很别扭。"""
-    import fitz
+    import pymupdf as fitz
     if box is None:
         return None
     pad = fitz.Rect(box.x0 - margin, box.y0 - margin, box.x1 + margin, box.y1 + margin)

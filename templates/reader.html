@@ -4,121 +4,49 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{{ item.title or '阅读' }}</title>
-<style>
-  :root {
-    --bg: #f1f5f9; --card: #ffffff; --card-soft: #f8fafc;
-    --primary: #4f46e5; --primary-deep: #4338ca; --primary-soft: #eef2ff;
-    --text: #1e293b; --muted: #64748b; --muted-2: #94a3b8; --border: #e2e8f0;
-    --shadow-sm: 0 1px 2px rgba(15,23,42,.05), 0 1px 3px rgba(15,23,42,.06);
-    --shadow-md: 0 4px 14px rgba(15,23,42,.08);
-    --radius: 14px; --radius-sm: 9px;
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: "Inter", system-ui, -apple-system, "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", sans-serif; background: var(--bg); color: var(--text); font-size: 14px; -webkit-font-smoothing: antialiased; }
-  .top {
-    background: rgba(255,255,255,.88); backdrop-filter: blur(10px); border-bottom: 1px solid var(--border);
-    padding: 10px 18px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; position: sticky; top: 0; z-index: 40;
-  }
-  .top a { color: var(--primary); text-decoration: none; font-size: 13.5px; font-weight: 500; display: inline-flex; align-items: center; gap: 4px; }
-  .top .t { font-size: 15px; font-weight: 650; margin-right: 8px; word-break: break-all; }
-  .tag { font-size: 11px; font-weight: 500; background: var(--primary-soft); color: var(--primary); border-radius: 999px; padding: 3px 10px; }
-  .wrap { max-width: 940px; margin: 18px auto; padding: 0 14px; }
-  #viewer { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); height: calc(100vh - 190px); min-height: 480px; overflow: hidden; box-shadow: var(--shadow-sm); }
-  .navrow, .epubtools { display: flex; gap: 8px; margin-top: 12px; justify-content: center; align-items: center; flex-wrap: wrap; }
-  .btn {
-    padding: 9px 16px; border: 0; border-radius: 11px; background: linear-gradient(135deg, #6366f1, #4f46e5);
-    color: #fff; font-size: 13.5px; font-weight: 600; cursor: pointer; flex: none;
-    box-shadow: 0 3px 8px rgba(79,70,229,.25); transition: transform .12s, filter .12s;
-  }
-  .btn:hover { filter: brightness(1.06); transform: translateY(-1px); }
-  .btn.ghost { background: #fff; color: var(--text); border: 1.5px solid var(--border); box-shadow: none; font-weight: 500; }
-  .btn.ghost:hover { border-color: var(--primary); color: var(--primary); background: var(--primary-soft); transform: none; }
-  .btn.active { background: linear-gradient(135deg, #6366f1, #4f46e5); color: #fff; }
-  img.page { width: 100%; max-height: calc(100vh - 200px); object-fit: contain; border-radius: var(--radius-sm); }
-  .snap iframe { width: 100%; min-height: 700px; border: 1px solid var(--border); border-radius: var(--radius); background: #fff; box-shadow: var(--shadow-sm); }
-  .mdarticle { background: #fffdf9; border: 1px solid var(--border); border-radius: var(--radius); padding: 38px 46px; line-height: 2; font-size: 16px; box-shadow: var(--shadow-sm); }
-  .mdarticle h1 { font-size: 26px; margin-bottom: 20px; font-weight: 750; letter-spacing: .3px; }
-  .mdarticle h2 { font-size: 20px; margin: 26px 0 12px; font-weight: 700; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
-  .mdarticle h3 { font-size: 17px; margin: 20px 0 10px; font-weight: 650; }
-  .mdarticle p, .mdarticle li { margin: 12px 0; color: #374151; }
-  .mdarticle blockquote { border-left: 4px solid var(--primary); margin: 14px 0; padding: 10px 18px; color: var(--muted); background: var(--primary-soft); border-radius: 0 8px 8px 0; }
-  .mdarticle code { background: #f1f5f9; padding: 2.5px 7px; border-radius: 6px; font-size: 13.5px; font-family: "JetBrains Mono", ui-monospace, Consolas, monospace; }
-  .mdarticle pre { background: #0f172a; color: #e2e8f0; padding: 16px 18px; border-radius: 10px; overflow-x: auto; margin: 14px 0; }
-  .mdarticle pre code { background: none; padding: 0; color: inherit; }
-  .mdarticle img { max-width: 100%; border-radius: 10px; display: block; margin: 16px auto; box-shadow: var(--shadow-md); }
-  .mdarticle table { border-collapse: collapse; width: 100%; margin: 14px 0; font-size: 14px; }
-  .mdarticle th, .mdarticle td { border: 1px solid #d7dee8; padding: 8px 12px; }
-  .mdarticle th { background: #f1f5f9; font-weight: 600; }
-  .mdarticle tr:nth-child(even) td { background: #fafbfc; }
-  .endnav { display: flex; justify-content: center; margin-top: 18px; }
-  .cardpage { text-align: center; padding: 60px 24px; background: var(--card); border-radius: var(--radius); border: 1px solid var(--border); box-shadow: var(--shadow-sm); }
-  .cardpage .big { font-size: 50px; }
-  .cardpage p { color: var(--muted); margin: 10px 0 20px; }
-  .probpage { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; box-shadow: var(--shadow-sm); }
-  .probpage img { max-width: 100%; border-radius: var(--radius-sm); }
-  .latexbox { margin-top: 14px; font-size: 16px; overflow-x: auto; }
-  .askbar { display: flex; gap: 8px; margin-top: 14px; }
-  .askbar input { flex: 1; padding: 10px 14px; border: 1.5px solid var(--border); border-radius: 11px; font-size: 14px; background: var(--card-soft); }
-  .askbar input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 4px rgba(79,70,229,.12); background: #fff; }
-  .answer { margin-top: 10px; background: var(--card); border: 1px solid var(--border); border-radius: 11px; padding: 14px; font-size: 14px; white-space: pre-wrap; box-shadow: var(--shadow-sm); }
-  /* XLSX 表格渲染 */
-  #xlsxbody table { border-collapse: collapse; width: 100%; background: #fff; }
-  #xlsxbody th { background: #f1f5f9; font-weight: 600; }
-  #xlsxbody td, #xlsxbody th { border: 1px solid #d7dee8; padding: 6px 10px; font-size: 13px; white-space: nowrap; }
-  #xlsxbody tr:nth-child(even) td { background: #fafbfc; }
-  #xlsxbody h3 { font-family: "Inter", system-ui, "PingFang SC", "Microsoft YaHei", sans-serif; }
-
-  /* 手机：正文收窄边距，表格横滑，阅读区跟着视口高度走（用 dvh 避开地址栏回弹） */
-  @media (max-width: 760px) {
-    html { -webkit-text-size-adjust: 100%; }
-    .wrap { margin: 12px auto; padding: 0 10px; }
-    .top { padding: 8px 12px; gap: 8px; }
-    .top .t { font-size: 14px; }
-    #viewer { height: calc(100vh - 170px); height: calc(100dvh - 170px); min-height: 320px; }
-    .mdarticle { padding: 20px 18px; font-size: 16px; line-height: 1.9; border-radius: 10px; }
-    .mdarticle h1 { font-size: 21px; margin-bottom: 14px; }
-    .mdarticle h2 { font-size: 17.5px; }
-    .mdarticle h3 { font-size: 16px; }
-    .mdarticle table { display: block; overflow-x: auto; white-space: nowrap; }
-    .btn { min-height: 42px; padding: 9px 14px; }
-    .askbar { flex-wrap: wrap; }
-    .askbar input { flex: 1 1 100%; font-size: 16px; }
-    .askbar .btn { width: 100%; }
-    img.page { max-height: calc(100dvh - 190px); }
-  }
-</style>
+<link rel="stylesheet" href="/static/reader.css">
 </head>
 <body>
 
-<div class="top">
-  <a href="/">← 书库</a>
-  <span class="t">{{ item.title or '未命名' }}</span>
+<header class="top">
+  <a href="/" title="返回书库"><svg viewBox="0 0 24 24"><path d="M11 5l-7 7 7 7M4 12h16"/></svg>书库</a>
+  <span class="t" title="{{ item.title or '未命名' }}">{{ item.title or '未命名' }}</span>
   <span class="tag">{{ item.fmt }}</span>
-  <span class="tag">{{ item.tags or '' }}</span>
-  <button id="tocbtn" class="btn ghost" style="display:none;padding:4px 12px;font-size:13px" onclick="tocOpen()">📑 目录</button>
-  <button id="bmbtn" class="btn ghost" style="display:none;padding:4px 12px;font-size:13px" onclick="bmOpen()">🔖 书签</button>
-  <span id="zoomtools" style="display:none;margin-left:auto;align-items:center;gap:6px">
-    <span style="font-size:12px;color:#888">内容缩放</span>
-    <button class="btn ghost" style="padding:3px 10px;font-size:14px" onclick="zoomAdj(-0.1)">−</button>
-    <span id="zoomval" style="font-size:12px;min-width:40px;text-align:center">100%</span>
-    <button class="btn ghost" style="padding:3px 10px;font-size:14px" onclick="zoomAdj(0.1)">＋</button>
-  </span>
-</div>
-
+  {% if item.tags %}<span class="tag topic">{{ item.tags }}</span>{% endif %}
+  <div class="actions">
+    <button id="tocbtn" class="btn ghost" style="display:none" title="目录" aria-label="目录" onclick="tocOpen()">
+      <svg viewBox="0 0 24 24"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg><span>目录</span>
+    </button>
+    <button id="bmbtn" class="btn ghost" style="display:none" title="书签" aria-label="书签" onclick="bmOpen()">
+      <svg viewBox="0 0 24 24"><path d="M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16l-6-4z"/></svg><span>书签</span>
+    </button>
+    <button id="penbtn" class="btn ghost" style="display:none" title="圈画标注" aria-label="圈画标注" aria-pressed="false">
+      <svg viewBox="0 0 24 24"><path d="M3 21l5-1L21 7l-4-4L4 16zM14 6l4 4M12 21h9"/></svg><span>标注</span>
+    </button>
+    <div id="zoomtools" style="display:none">
+      <button aria-label="缩小" onclick="zoomAdj(-0.1)">−</button>
+      <button id="zoomval" title="重置缩放" onclick="zoomAdj(1-zoom)">100%</button>
+      <button aria-label="放大" onclick="zoomAdj(0.1)">＋</button>
+    </div>
+  </div>
+</header>
 <div class="wrap">
 
+  <div id="read-error" role="alert" hidden style="padding:10px;margin-bottom:10px;color:#9a3412;background:#fff7ed;border-radius:10px">
+    <span></span> <button class="btn ghost">重试</button>
+  </div>
   <!-- EPUB -->
   <div id="viewer" style="display:none"></div>
-  <div id="pdfnav" class="navrow" style="display:none">
-    <button class="btn ghost" onclick="pdfGo(-1)">← 上一页</button>
-    <span id="pdfinfo"></span>
-    <span style="display:inline-flex;gap:4px;align-items:center">
-      <input id="pdfgoto" type="number" min="1" placeholder="页码" style="width:74px;padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px">
+  <div id="pdfnav" class="navrow" aria-label="PDF 翻页" style="display:none">
+    <button class="btn ghost" onclick="pdfGo(-1)">上一页</button>
+    <span id="pdfinfo" aria-live="polite"></span>
+    <span class="jump">
+      <input id="pdfgoto" inputmode="numeric" aria-label="跳转页码" type="number" min="1" placeholder="页码" style="width:74px;padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px">
       <button class="btn ghost" onclick="pdfGotoInput()" style="padding:6px 10px;font-size:13px">跳转</button>
     </span>
     <button class="btn ghost active" id="pd1" onclick="pdfDual(false)">单页</button>
     <button class="btn ghost" id="pd2" onclick="pdfDual(true)">双页</button>
-    <button class="btn" onclick="pdfGo(1)">下一页 →</button>
+    <button class="btn" onclick="pdfGo(1)">下一页</button>
   </div>
   <div id="pdfimgwrap" style="display:none">
     <div id="pdfpages" style="display:flex;gap:8px;justify-content:center;cursor:pointer">
@@ -134,6 +62,7 @@
 
   <!-- Markdown 文章：排版好的阅读视图 + 末尾「跳转原文」 -->
   <div id="mdpage" style="display:none">
+    <p id="archive-info" role="status" hidden style="color:var(--muted);margin:0 0 12px;line-height:1.6"></p>
     <article id="mdbody" class="mdarticle"></article>
     <div class="endnav" id="mdend" style="display:none">
       <a class="btn" id="originlink" href="#" target="_blank" rel="noopener">跳转原文 ↗</a>
@@ -141,10 +70,10 @@
   </div>
 
   <!-- CBZ 漫画：图片翻页（左 1/3 上一页、右 2/3 下一页） -->
-  <div id="cbznav" class="navrow" style="display:none">
-    <button class="btn ghost" onclick="cbzGo(-1)">← 上一页</button>
-    <span id="cbzinfo"></span>
-    <button class="btn" onclick="cbzGo(1)">下一页 →</button>
+  <div id="cbznav" class="navrow" aria-label="漫画翻页" style="display:none">
+    <button class="btn ghost" onclick="cbzGo(-1)">上一页</button>
+    <span id="cbzinfo" aria-live="polite"></span>
+    <button class="btn" onclick="cbzGo(1)">下一页</button>
   </div>
   <div id="cbzimgwrap" style="display:none">
     <div id="cbzpages" style="display:flex;justify-content:center;cursor:pointer">
@@ -158,14 +87,11 @@
   </div>
 
   <!-- 平台卡片：B 站在线预览（官方嵌入播放器），其余平台跳转 -->
-  <div id="biliwrap" style="display:none;margin-bottom:12px">
-    <iframe id="biliplayer" src="" style="width:100%;height:420px;border:none;border-radius:8px;background:#000" allowfullscreen></iframe>
-  </div>
   <div id="cardpage" class="cardpage" style="display:none">
-    <div class="big">🔗</div>
+    <div class="big"><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7 0l4-4a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-4 4a5 5 0 0 0 7 7l2-2"/></svg></div>
     <p>{{ item.title }}</p>
     <p id="cardnote" style="display:none;color:#94a3b8;font-size:13px;max-width:560px;margin:0 auto 12px">
-      该平台内容受登录保护，未抓取正文。在「设置」页填入对应平台的 Cookie 后可启用图文预览（一次性粘贴，演示前准备即可）。此页保留标题、来源与跳转，属于内容分层存档策略。
+      收藏时只保存了标题和链接。请打开原文查看内容。
     </p>
     <div id="biliwrap" style="display:none;margin:0 auto;max-width:720px">
       <iframe id="biliplayer" src="" style="width:100%;height:420px;border:none;border-radius:8px;background:#000" allowfullscreen></iframe>
@@ -177,7 +103,9 @@
       <div id="dyimgs" style="display:flex;flex-direction:column;gap:8px"></div>
     </div>
     <br>
-    <button class="btn" onclick="location.href='{{ item.path }}'">打开原文（跳转）</button>
+    {% if item.path and item.path.startswith(('http://', 'https://')) %}
+    <a class="btn" href="{{ item.path }}" target="_blank" rel="noopener noreferrer">打开原文 ↗</a>
+    {% endif %}
   </div>
 
   <!-- 题目 -->
@@ -187,26 +115,29 @@
   </div>
 
   <!-- 问这本书 / 这道题 -->
+  {% if item.source_url and item.source_url.startswith('deeptutor://session/') %}
+  <p class="hint" style="margin:0 0 8px;color:#64748b;font-size:13px">本笔记由 DeepTutor 会话自动同步；在下方继续提问会回到同一会话，回复后自动更新本笔记。</p>
+  {% endif %}
   <div class="askbar">
-    <input id="q" placeholder="问我关于这条内容的问题…">
-    <button class="btn" onclick="ask()">问 Agent</button>
+    <input id="q" aria-label="向学习助手提问" placeholder="向学习助手提问…">
+    <button class="btn" onclick="ask()">提问</button>
   </div>
-  <div class="answer" id="answer"></div>
+  <div class="answer" id="answer" role="status"></div>
 
 </div>
 
-<!-- 阅读标注：侧边栏画笔 + 工具条 + 画板 -->
-<button id="penbtn" style="display:none;position:fixed;right:14px;top:50%;transform:translateY(-50%);z-index:99;width:46px;height:46px;border-radius:50%;border:1px solid #e2e8f0;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.15);cursor:pointer;font-size:20px" title="圈画标注（保存到笔记）">✏️</button>
-<div id="penbar" style="display:none;position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:101;background:#fff;border:1px solid #e2e8f0;border-radius:12px;box-shadow:0 4px 18px rgba(0,0,0,.18);padding:8px 12px;gap:8px;align-items:center">
-  <span style="font-size:12px;color:#888">标注</span>
-  <button class="pen-color active" data-c="#ef4444" style="width:22px;height:22px;border-radius:50%;background:#ef4444;border:2px solid transparent;cursor:pointer"></button>
-  <button class="pen-color" data-c="#eab308" style="width:22px;height:22px;border-radius:50%;background:#eab308;border:2px solid transparent;cursor:pointer"></button>
-  <button class="pen-color" data-c="#3b82f6" style="width:22px;height:22px;border-radius:50%;background:#3b82f6;border:2px solid transparent;cursor:pointer"></button>
-  <button class="pen-color" data-c="#111827" style="width:22px;height:22px;border-radius:50%;background:#111827;border:2px solid transparent;cursor:pointer"></button>
-  <select id="pensize" style="padding:4px 6px;border-radius:6px;border:1px solid #cbd5e1;font-size:13px">
+<!-- 标注工具栏 -->
+<div id="penbar" style="display:none">
+  <div class="palette">
+  <button class="pen-color active" aria-label="红色画笔" data-c="#ef4444" style="width:22px;height:22px;border-radius:50%;background:#ef4444;border:2px solid transparent;cursor:pointer"></button>
+  <button class="pen-color" aria-label="黄色画笔" data-c="#eab308" style="width:22px;height:22px;border-radius:50%;background:#eab308;border:2px solid transparent;cursor:pointer"></button>
+  <button class="pen-color" aria-label="蓝色画笔" data-c="#3b82f6" style="width:22px;height:22px;border-radius:50%;background:#3b82f6;border:2px solid transparent;cursor:pointer"></button>
+  <button class="pen-color" aria-label="黑色画笔" data-c="#111827" style="width:22px;height:22px;border-radius:50%;background:#111827;border:2px solid transparent;cursor:pointer"></button>
+  <select id="pensize" aria-label="笔画粗细" style="padding:4px 6px;border-radius:6px;border:1px solid #cbd5e1;font-size:13px">
     <option value="2">细</option><option value="4" selected>中</option><option value="8">粗</option>
   </select>
   <button id="peneraser" class="btn ghost" style="padding:6px 12px">橡皮</button>
+  </div>
   <button id="pensave" class="btn" style="padding:6px 14px">保存到笔记</button>
   <button id="pencancel" class="btn ghost" style="padding:6px 12px">取消</button>
 </div>
@@ -215,11 +146,11 @@
 <!-- 目录面板 -->
 <div id="tocpanel" style="display:none;position:fixed;top:0;left:0;bottom:0;width:300px;background:#fff;z-index:103;box-shadow:2px 0 14px rgba(0,0,0,.16);overflow-y:auto;padding:14px;font-family:system-ui,'PingFang SC','Microsoft YaHei',sans-serif">
   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-    <b style="font-size:15px">📑 目录 / 🔖 书签</b>
+    <b style="font-size:15px">目录与书签</b>
     <button class="btn ghost" onclick="tocClose()" style="padding:4px 10px;font-size:13px">关闭</button>
   </div>
   <div style="display:flex;gap:6px;margin:8px 0">
-    <button class="btn" onclick="bmAdd()" style="padding:4px 10px;font-size:13px">＋存当前页为书签</button>
+    <button class="btn" onclick="bmAdd()" style="padding:4px 10px;font-size:13px">添加书签</button>
     <button class="btn ghost" onclick="bmClear()" style="padding:4px 10px;font-size:13px">清空书签</button>
   </div>
   <div id="bmlist" style="font-size:13px;margin-bottom:10px"></div>
@@ -228,15 +159,79 @@
 </div>
 <div id="tocmask" style="display:none;position:fixed;top:0;left:280px;right:0;bottom:0;background:rgba(15,23,42,.35);z-index:102" onclick="tocClose()"></div>
 
-<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+{% include '_answer_assets.html' %}
+{% if item.fmt == 'epub' %}
+<script src="/static/jszip.min.js"></script>
 <script src="/static/epub.min.js"></script>
-<script src="/static/markdown-it.min.js"></script>
+{% endif %}
 <script src="/static/xlsx.full.min.js"></script>
 <script>
 var ITEM = {{ item | tojson }};
+const progressKey = 'ailib_read_v1_' + ITEM.id;
+const resume = (() => {
+  try {
+    const saved = JSON.parse(localStorage.getItem(progressKey));
+    if (saved && saved.fmt === ITEM.fmt && (saved.title === ITEM.title ||
+        (ITEM.file_title && (saved.title === ITEM.file_title || saved.fileTitle === ITEM.file_title)))) {
+      if (ITEM.fmt === 'epub' && typeof saved.cfi === 'string' && /^epubcfi\(.+\)$/.test(saved.cfi)) return saved;
+      if (Number.isSafeInteger(saved.page) && saved.page >= 1 &&
+          Number.isSafeInteger(saved.total) && saved.page <= saved.total) return saved;
+    }
+  } catch {}
+  return {page: 1, total: 0};
+})();
+
+function remember(page, total, cfi) {
+  try {
+    localStorage.setItem(progressKey, JSON.stringify({
+      title: ITEM.title, fileTitle: ITEM.file_title, fmt: ITEM.fmt, page, total, updated: Date.now(), cfi
+    }));
+  } catch {} // 禁用本地存储时仍可阅读。
+}
+
+const readError = document.getElementById('read-error');
+function showReadError(message, retry) {
+  readError.querySelector('span').textContent = message;
+  readError.querySelector('button').onclick = retry;
+  readError.hidden = false;
+}
+
+async function readJSON(url, signal) {
+  const response = await fetch(url, {signal});
+  if (!response.ok) throw Error('读取失败');
+  return response.json();
+}
+
+// 先解码再替换图片，失败时保留上一次成功显示的页面。
+async function readyImage(src) {
+  if (!src) throw Error('缺少图片');
+  const img = new Image();
+  img.src = src;
+  await img.decode();
+  return img;
+}
+
+function turnWithKey(e) {
+  if (!['ArrowLeft', 'ArrowRight'].includes(e.key) || e.defaultPrevented || e.isComposing ||
+      e.altKey || e.ctrlKey || e.shiftKey || e.metaKey || penMode ||
+      e.target.isContentEditable || e.target.closest?.('input, textarea, select, [role="textbox"]') ||
+      document.getElementById('tocpanel').style.display !== 'none') return;
+  const turn = window.pdfGo || window.cbzGo || window.epubGo;
+  if (!turn) return;
+  e.preventDefault();
+  turn(e.key === 'ArrowLeft' ? -1 : 1);
+}
+document.addEventListener('keydown', turnWithKey);
 
 // 内容缩放：只作用于电子书阅读内容（EPUB 字号 / PDF 页面尺寸），不动浏览器整体缩放
 let zoom = 1, applyZoom = () => {};
+function scalePage(host) {
+  return z => {
+    const node = document.getElementById(host);
+    node.style.width = (100 * z) + '%';
+    node.style.setProperty('--zoom', z);
+  };
+}
 function zoomAdj(d) {
   zoom = Math.min(1.8, Math.max(0.6, Math.round((zoom + d) * 100) / 100));
   document.getElementById('zoomval').textContent = Math.round(zoom * 100) + '%';
@@ -246,25 +241,46 @@ function zoomAdj(d) {
 if (ITEM.fmt === 'epub') {
   document.getElementById('viewer').style.display = 'block';
   document.getElementById('zoomtools').style.display = 'flex';
-  document.getElementById('tocbtn').style.display = 'inline-block';
-  document.getElementById('bmbtn').style.display = 'inline-block';
-  const book = ePub('/api/file/' + ITEM.id);
+  document.getElementById('tocbtn').style.display = 'inline-flex';
+  document.getElementById('bmbtn').style.display = 'inline-flex';
+  const book = ePub('/api/file/' + ITEM.id, {openAs: 'epub'});
   const rendition = book.renderTo('viewer', { width: '100%', height: '100%', spread: 'none', flow: 'paginated' });
-  rendition.display();
+  function epubError() {
+    showReadError('电子书未能打开，请检查文件后重试。', () => location.reload());
+  }
+  book.on('openFailed', epubError);
+  rendition.on('displayerror', epubError);
+  rendition.on('keydown', turnWithKey);
+  rendition.on('relocated', loc => {
+    if (loc?.start?.cfi) {
+      readError.hidden = true;
+      remember(0, 0, loc.start.cfi);
+    }
+  });
+  // 书的章节结构可能已变，定位失败时仍允许从头打开。
+  book.ready.then(async () => {
+    if (resume.cfi) {
+      try { await rendition.display(resume.cfi); return; } catch {}
+    }
+    await rendition.display();
+  }).catch(epubError);
+  window.epubGo = d => {
+    if (!penMode) (d < 0 ? rendition.prev() : rendition.next()).catch(epubError);
+  };
   window.__book = book; window.__rendition = rendition;
   applyZoom = (z) => rendition.themes.fontSize(Math.round(z * 100) + '%');
   // 工具栏：上一页 / 一页 / 两页 / 下一页（分页式阅读，不滚动）
   const tools = document.createElement('div');
   tools.className = 'epubtools';
-  tools.innerHTML = '<button class="btn ghost" id="p">← 上一页</button>' +
+  tools.innerHTML = '<button class="btn ghost" id="p">上一页</button>' +
                     '<button class="btn ghost active" id="s1">一页</button>' +
                     '<button class="btn ghost" id="s2">两页</button>' +
-                    '<input id="epubgoto" type="number" min="0" max="100" placeholder="跳 N%" style="width:82px;padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px">' +
+                    '<input id="epubgoto" aria-label="跳转百分比" inputmode="decimal" type="number" min="0" max="100" placeholder="跳 N%" style="width:82px;padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px">' +
                     '<button class="btn ghost" id="gobtn" style="padding:6px 10px;font-size:13px">跳转</button>' +
-                    '<button class="btn" id="n">下一页 →</button>';
-  document.querySelector('.wrap').insertBefore(tools, document.querySelector('.askbar'));
-  document.getElementById('p').onclick = () => rendition.prev();
-  document.getElementById('n').onclick = () => rendition.next();
+                    '<button class="btn" id="n">下一页</button>';
+  document.querySelector('.wrap').insertBefore(tools, document.getElementById('viewer'));
+  document.getElementById('p').onclick = () => window.epubGo(-1);
+  document.getElementById('n').onclick = () => window.epubGo(1);
   document.getElementById('s1').onclick = () => { rendition.spread('none'); document.getElementById('s1').classList.add('active'); document.getElementById('s2').classList.remove('active'); };
   document.getElementById('s2').onclick = () => { rendition.spread('dual'); document.getElementById('s2').classList.add('active'); document.getElementById('s1').classList.remove('active'); };
   window.epubGotoInput = async () => {
@@ -279,10 +295,11 @@ if (ITEM.fmt === 'epub') {
     }
     try {
       const cfi = loc.cfiFromPercentage(n / 100);
-      rendition.display(cfi);
+      await rendition.display(cfi);
       document.getElementById('epubgoto').value = '';
     } catch (e) { alert('跳转失败：' + e.message); }
   };
+  document.getElementById('epubgoto').onkeydown = e => { if (e.key === 'Enter') window.epubGotoInput(); };
   document.getElementById('gobtn').onclick = () => window.epubGotoInput();
 }
 
@@ -290,35 +307,50 @@ if (ITEM.fmt === 'pdf') {
   document.getElementById('pdfnav').style.display = 'flex';
   document.getElementById('pdfimgwrap').style.display = 'block';
   document.getElementById('zoomtools').style.display = 'flex';
-  document.getElementById('tocbtn').style.display = 'inline-block';
-  document.getElementById('bmbtn').style.display = 'inline-block';
-  let p = 0, total = 1, dual = false;
+  document.getElementById('tocbtn').style.display = 'inline-flex';
+  document.getElementById('bmbtn').style.display = 'inline-flex';
+  const targetPage = Number(new URLSearchParams(location.search).get('page'));
+  let p = (Number.isSafeInteger(targetPage) && targetPage > 0 ? targetPage : resume.page) - 1;
+  let total = resume.total || 1, dual = false, pending;
+  const info = document.getElementById('pdfinfo');
+  const first = document.getElementById('pdfimg');
+  const second = document.getElementById('pdfimg2');
   window.__pdfJump = (idx) => { p = Math.max(0, Math.min(total - 1, idx)); load(); };
-  function pdfScale(z) {
-    const h = Math.round((window.innerHeight - 200) * z);
-    document.querySelectorAll('#pdfpages img').forEach(im => {
-      im.style.maxHeight = 'none';
-      im.style.height = h + 'px';
-      im.style.width = 'auto';
-    });
-  }
-  applyZoom = pdfScale;
+  applyZoom = scalePage('pdfpages');
   async function load() {
-    const r = await fetch('/api/pdf/' + ITEM.id + '/' + p);
-    const d = await r.json();
-    total = d.total;
-    document.getElementById('pdfimg').src = d.img;
-    if (dual && p + 1 < total) {
-      const r2 = await fetch('/api/pdf/' + ITEM.id + '/' + (p + 1));
-      const d2 = await r2.json();
-      document.getElementById('pdfimg2').src = d2.img;
-      document.getElementById('pdfimg2').style.display = 'block';
-      document.getElementById('pdfinfo').textContent = (p + 1) + '-' + (p + 2) + ' / ' + total;
-    } else {
-      document.getElementById('pdfimg2').style.display = 'none';
-      document.getElementById('pdfinfo').textContent = (p + 1) + ' / ' + total;
+    pending?.abort();
+    pending = new AbortController();
+    const signal = pending.signal;
+    const index = p;
+    const getPage = n => readJSON('/api/pdf/' + ITEM.id + '/' + n, signal);
+    readError.hidden = true;
+    info.setAttribute('aria-busy', 'true');
+    if (!window.__pdfPage) info.textContent = '载入中…';
+    try {
+      const data = await getPage(index);
+      if (!Number.isSafeInteger(data.total) || data.total < 1) throw Error('无页面');
+      const page = Math.min(index + 1, data.total);
+      const pair = dual && page < data.total;
+      const [left, right] = await Promise.all([
+        readyImage(data.img),
+        pair ? getPage(page).then(d => readyImage(d.img)) : null
+      ]);
+      if (signal.aborted) return;
+      total = data.total;
+      p = page - 1;
+      first.src = left.src;
+      if (pair) second.src = right.src;
+      second.style.display = pair ? 'block' : 'none';
+      info.textContent = (pair ? page + '-' + (page + 1) : page) + ' / ' + total;
+      window.__pdfPage = page;
+      remember(page, total);
+    } catch {
+      if (signal.aborted) return;
+      if (!window.__pdfPage) info.textContent = '待重试';
+      showReadError('第 ' + (index + 1) + ' 页加载失败。', load);
+    } finally {
+      if (!signal.aborted) info.removeAttribute('aria-busy');
     }
-    window.__pdfPage = p + 1;
   }
   window.pdfGo = (d) => { const step = dual ? 2 : 1; p = Math.max(0, Math.min(total - 1, p + d * step)); load(); };
   window.pdfGotoInput = () => {
@@ -333,7 +365,7 @@ if (ITEM.fmt === 'pdf') {
   document.getElementById('pdfpages').addEventListener('click', (e) => {
     const rect = e.currentTarget.getBoundingClientRect();
     const xr = (e.clientX - rect.left) / rect.width;
-    pdfGo(xr > 0.33 ? 1 : -1);
+    if (!penMode) pdfGo(xr > 0.33 ? 1 : -1);
   });
   load();
 }
@@ -343,17 +375,45 @@ if (ITEM.fmt === 'html' || ITEM.fmt === 'text') {
   document.getElementById('snapframe').src = '/api/file/' + ITEM.id;
 }
 
+function renderNoteMarkdown(md) {
+  const el = document.getElementById('mdbody');
+  if (window.markdownit) {
+    el.innerHTML = window.markdownit({ html: false, linkify: true }).render(md);
+  } else {
+    el.textContent = md;
+  }
+}
+
+async function loadArchive() {
+  const info = document.getElementById('archive-info');
+  const body = document.getElementById('mdbody');
+  readError.hidden = true;
+  body.setAttribute('aria-busy','true');
+  try {
+    const r = await fetch('/api/file/' + ITEM.id, {cache:'no-store'});
+    if (!r.ok) throw Error('存档不可用');
+    const text = await r.text();
+    if (!text.trim()) throw Error('空存档');
+    renderNoteMarkdown(text);
+    const tips = [];
+    if (r.headers.get('X-Archive-Source') === 'saved') tips.push('正在显示书库保存的副本，内容可能不完整。');
+    if (ITEM.tags === '番茄小说') tips.push('已保存简介和目录。点击章节标题前往番茄阅读正文。');
+    info.textContent = tips.join(' ');
+    info.hidden = !tips.length;
+  } catch {
+    const message = body.textContent.trim() ? '本次刷新失败，仍显示上次的内容。' :
+      '暂时无法读取存档。可以重试，或通过下方的原文链接查看。';
+    showReadError(ITEM.source_url && /^https?:\/\//i.test(ITEM.source_url) ? message :
+      '暂时无法读取笔记，请检查本地存档后重试。', loadArchive);
+  } finally {
+    body.removeAttribute('aria-busy');
+  }
+}
+
 if (ITEM.fmt === 'markdown') {
   document.getElementById('mdpage').style.display = 'block';
-  fetch('/api/file/' + ITEM.id).then(r => r.text()).then(md => {
-    const el = document.getElementById('mdbody');
-    if (window.markdownit) {
-      el.innerHTML = window.markdownit({ html: false, linkify: true }).render(md);
-    } else {
-      el.textContent = md;
-    }
-  });
-  if (ITEM.source_url) {
+  loadArchive();
+  if (/^https?:\/\//i.test(ITEM.source_url || '')) {
     document.getElementById('originlink').href = ITEM.source_url;
     document.getElementById('mdend').style.display = 'flex';
   }
@@ -387,20 +447,28 @@ if (ITEM.fmt === 'cbz') {
   document.getElementById('cbznav').style.display = 'flex';
   document.getElementById('cbzimgwrap').style.display = 'block';
   document.getElementById('zoomtools').style.display = 'flex';
-  document.getElementById('bmbtn').style.display = 'inline-block';
-  let pages = [], p = 0;
+  document.getElementById('bmbtn').style.display = 'inline-flex';
+  let pages = [], p = 0, request = 0;
+  const info = document.getElementById('cbzinfo');
   window.__cbzJump = (idx) => { p = Math.max(0, Math.min(pages.length - 1, idx)); load(); };
-  function cbzScale(z) {
-    const h = Math.round((window.innerHeight - 200) * z);
-    const im = document.getElementById('cbzimg');
-    im.style.maxHeight = 'none'; im.style.height = h + 'px'; im.style.width = 'auto';
-  }
-  applyZoom = cbzScale;
+  applyZoom = scalePage('cbzpages');
   async function load() {
     if (!pages.length) return;
-    document.getElementById('cbzimg').src = '/api/cbz/' + ITEM.id + '/' + encodeURIComponent(pages[p]);
-    document.getElementById('cbzinfo').textContent = (p + 1) + ' / ' + pages.length;
-    window.__cbzPage = p + 1; window.__cbzTotal = pages.length;
+    const id = ++request, page = p + 1;
+    readError.hidden = true;
+    try {
+      const img = await readyImage('/api/cbz/' + ITEM.id + '/' + encodeURIComponent(pages[p]));
+      if (id !== request) return;
+      document.getElementById('cbzimg').src = img.src;
+      info.textContent = page + ' / ' + pages.length;
+      window.__cbzPage = page;
+      window.__cbzTotal = pages.length;
+      remember(page, pages.length);
+    } catch {
+      if (id !== request) return;
+      if (!window.__cbzPage) info.textContent = '待重试';
+      showReadError('第 ' + page + ' 页加载失败。', load);
+    }
   }
   window.cbzGo = (d) => { p = Math.max(0, Math.min(pages.length - 1, p + d)); load(); };
   document.getElementById('cbzpages').addEventListener('click', (e) => {
@@ -408,11 +476,21 @@ if (ITEM.fmt === 'cbz') {
     const xr = (e.clientX - rect.left) / rect.width;
     window.cbzGo(xr > 0.33 ? 1 : -1);
   });
-  fetch('/api/cbz/' + ITEM.id + '/pages').then(r => r.json()).then(d => {
-    pages = d.pages || [];
-    if (!pages.length) { document.getElementById('cbzinfo').textContent = '（未找到图片页）'; return; }
-    load();
-  });
+  async function loadPages() {
+    readError.hidden = true;
+    info.textContent = '载入中…';
+    try {
+      const data = await readJSON('/api/cbz/' + ITEM.id + '/pages');
+      if (!Array.isArray(data.pages) || !data.pages.length) throw Error('无页面');
+      pages = data.pages;
+      p = Math.min(resume.page, pages.length) - 1;
+      load();
+    } catch {
+      info.textContent = '待重试';
+      showReadError('无法读取漫画目录，请检查压缩包中是否有图片。', loadPages);
+    }
+  }
+  loadPages();
 }
 
 // XLSX：前端 SheetJS 解析渲染
@@ -483,19 +561,40 @@ if (ITEM.type === 'problem') {
   } else { box.textContent = ITEM.content || '（无识别结果）'; }
 }
 
-// 问 Agent（上下文 = 当前内容）
+// 提问（上下文 = 当前内容）
 let contextText = ITEM.content || '';
 if (ITEM.fmt === 'html' && ITEM.content) contextText = ITEM.content;
 if (ITEM.type === 'problem') contextText = '题目 LaTeX：' + (ITEM.content || '');
 
+document.getElementById('q').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.isComposing) ask();
+});
+const DT_SESSION = (() => {
+  const u = ITEM.source_url || '';
+  return u.startsWith('deeptutor://session/') ? u.slice('deeptutor://session/'.length) : '';
+})();
+if (DT_SESSION) document.getElementById('q').placeholder = '继续这个 DeepTutor 会话…';
 async function ask() {
-  const q = document.getElementById('q').value.trim();
+  const input = document.getElementById('q');
+  const q = input.value.trim();
   if (!q) return;
   const box = document.getElementById('answer');
-  box.textContent = '思考中…';
-  const r = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question: q, context: contextText }) });
-  const d = await r.json();
-  box.textContent = d.ok ? d.answer : d.msg;
+  const button = document.querySelector('.askbar button');
+  if (button.disabled) return;
+  button.disabled = true;
+  try {
+    if (DT_SESSION) {
+      const result = await Answers.chatWith('/api/deeptutor/session_stream', box, {item_id: ITEM.id, q});
+      if (result) {
+        input.value = '';
+        await loadArchive();
+      }
+    } else {
+      await Answers.chat(box, {question: q, context: contextText});
+    }
+  } finally {
+    button.disabled = false;
+  }
 }
 
 window.ITEM = ITEM;
@@ -508,21 +607,33 @@ window.ITEM = ITEM;
 var ITEM = window.ITEM || {};
 
 if (ITEM.fmt === 'epub' || ITEM.fmt === 'pdf') {
-  document.getElementById('penbtn').style.display = 'block';
+  document.getElementById('penbtn').style.display = 'inline-flex';
 }
 let penMode = false, penCtx = null, penDrawing = false, penEraser = false;
 let penColor = '#ef4444', penSize = 4, penHost = null, penPdf = false, penDPR = 2;
 
+function toggleDrawing(on) {
+  document.getElementById('penbtn').setAttribute('aria-pressed', on);
+  document.body.classList.toggle('drawing', on);
+  document.querySelectorAll('#tocbtn,#bmbtn,#zoomtools button,.navrow button,.navrow input,.epubtools button,.epubtools input')
+    .forEach(control => control.disabled = on);
+}
+
 function penEnter() {
   if (ITEM.fmt === 'pdf') {
+    if (!window.__pdfPage || document.getElementById('pdfinfo').hasAttribute('aria-busy')) return;
     penHost = document.getElementById('pdfpages'); penPdf = true;
-    if (window.penDual) window.pdfDual(false);   // 标注时强制单页，保存才能合成原文
+    if (window.penDual) {
+      window.pdfDual(false);
+      document.getElementById('pdfimg2').style.display = 'none';
+    }   // 标注时强制单页，保存才能合成原文
   } else if (ITEM.fmt === 'epub') {
     penHost = document.getElementById('viewer'); penPdf = false;
   }
   if (!penHost) return;
   penHost.style.position = 'relative';
   const c = document.getElementById('pencanvas');
+  penHost.appendChild(c);
   const r = penHost.getBoundingClientRect();
   c.style.width = r.width + 'px';
   c.style.height = r.height + 'px';
@@ -535,7 +646,7 @@ function penEnter() {
   c.style.display = 'block';
   document.getElementById('penbar').style.display = 'flex';
   penMode = true;
-  document.getElementById('penbtn').style.background = '#e0f2fe';
+  toggleDrawing(true);
 }
 
 function penExit() {
@@ -544,7 +655,7 @@ function penExit() {
   c.style.display = 'none';
   penCtx = null;
   document.getElementById('penbar').style.display = 'none';
-  document.getElementById('penbtn').style.background = '#fff';
+  toggleDrawing(false);
 }
 
 document.getElementById('penbtn').onclick = () => { penMode ? penExit() : penEnter(); };
@@ -576,8 +687,7 @@ penCanvas.addEventListener('pointercancel', () => { penDrawing = false; });
 document.querySelectorAll('.pen-color').forEach(b => {
   b.onclick = () => {
     penColor = b.dataset.c; penEraser = false;
-    document.querySelectorAll('.pen-color').forEach(x => x.style.borderColor = 'transparent');
-    b.style.borderColor = '#0ea5e9';
+    document.querySelectorAll('.pen-color').forEach(x => x.classList.toggle('active', x === b));
     document.getElementById('peneraser').classList.remove('active');
   };
 });
@@ -585,6 +695,7 @@ document.getElementById('pensize').onchange = (e) => { penSize = parseInt(e.targ
 document.getElementById('peneraser').onclick = () => {
   penEraser = !penEraser;
   document.getElementById('peneraser').classList.toggle('active', penEraser);
+  document.querySelectorAll('.pen-color').forEach(x => x.classList.toggle('active', !penEraser && x.dataset.c === penColor));
 };
 document.getElementById('pencancel').onclick = penExit;
 
@@ -601,7 +712,11 @@ document.getElementById('pensave').onclick = async () => {
     img.src = document.getElementById('pdfimg').src;   // 同源，可绘制
     try {
       await img.decode();
-      ctx.drawImage(img, 0, 0, W, H);
+      const scale = Math.min(W / img.naturalWidth, H / img.naturalHeight);
+      const w = img.naturalWidth * scale, h = img.naturalHeight * scale;
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, W, H);
+      ctx.drawImage(img, (W - w) / 2, (H - h) / 2, w, h);
     } catch (e) { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H); }
   } else {
     ctx.fillStyle = '#fff';
@@ -623,6 +738,9 @@ document.getElementById('pensave').onclick = async () => {
 
 // ---------- 目录 ----------
 function esc2(s) { return String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && document.getElementById('tocpanel').style.display === 'block') window.tocClose();
+});
 window.tocClose = () => {
   document.getElementById('tocpanel').style.display = 'none';
   document.getElementById('tocmask').style.display = 'none';
@@ -676,11 +794,13 @@ const BM_KEY = 'ailib_bm_' + ITEM.id;
 function bmList() { try { return JSON.parse(localStorage.getItem(BM_KEY) || '[]'); } catch (e) { return []; } }
 function bmCurrent() {
   if (ITEM.fmt === 'pdf') {
-    const pg = window.__pdfPage || 1;
+    const pg = window.__pdfPage;
+    if (!pg) return null;
     return { kind: 'page', page: pg, label: '第 ' + pg + ' 页' };
   }
   if (ITEM.fmt === 'cbz') {
-    const pg = window.__cbzPage || 1;
+    const pg = window.__cbzPage;
+    if (!pg) return null;
     return { kind: 'page', page: pg, label: '第 ' + pg + ' 页' };
   }
   if (ITEM.fmt === 'epub' && window.__rendition) {
@@ -698,10 +818,10 @@ function bmCurrent() {
 function renderBm() {
   const box = document.getElementById('bmlist');
   const list = bmList();
-  if (!list.length) { box.innerHTML = '<span style="color:#94a3b8;font-size:12px">还没有书签：阅读时点「🔖 书签」或下方按钮即可保存当前页</span>'; return; }
+  if (!list.length) { box.innerHTML = '<span style="color:#94a3b8;font-size:12px">暂无书签，可添加当前阅读位置。</span>'; return; }
   box.innerHTML = list.map((b, i) =>
     `<div style="display:flex;align-items:center;gap:6px;padding:5px 4px;border-bottom:1px solid #f1f5f9">
-       <span style="cursor:pointer;flex:1;word-break:break-all" onclick="bmJump(${i})">📍 ${esc2(b.label)} <span style="color:#94a3b8;font-size:11px">${esc2(b.time || '')}</span></span>
+       <span style="cursor:pointer;flex:1;word-break:break-all" onclick="bmJump(${i})">${esc2(b.label)} <span style="color:#94a3b8;font-size:11px">${esc2(b.time || '')}</span></span>
        <button onclick="bmDel(${i})" style="border:0;background:none;color:#ef4444;cursor:pointer;font-size:13px">✕</button>
      </div>`).join('');
 }

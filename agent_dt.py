@@ -1,4 +1,4 @@
-"""agent_dt.py — DeepTutor 桥接：书库后端 → deeptutor CLI
+r"""agent_dt.py — DeepTutor 桥接：书库后端 → deeptutor CLI
 用法：dt_run(capability, message, timeout, extra) -> {"ok": bool, "text": str}
 说明：DeepTutor 内置在项目根目录 `<项目根>\\DeepTutor`（venv .venv-dt），与 ai-library 同级。
       --format json 输出为 NDJSON 事件流，最终回答在 metadata.call_role=="finish" 的块中。
@@ -38,8 +38,8 @@ def _parse_ndjson(out: str) -> str:
             resp = meta.get("response")
             if isinstance(resp, str) and resp.strip():
                 return resp.strip()
-    # 2) 回退：拼接 content 流式分片
-    texts = []
+    # 2) 分片可能刚好切在 **、公式或换行之间，按原样拼接，优先使用最终答复。
+    texts, final = [], []
     for line in out.splitlines():
         line = line.strip()
         if not line.startswith("{"):
@@ -53,9 +53,32 @@ def _parse_ndjson(out: str) -> str:
         meta = item.get("metadata") or {}
         role = str(meta.get("call_role") or "")
         content = str(item.get("content") or "")
-        if item.get("type") == "content" and content.strip() and role != "narration":
-            texts.append(content.strip())
-    return "\n".join(texts).strip()
+        if item.get("type") == "content" and content and role != "narration":
+            texts.append(content)
+            if role == "finish":
+                final.append(content)
+    return "".join(final).strip() or "".join(texts).strip()
+
+
+def _parse_session(out: str) -> str:
+    """从 NDJSON 事件中取出 session id（用于把本次问答同步到书架笔记）。"""
+    for line in out.splitlines():
+        line = line.strip()
+        if not line.startswith("{"):
+            continue
+        try:
+            item = json.loads(line)
+        except Exception:
+            continue
+        if not isinstance(item, dict):
+            continue
+        meta = item.get("metadata") or {}
+        sid = meta.get("session_id") or item.get("session_id") or ""
+        if item.get("type") == "session" and sid:
+            return str(sid)
+        if item.get("type") == "result" and sid:
+            return str(sid)
+    return ""
 
 
 def dt_run(capability: str, message: str, timeout: int = 300, extra=None):
@@ -88,6 +111,7 @@ def dt_run(capability: str, message: str, timeout: int = 300, extra=None):
                 msg = str(ev.get("content") or ev.get("text") or "").strip()
                 if msg:
                     return {"ok": False, "text": msg}
+        sid = _parse_session(out)
         text = _parse_ndjson(out)
         if not text:
             for line in reversed(out.splitlines()):
@@ -102,8 +126,8 @@ def dt_run(capability: str, message: str, timeout: int = 300, extra=None):
                     except Exception:
                         pass
         if not text:
-            return {"ok": False, "text": "无回答输出。CLI 末尾：\n" + out[-800:]}
-        return {"ok": True, "text": text, "raw": out[-300:]}
+            return {"ok": False, "text": "无回答输出。CLI 末尾：\n" + out[-800:], "session": sid}
+        return {"ok": True, "text": text, "session": sid, "raw": out[-300:]}
     except subprocess.TimeoutExpired:
         return {"ok": False, "text": f"DeepTutor 调用超时（>{timeout}s）。模型未配置或服务未启动？"}
     except FileNotFoundError:

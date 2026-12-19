@@ -25,6 +25,8 @@ def init_db():
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         type TEXT NOT NULL,          -- book / link / problem
         title TEXT,
+        file_title TEXT,             -- 自动换题名时保留旧名，供检索和续读
+        title_manual INTEGER DEFAULT 0,
         fmt TEXT,                    -- epub / pdf / cbz / html / markdown / card / problem
         path TEXT,                   -- 本地文件路径（book/link 快照/problem）或 URL（card）
         content TEXT,                -- 正文 Markdown / OCR 出的 LaTeX
@@ -53,7 +55,9 @@ def init_db():
     """)
     # 兼容旧库：补缺失列
     cols = [r[1] for r in c.execute("PRAGMA table_info(items)")]
-    for col, ddl in [("source_url", "ALTER TABLE items ADD COLUMN source_url TEXT"),
+    for col, ddl in [("file_title", "ALTER TABLE items ADD COLUMN file_title TEXT"),
+                     ("title_manual", "ALTER TABLE items ADD COLUMN title_manual INTEGER DEFAULT 0"),
+                     ("source_url", "ALTER TABLE items ADD COLUMN source_url TEXT"),
                      ("source", "ALTER TABLE items ADD COLUMN source TEXT DEFAULT 'upload'"),
                      ("abs_path", "ALTER TABLE items ADD COLUMN abs_path TEXT"),
                      ("size", "ALTER TABLE items ADD COLUMN size INTEGER DEFAULT 0"),
@@ -66,12 +70,12 @@ def init_db():
 
 # ---------- items ----------
 def add_item(type_, title, fmt, path, content="", tags="", source_url="",
-             source="upload", abs_path=None, size=0, mtime=0):
+             source="upload", abs_path=None, size=0, mtime=0, file_title=None):
     c = conn()
     cur = c.execute(
-        "INSERT INTO items(type,title,fmt,path,content,tags,source_url,source,abs_path,size,mtime) "
-        "VALUES(?,?,?,?,?,?,?,?,?,?,?)",
-        (type_, title, fmt, path, content, tags, source_url, source, abs_path, size, mtime))
+        "INSERT INTO items(type,title,fmt,path,content,tags,source_url,source,abs_path,size,mtime,file_title) "
+        "VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+        (type_, title, fmt, path, content, tags, source_url, source, abs_path, size, mtime, file_title))
     c.commit()
     c.close()
     return cur.lastrowid
@@ -154,6 +158,24 @@ def get_item(iid):
     return dict(row) if row else None
 
 
+def shelf_items():
+    """首页仅需书目、笔记与题目内容，以及微信读书的封面元数据。"""
+    c = conn()
+    try:
+        rows = c.execute("""
+            SELECT id, type, title, file_title, fmt, tags, created_at,
+                   CASE WHEN type = 'book' THEN COALESCE(NULLIF(abs_path, ''), path) END AS local_path,
+                   CASE WHEN type = 'link' AND tags != '微信读书' AND fmt = 'card'
+                        THEN substr(content, 1, 5) IN ('bvid:', 'vurl:', 'imgs:') END AS has_media,
+                   CASE WHEN type = 'link' AND fmt = 'markdown' THEN substr(content, 1, 240) END AS excerpt,
+                   CASE WHEN type IN ('note','problem') OR tags = '微信读书' THEN content END AS content
+            FROM items ORDER BY created_at DESC, id DESC
+        """).fetchall()
+        return [dict(r) for r in rows]
+    finally:
+        c.close()
+
+
 def list_items(type_=None):
     c = conn()
     if type_:
@@ -163,6 +185,22 @@ def list_items(type_=None):
         rows = c.execute("SELECT * FROM items ORDER BY created_at DESC, id DESC").fetchall()
     c.close()
     return [dict(r) for r in rows]
+
+
+def refresh_title(iid, previous, title, stem, connection=None):
+    """仅在读取标题期间用户没有改名时回填，可复用导入事务。"""
+    c = connection or conn()
+    try:
+        row = c.execute(
+            "UPDATE items SET title=?, file_title=? WHERE id=? AND title IS ? "
+            "AND title_manual=0 AND type='book' AND source='mount' AND fmt='pdf'",
+            (title, stem, iid, previous))
+        if connection is None:
+            c.commit()
+        return row.rowcount
+    finally:
+        if connection is None:
+            c.close()
 
 
 def update_item(iid, **fields):

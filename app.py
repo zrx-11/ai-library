@@ -1,4 +1,4 @@
-"""app.py — 个人书库 Flask 应用（入口：双击 start.bat，或 python app.py）"""
+"""app.py — 个人书库 Flask 应用（入口：python run_local.py 或 python app.py）"""
 import os
 import gc
 import re
@@ -12,14 +12,16 @@ import subprocess
 import threading
 import mimetypes
 import webbrowser
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from urllib.parse import quote
 
 import requests
 from flask import Flask, request, jsonify, render_template, abort, send_file, send_from_directory, Response, stream_with_context
 
 import paths
+import study
 import db
+import dt_notes
 import books
 import book_files
 import page_align
@@ -84,6 +86,7 @@ def _auth_guard():
 
 
 db.init_db()
+study.register(app)
 UPLOAD_BOOKS.mkdir(parents=True, exist_ok=True)
 UPLOAD_PROBLEMS.mkdir(parents=True, exist_ok=True)
 COVERS.mkdir(parents=True, exist_ok=True)
@@ -146,9 +149,6 @@ def _bg_index():
         print(f"[cover] 补封面失败: {e}", flush=True)
 
 
-threading.Thread(target=_bg_index, daemon=True).start()
-
-
 @app.after_request
 def no_cache(resp):
     """所有响应禁用缓存，避免浏览器一直用旧页面导致新功能"不生效" """
@@ -174,44 +174,89 @@ def save_upload(file_storage, folder):
     return path
 
 
-def save_upload_dedup(file_storage, folder):
-    """存上传件；内容与库里已有文件逐字节一致时不落第二份。
+_book_write_lock = threading.Lock()
 
-    返回 (path, dup)：dup 是命中的 items 记录（dict），没有重复则为 None。
-    先写成 .incoming-临时文件再算哈希，命中就直接删掉临时文件。
-    """
+
+class EmptyBook(ValueError):
+    """给上传页面单独提示空文件。"""
+
+
+def save_upload_dedup(file_storage, folder):
+    """先在临时文件上计算摘要，再串行判断重复并登记，避免并发上传产生两份书。"""
     folder.mkdir(parents=True, exist_ok=True)
     ext = Path(file_storage.filename or "file").suffix.lower() or ".bin"
     tmp = folder / f".incoming-{uuid.uuid4().hex}{ext}"
-    file_storage.save(str(tmp))
     try:
+        file_storage.save(str(tmp))
         size = tmp.stat().st_size
+        if not size:
+            raise EmptyBook
         sha = dedupe.sha256_file(str(tmp))
-        dup = dedupe.find_existing(sha, size)
-        if dup:
-            tmp.unlink(missing_ok=True)
-            return Path(dup["path"]), dup
-        path = folder / f"{uuid.uuid4().hex}{ext}"
-        tmp.replace(path)
-        return path, None
-    except Exception:
-        try:
-            tmp.unlink(missing_ok=True)
-        except OSError:
-            pass
-        raise
+        with _book_write_lock:
+            dup = dedupe.find_existing(sha, size, items=db.list_items("book"))
+            if dup:
+                return dup, True
+            type_, fmt, title = books.probe(str(tmp), orig_name=file_storage.filename)
+            path = folder / f"{uuid.uuid4().hex}{ext}"
+            tmp.replace(path)
+            try:
+                stem = Path(file_storage.filename).stem
+                alias = stem if fmt == "pdf" and title != stem else None
+                iid = db.add_item(type_, title, fmt, str(path), size=size, file_title=alias)
+            except Exception:
+                path.unlink(missing_ok=True)
+                raise
+            return dict(id=iid, path=str(path), type=type_, fmt=fmt, title=title), False
+    finally:
+        tmp.unlink(missing_ok=True)
 
 
 # ---------- 页面 ----------
 @app.get("/")
 def index():
-    items = db.list_items()
+    items = db.shelf_items()
+    # 一次扫描已有封面，避免大书库逐本做三次 exists（6,000+ 本时差异明显）
+    covers = set()
+    try:
+        for entry in os.scandir(COVERS):
+            if entry.is_file():
+                stem = Path(entry.name).stem
+                if stem.isdigit():
+                    covers.add(int(stem))
+    except OSError:
+        pass
     # 挂载条目：文件不在了 → 前端灰显（保留记录不删除）；有封面 → 附带封面地址
+    # 语料库内的几千本书用一次目录遍历核对，不再逐本 os.path.isfile（Windows 上 6,600 次 stat 要 2 秒+）
+    corpus_root = os.path.normcase(os.path.abspath(book_files.BOOK_DIR))
+    corpus_prefix = corpus_root.rstrip("\\/") + os.sep
+    corpus_files = None
+    dir_cache = {}
     for it in items:
-        it["exists"] = True
-        if it.get("source") == "mount" and it.get("abs_path"):
-            it["exists"] = os.path.exists(it["abs_path"])
-        it["cover"] = f"/api/cover/{it['id']}" if cover_path(it["id"]) else ""
+        path = it.pop("local_path")
+        if not path:
+            exists = True
+        else:
+            norm = os.path.normcase(os.path.abspath(path))
+            if norm.startswith(corpus_prefix):
+                if corpus_files is None:
+                    corpus_files = set()
+                    if os.path.isdir(corpus_root):
+                        for cur, _dirs, names in os.walk(corpus_root):
+                            for name in names:
+                                corpus_files.add(os.path.normcase(os.path.join(cur, name)))
+                exists = norm in corpus_files
+            else:
+                # 其余路径按目录聚合一次 scandir（Z 盘等慢盘上按文件 isfile 每条约 50ms）
+                folder, base = os.path.split(norm)
+                if folder not in dir_cache:
+                    try:
+                        dir_cache[folder] = {os.path.normcase(e.name) for e in os.scandir(folder)}
+                    except OSError:
+                        dir_cache[folder] = None
+                entries = dir_cache[folder]
+                exists = bool(entries is not None and base in entries)
+        it["exists"] = exists
+        it["cover"] = f"/api/cover/{it['id']}" if it["type"] == "book" and it["id"] in covers else ""
     return render_template("index.html", items=items,
                            ocr_ok=ocr_available(),
                            ocr_name=ocr_name(),
@@ -291,29 +336,26 @@ def upload_book():
     f = request.files.get("file")
     if not f or not f.filename:
         return jsonify(ok=False, msg="未选择文件"), 400
-    path, dup = save_upload_dedup(f, UPLOAD_BOOKS)
-    if dup:
-        # 内容完全一样：复用旧条目，标题也以旧条目为准 —— 索引里的 book 名
-        # 是旧标题，换名字会让这本书在检索结果里对不上文件。
-        _type, fmt, _title = books.probe(str(path), orig_name=f.filename)
-        type_ = _type
-        title = dup.get("title") or _title
+    try:
+        item, reused = save_upload_dedup(f, UPLOAD_BOOKS)
+    except EmptyBook:
+        return jsonify(ok=False, msg="文件内容为空，请检查原文件"), 400
+    except Exception:
+        app.logger.exception("上传书籍失败")
+        return jsonify(ok=False, msg="书籍保存失败，请检查文件及存储空间后重试"), 500
+    path, iid = Path(item["path"]), item["id"]
+    title, type_ = item["title"], item["type"]
+    out = {"ok": True, "id": iid, "title": title, "fmt": item["fmt"]}
+    if reused:
         n_chunks = 0
         try:
             from rag import meta_probe
             n_chunks = meta_probe.count_book(title)
         except Exception:
             n_chunks = -1
-        out = {"ok": True, "id": dup["id"], "title": title, "fmt": dup.get("fmt") or fmt,
-               "dedup": True, "reused": dup["id"], "indexed_chunks": n_chunks,
-               "msg": "内容与库中 #%d 完全一致，已复用，未新增副本" % dup["id"]}
-        iid = dup["id"]
-        ensure_cover(iid)
-    else:
-        type_, fmt, title = books.probe(str(path), orig_name=f.filename)
-        iid = db.add_item(type_, title, fmt, str(path))
-        ensure_cover(iid)  # PDF/EPUB 自动提取封面
-        out = {"ok": True, "id": iid, "title": title, "fmt": fmt}
+        out.update(dedup=True, reused=iid, indexed_chunks=n_chunks,
+                   msg=f"内容与库中 #{iid} 完全一致，已复用，未新增副本")
+    ensure_cover(iid)
     # 可直接入索引的格式：后台队列追加 + 热切换，不用重启服务。
     # txt/md 原样入库；PDF/EPUB 由 rag/extract.py 先抽正文再走同一条流水线。
     suffix = Path(path).suffix.lower()
@@ -349,8 +391,9 @@ def api_dupes_apply():
     """真正合并重复条目。默认 dry-run，要带 ?dry_run=0 才删文件。"""
     dry = (request.args.get("dry_run") or "1").lower() not in ("0", "false", "no")
     try:
-        plan = dedupe.scan()
-        res = dedupe.apply(plan, dry_run=dry)
+        with _book_write_lock:
+            plan = dedupe.scan()
+            res = dedupe.apply(plan, dry_run=dry)
         res["plan"] = {k: v for k, v in plan.items() if k != "groups"}
         res["scan"] = plan.get("groups", [])
         return jsonify(**res)
@@ -456,15 +499,63 @@ def api_deeptutor():
         import agent_dt
         extra = {"kb": kb} if kb else None
         r = agent_dt.dt_run(cap, msg, extra=extra)
-        return jsonify(ok=r["ok"], text=r["text"], capability=cap, kb=kb or None)
+        note = None
+        if r.get("ok") and r.get("session"):
+            try:
+                note = dt_notes.sync_session(r["session"])
+            except Exception:
+                note = None
+        return jsonify(ok=r["ok"], text=r["text"], capability=cap, kb=kb or None,
+                       session=r.get("session") or None,
+                       note_id=(note or {}).get("id"),
+                       note_title=(note or {}).get("title"))
     except Exception as e:
         return jsonify(ok=False, text=f"桥接异常：{type(e).__name__}: {e}")
 
 
 # ---------- 文件访问（按 id 查库，防任意路径） ----------
+def _read_archive(item):
+    """移动书库后从当前数据目录找回文章，重名时核对正文，最后使用库内副本。"""
+    stored = (item.get("content") or "").strip()
+    raw = item.get("path") or ""
+    old = PureWindowsPath(raw)
+    candidates = []
+    if (old.parent.name in ("snapshots", "annotations")
+            and old.suffix.lower() in (".md", ".markdown")):
+        folder = DATA_ROOT / old.parent.name
+        moved = folder / old.name
+        if not moved.is_symlink() and not folder.is_symlink():
+            candidates.append(moved)
+    if raw:
+        candidates.append(Path(raw))
+    for path in dict.fromkeys(candidates):
+        try:
+            if not path.is_file():
+                continue
+            text = path.read_text(encoding="utf-8-sig")
+        except (OSError, UnicodeError, ValueError):
+            continue
+        if not text.strip():
+            continue
+        if path != Path(raw):
+            # 短笔记也可能与其它快照同名，不按文件名猜测内容。
+            body = re.sub(r"\A# [^\n]*\n+", "", text, count=1).strip()
+            if not stored or not any(part == stored or (len(stored) >= 256 and part.startswith(stored))
+                                     for part in (text.strip(), body)):
+                continue
+        return text, "snapshot"
+    if stored:
+        return stored, "saved"
+    return "", "missing"
+
+
 @app.get("/api/file/<int:iid>")
 def get_file(iid):
     item = db.get_item(iid)
+    if item and item["type"] in ("note", "link") and item["fmt"] == "markdown":
+        text, source = _read_archive(item)
+        return Response(text, status=200 if text else 404, content_type="text/markdown; charset=utf-8",
+                        headers={"X-Archive-Source": source, "Cache-Control": "no-store"})
     if not item or not item.get("path"):
         abort(404)
     p = Path(item["path"])
@@ -478,7 +569,12 @@ def pdf_page(iid, page):
     item = db.get_item(iid)
     if not item:
         abort(404)
-    img, total = books.pdf_page_image(item["path"], page)
+    if item.get("fmt") != "pdf" or not item.get("path") or not Path(item["path"]).is_file():
+        return jsonify(ok=False, msg="找不到 PDF 文件"), 404
+    try:
+        img, total = books.pdf_page_image(item["path"], page)
+    except (ValueError, RuntimeError, OSError):
+        return jsonify(ok=False, msg="页面读取失败，请检查 PDF 是否损坏或加密"), 422
     return jsonify(img=f"/api/local/{Path(img).name}", total=total)
 
 
@@ -714,6 +810,16 @@ def scan_folders():
     return jsonify(ok=True, **r)
 
 
+@app.post("/api/import_corpus")
+def api_import_corpus():
+    """把 语料库\\书库 的电子书和论文登记到书架（引用式，重复执行只更新）。"""
+    try:
+        import corpus_shelf
+        return jsonify(corpus_shelf.import_corpus())
+    except Exception as e:
+        return jsonify(ok=False, msg=f"同步语料库失败：{type(e).__name__}: {e}"), 500
+
+
 # ---------- 合集（自定义分类，书架拖书入合集） ----------
 @app.get("/api/categories")
 def api_categories():
@@ -795,6 +901,9 @@ def edit_item(iid):
     fields = {}
     if title:
         fields["title"] = title
+        if item["type"] == "book":
+            fields["title_manual"] = 1
+            fields["file_title"] = item.get("file_title") or item["title"]
     if tags:
         fields["tags"] = tags
     if content:
@@ -990,7 +1099,7 @@ def book_resolve():
     out = {"ok": True, "book": name, "file": rec["name"], "ext": rec["ext"], "pages": 0}
     if rec["ext"] == ".pdf":
         try:
-            import fitz
+            import pymupdf as fitz
             out["pages"] = len(fitz.open(rec["path"]))
         except Exception:
             out["pages"] = 0
@@ -1129,7 +1238,7 @@ def book_page():
         return jsonify(ok=False, msg="这个格式还不支持翻页", ext=rec["ext"]), 415
     page, mapped = _map_incoming_page(rec, page)
     try:
-        import fitz
+        import pymupdf as fitz
         doc = fitz.open(rec["path"])
         idx = max(0, min(page - 1, len(doc) - 1))
         pg = doc[idx]
@@ -1178,7 +1287,7 @@ def book_page_text():
         return jsonify(ok=False, msg="这个格式还不支持取文本", ext=rec["ext"]), 415
     page, mapped = _map_incoming_page(rec, page)
     try:
-        import fitz
+        import pymupdf as fitz
         doc = fitz.open(rec["path"])
         idx = max(0, min(page - 1, len(doc) - 1))
         text = doc[idx].get_text().strip()
@@ -1482,7 +1591,7 @@ def _warm_dt_async(book: str) -> None:
 
 
 # ---------- 存进 Obsidian vault ----------
-OBSIDIAN_DIR = Path(os.environ.get("AILIB_OBSIDIAN_DIR", r"D:\.md\AI问答"))
+OBSIDIAN_DIR = Path(os.environ.get("AILIB_OBSIDIAN_DIR") or DATA_ROOT / "notes")
 
 
 @app.post("/api/save_note")
@@ -1506,7 +1615,8 @@ def api_save_note():
     name = f"{stamp}-{slug}.md"
 
     src = body.get("sources") or []
-    back = "http://127.0.0.1:5077/rag?q=" + quote(q)
+    port = request.environ.get("SERVER_PORT") or os.environ.get("PORT", "5077")
+    back = f"http://127.0.0.1:{port}/rag?q=" + quote(q)
     lines = ["---",
              f"title: {json.dumps(q, ensure_ascii=False)}",
              f"asked: {time.strftime('%Y-%m-%d %H:%M:%S', now)}",
@@ -1602,8 +1712,15 @@ def rag_ask():
     if not answer:
         return jsonify(ok=False, msg=err or "DeepTutor 没有返回答案"), 502
 
+    note = None
+    if sid:
+        try:
+            note = dt_notes.sync_session(sid)
+        except Exception:
+            note = None
     return jsonify(ok=True, q=q, kb=kb, answer=answer, sources=_slim_sources(sources),
-                   session=sid, ms=int((time.time() - t0) * 1000))
+                   session=sid, note_id=(note or {}).get("id"),
+                   ms=int((time.time() - t0) * 1000))
 
 
 @app.post("/api/ask_stream")
@@ -1687,9 +1804,16 @@ def rag_ask_stream():
         if err and not answer:
             yield sse({"t": "err", "v": err})
             return
+        note = None
+        if sid and answer:
+            try:
+                note = dt_notes.sync_session(sid)
+            except Exception:
+                note = None
         yield sse({"t": "end", "v": {"answer": answer,
                                      "kb": kb,
                                      "session": sid,
+                                     "note_id": (note or {}).get("id"),
                                      "usage": usage,
                                      "ms": int((time.time() - t0) * 1000)}})
 
@@ -1699,7 +1823,98 @@ def rag_ask_stream():
     return resp
 
 
+@app.post("/api/deeptutor/session_stream")
+def deeptutor_session_stream():
+    """从书架上的 DeepTutor 会话笔记继续原会话，并把新回答同步回同一条笔记。"""
+    data = request.get_json(silent=True) or {}
+    q = (data.get("q") or "").strip()
+    if not q:
+        return jsonify(ok=False, msg="问题为空"), 400
+    try:
+        iid = int(data.get("item_id"))
+    except (TypeError, ValueError):
+        iid = 0
+    item = db.get_item(iid) if iid else None
+    sid = dt_notes.session_id_from_item(item)
+    if not item or not sid:
+        return jsonify(ok=False, msg="该笔记没有绑定 DeepTutor 会话"), 400
+    if item.get("type") != "note":
+        return jsonify(ok=False, msg="该条目不是笔记"), 400
+
+    def sse(payload: dict) -> str:
+        return "data: " + json.dumps(payload, ensure_ascii=False) + "\n\n"
+
+    def gen():
+        t0 = time.time()
+        answer, err, cur_sid = "", "", sid
+        try:
+            for evt in _dt.ask(q, "", "", sid):
+                ctl = evt.get("__ailib")
+                if ctl == "turn_end":
+                    break
+                if ctl == "sid":
+                    cur_sid = evt.get("session") or cur_sid
+                    continue
+                if ctl == "error":
+                    err = evt.get("msg") or err
+                    break
+                if ctl:
+                    continue
+                if time.time() - t0 > 300:
+                    _dt.close()
+                    yield sse({"error": "DeepTutor 超时（300s）"})
+                    return
+                kind = evt.get("type")
+                if kind == "session":
+                    cur_sid = (evt.get("metadata") or {}).get("session_id") or evt.get("session_id") or cur_sid
+                elif kind == "content":
+                    piece = evt.get("content") or ""
+                    if piece:
+                        answer += piece
+                        yield sse({"chunk": piece})
+                elif kind == "result":
+                    final = (evt.get("metadata") or {}).get("response") or ""
+                    if final:
+                        answer = final
+                elif kind == "error":
+                    err = evt.get("content") or err
+        except GeneratorExit:
+            _dt.close()
+            raise
+        except Exception as e:
+            err = err or str(e)
+        if err and not answer:
+            yield sse({"error": err})
+            return
+        note = None
+        if answer:
+            try:
+                note = dt_notes.sync_session(cur_sid)
+            except Exception:
+                note = None
+        yield sse({"done": True, "meta": [],
+                   "session": cur_sid,
+                   "note_id": (note or {}).get("id", item.get("id"))})
+
+    resp = Response(stream_with_context(gen()), mimetype="text/event-stream")
+    resp.headers["Cache-Control"] = "no-cache"
+    resp.headers["X-Accel-Buffering"] = "no"
+    return resp
+
+
+@app.post("/api/deeptutor/import_sessions")
+def deeptutor_import_sessions():
+    """把 DeepTutor 历史会话批量导入为书架笔记（同一会话重复导入只更新）。"""
+    try:
+        stats = dt_notes.sync_all()
+    except Exception as e:
+        return jsonify(ok=False, msg=f"导入失败：{type(e).__name__}: {e}"), 500
+    return jsonify(ok=True, **stats)
+
+
 if __name__ == "__main__":
+    if os.environ.get("AILIB_WARMUP", "1") == "1":
+        threading.Thread(target=_bg_index, daemon=True).start()
     port = int(os.environ.get("PORT", "5000"))
     if getattr(sys, "frozen", False) or os.environ.get("AILIB_OPEN_BROWSER") == "1":
         threading.Timer(1.5, lambda: webbrowser.open(f"http://127.0.0.1:{port}")).start()

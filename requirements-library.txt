@@ -1,0 +1,14 @@
+# Python 3.12 课程书架。离线 study.py / reproduce.py 均可跳过安装。
+Flask>=3.0,<4
+requests>=2.31,<3
+trafilatura>=1.8,<3
+beautifulsoup4>=4.12,<5
+lxml>=5,<7
+markdownify>=1.2,<2
+charset-normalizer>=3.0,<4
+mammoth>=1.6,<2
+EbookLib>=0.18,<1
+PyMuPDF>=1.24,<=2.0
+Pillow>=10,<14
+segno>=1.6,<2
+wechat-article-parser>=0.0.16

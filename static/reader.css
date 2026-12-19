@@ -1,0 +1,203 @@
+:root {
+  --bg: #f6f5ef;
+  --card: #fffefa;
+  --card-soft: #f5f5ef;
+  --primary: #185948;
+  --primary-soft: #e3efe7;
+  --text: #1c302c;
+  --muted: #62726a;
+  --border: #dce0d6;
+  --shadow-sm: 0 2px 4px #273d2d08;
+  --shadow-md: 0 5px 22px #24382c14;
+  --radius: 14px;
+  --radius-sm: 8px;
+  --page-height: max(230px, calc(100dvh - 228px));
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font: 14px/1.55 system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+}
+button, input, select { font: inherit; color: inherit; min-width: 0; }
+button, a { cursor: pointer; transition: color .15s, background .15s; }
+button { border: 0; background: transparent; }
+button:disabled { opacity: .5; cursor: default; }
+a { color: var(--primary); text-underline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.btn, .top a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 14px;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  font-weight: 550;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.btn { background: var(--primary); color: #fff; }
+.btn:hover:not(:disabled) { background: #104539; }
+.btn.ghost, .top a { background: transparent; color: var(--primary); }
+.btn.ghost:hover:not(:disabled), .top a:hover, #zoomtools button:hover, #toclist [onclick]:hover { background: var(--primary-soft); }
+.btn.active, .btn[aria-pressed="true"] { color: #124636; background: #d8eade; }
+
+.top {
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+  padding: max(12px, env(safe-area-inset-top)) clamp(10px, 3.1vw, 56px) 12px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  position: sticky;
+  top: 0;
+  z-index: 40;
+}
+.top a { padding-inline: 6px 12px; }
+.top .t, .topic { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.top .t { font: 600 17px/1.5 "Songti SC", "Noto Serif SC", "SimSun", serif; }
+.tag { font-size: 11px; text-transform: uppercase; letter-spacing: .5px; font-weight: 650; background: var(--primary-soft); color: var(--primary); border-radius: 5px; padding: 2px 7px; }
+.topic { max-width: 15vw; background: var(--bg); color: var(--muted); }
+.actions, #zoomtools, .jump, .palette { display: flex; align-items: center; }
+.actions { margin-left: auto; gap: 5px; flex: none; }
+.actions:empty { display: none; }
+.actions .btn { padding: 5px 9px; }
+#zoomtools { background: var(--card-soft); padding: 2px; margin-left: 8px; border-radius: 10px; }
+#zoomtools button { width: 32px; height: 32px; border-radius: 8px; font-size: 18px; }
+#zoomtools #zoomval { width: 48px; font-size: 13px; font-variant-numeric: tabular-nums; }
+
+.wrap { max-width: 1120px; margin: 16px auto; padding: 0 20px env(safe-area-inset-bottom); }
+#viewer, .navrow, .epubtools { background: var(--card); border: 1px solid var(--border); box-shadow: var(--shadow-sm); border-radius: var(--radius); }
+#viewer { height: var(--page-height); overflow: hidden; }
+.navrow, .epubtools { gap: 8px; flex-wrap: wrap; width: fit-content; max-width: 100%; margin: 0 auto 14px; padding: 5px; display: flex; justify-content: center; align-items: center; }
+.navrow .btn, .epubtools .btn { font-size: 13px; padding: 6px 12px; }
+.navrow .btn:first-child::before, .epubtools #p::before,
+.navrow > .btn:last-child::after, .epubtools #n::after {
+  content: ""; display: inline-block; width: 6px; height: 6px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg);
+}
+.navrow .btn:first-child::before, .epubtools #p::before { transform: rotate(135deg); }
+#pdfinfo, #cbzinfo { padding: 0 8px; font-size: 14px; font-variant-numeric: tabular-nums; font-weight: 600; }
+.jump { margin: 0 6px; }
+#pdfgoto, #epubgoto { appearance: textfield; height: 34px; text-align: center; border-color: var(--border)!important; color: var(--text); background: var(--card-soft); }
+input[type=number]::-webkit-inner-spin-button { appearance: none; }
+#pdfimgwrap, #cbzimgwrap { overflow: auto; overscroll-behavior-inline: contain; }
+#pdfpages, #cbzpages { width: 100%; margin: auto; }
+img.page { min-width: 0; max-height: calc(var(--page-height) * var(--zoom, 1)); object-fit: contain; border-radius: 3px; user-select: none; }
+#mdpage, .askbar, .answer, .cardpage, .probpage { max-width: 850px; margin-inline: auto; overflow-wrap: anywhere; }
+  .snap iframe { width: 100%; min-height: 700px; border: 1px solid var(--border); border-radius: var(--radius); background: #fff; box-shadow: var(--shadow-sm); }
+  .mdarticle { background: #fffdf9; border: 1px solid var(--border); border-radius: var(--radius); padding: 38px 46px; line-height: 2; font-size: 16px; box-shadow: var(--shadow-sm); }
+  .mdarticle h1 { font-size: 26px; margin-bottom: 20px; font-weight: 750; letter-spacing: .3px; }
+  .mdarticle h2 { font-size: 20px; margin: 26px 0 12px; font-weight: 700; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+  .mdarticle h3 { font-size: 17px; margin: 20px 0 10px; font-weight: 650; }
+  .mdarticle p, .mdarticle li { margin: 12px 0; color: var(--text); }
+  .mdarticle blockquote { border-left: 4px solid var(--primary); margin: 14px 0; padding: 10px 18px; color: var(--muted); background: var(--primary-soft); border-radius: 0 8px 8px 0; }
+  .mdarticle code { background: var(--card-soft); padding: 2.5px 7px; border-radius: 6px; font-size: 13.5px; font-family: "JetBrains Mono", ui-monospace, Consolas, monospace; }
+  .mdarticle pre { background: #19342d; color: #e2e8f0; padding: 16px 18px; border-radius: 10px; overflow-x: auto; margin: 14px 0; }
+  .mdarticle pre code { background: none; padding: 0; color: inherit; }
+  .mdarticle img { max-width: 100%; border-radius: 10px; display: block; margin: 16px auto; box-shadow: var(--shadow-md); }
+  .mdarticle table { border-collapse: collapse; width: 100%; margin: 14px 0; font-size: 14px; }
+  .mdarticle th, .mdarticle td { border: 1px solid var(--border); padding: 8px 12px; }
+  .mdarticle th { background: var(--card-soft); font-weight: 600; }
+  .mdarticle tr:nth-child(even) td { background: #fafbf8; }
+  .endnav { display: flex; justify-content: center; margin-top: 18px; }
+  .cardpage { text-align: center; padding: 60px 24px; background: var(--card); border-radius: var(--radius); border: 1px solid var(--border); box-shadow: var(--shadow-sm); }
+  .cardpage .big { font-size: 50px; }
+  .cardpage p { color: var(--muted); margin: 10px 0 20px; }
+  .probpage { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; box-shadow: var(--shadow-sm); }
+  .probpage img { max-width: 100%; border-radius: var(--radius-sm); }
+  .latexbox { margin-top: 14px; font-size: 16px; overflow-x: auto; }
+  .askbar { display: flex; gap: 8px; margin-top: 14px; }
+  .askbar input { flex: 1; padding: 10px 14px; border: 1.5px solid var(--border); border-radius: 11px; font-size: 14px; background: var(--card-soft); }
+  .askbar input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 4px rgba(24,89,72,.11); background: #fff; }
+  .answer { margin-top: 10px; background: var(--card); border: 1px solid var(--border); border-radius: 11px; padding: 14px; font-size: 14px; white-space: pre-wrap; box-shadow: var(--shadow-sm); }
+  /* XLSX 表格渲染 */
+  #xlsxbody table { border-collapse: collapse; width: 100%; background: #fff; }
+  #xlsxbody th { background: var(--card-soft); font-weight: 600; }
+  #xlsxbody td, #xlsxbody th { border: 1px solid var(--border); padding: 6px 10px; font-size: 13px; white-space: nowrap; }
+  #xlsxbody tr:nth-child(even) td { background: #fafbf8; }
+  #xlsxbody h3 { font-family: "Inter", system-ui, "PingFang SC", "Microsoft YaHei", sans-serif; }
+
+
+.mdarticle { overflow-x: auto; line-height: 1.95; font-size: 17px; }
+.mdarticle ul, .mdarticle ol { padding-left: 1.5em; }
+.cardpage .big svg { color: var(--primary); width: 36px; height: 36px; }
+.cardpage p:first-of-type { font: 600 22px/1.6 "Songti SC", "SimSun", serif; color: var(--text); }
+.askbar input { background: var(--card); min-width: 0; }
+.askbar .btn { padding-inline: 22px; }
+.answer:empty { display: none; }
+.answer { line-height: 1.8; }
+#tocpanel { max-width: calc(100vw - 14px); overscroll-behavior: contain; }
+#tocpanel > div:first-child { position: sticky; top: -14px; padding: 10px 0; background: white; }
+#tocmask { left: 0!important; background: #132e2555!important; }
+#penbar {
+  position: fixed;
+  bottom: max(12px,env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 16px);
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-md);
+  background: var(--card);
+  z-index: 104;
+}
+.palette { gap: 12px; }
+.pen-color.active { outline: 2px solid var(--primary); outline-offset: 2px; }
+.drawing .wrap { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
+.drawing .top { position: static; }
+@media(max-width: 880px) {
+  .actions .btn span, .topic { display: none; }
+  .top { gap: 8px; padding: max(8px,env(safe-area-inset-top)) 12px 8px; }
+  .wrap { padding-inline: 12px; }
+}
+@media(max-width: 590px) {
+  :root { --page-height: max(210px,calc(100dvh - 285px)); }
+  .wrap { padding-inline: 8px; margin-top: 8px; }
+  .top { padding: max(6px,env(safe-area-inset-top)) 8px 6px; flex-wrap: wrap; gap: 4px; }
+  .top .t { flex: 1; font-size: 15px; }
+  .actions { justify-content: space-evenly; flex-basis: 100%; }
+  .actions:not(:has(#zoomtools[style*="flex"])) { display: none; }
+  .actions .btn { min-width: 40px; min-height: 38px; gap: 4px; }
+  .actions .btn svg { width: 19px; height: 19px; }
+  .actions #zoomtools { margin-left: auto; }
+  .navrow, .epubtools { width: 100%; gap: 4px; margin-bottom: 10px; padding: 4px; }
+  .navrow .btn, .epubtools .btn { padding: 6px 10px; min-height: 38px; }
+  #pdfnav > .btn:last-child, #n { order: -1; }
+  #pdfnav > .btn:first-child, #p, #pdfinfo { order: -2; }
+  #pdfinfo { flex: 1; text-align: center; }
+  #pdfnav::before, .epubtools::before { content: ""; order: 0; flex-basis: 100%; height: 0; }
+  #pdfnav .jump, #pd1, #pd2, #s1, #s2, #epubgoto, #gobtn { order: 1; }
+  #p, #n { flex: 1; }
+  #pdfinfo, #cbzinfo { padding: 0 3px; font-size: 13px; }
+  .jump { margin: 0; }
+  .askbar input, #epubgoto, #pdfgoto { font-size: 16px!important; }
+  .askbar .btn { padding-inline: 16px; }
+  .askbar { margin-top: 10px; }
+  .mdarticle, .cardpage, .probpage { padding: 20px 16px; font-size: 16px; }
+  .mdarticle h1 { font-size: 22px; }
+  .mdarticle h2 { font-size: 19px; }
+  .mdarticle table { display: block; overflow-x: auto; white-space: nowrap; }
+  #penbar { width: min(360px,calc(100% - 16px)); }
+  .palette { width: 100%; justify-content: space-between; gap: 6px; }
+  .palette .pen-color { min-width: 26px; min-height: 26px; }
+  #pensave, #pencancel { flex: 1; }
+}
+@media (min-width:390px) and (max-width:590px) {
+  .actions .btn span { display: inline; }
+}
+@media(max-height:500px) {
+  .top { position: static; }
+  #penbar { position: static; margin: 8px auto; transform: none; }
+  .drawing .wrap { padding-bottom: 0; }
+}

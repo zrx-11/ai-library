@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>知枢 · 研读台</title><link rel="stylesheet" href="/static/study.css">
+<link rel="stylesheet" href="/static/study_experiment.css">
+<script defer src="/static/study_search.js"></script>
+<script defer src="/static/study_topics.js"></script>
+<script defer src="/static/study_compare.js"></script>
+<script defer src="/static/study_experiment.js"></script>
+<script defer src="/static/study.js"></script></head>
+<body data-integrated="{{ integrated | default(0) }}"><header><div class="head"><a id="home" href="/" hidden>← 书架</a><strong>知枢</strong><span>研读台</span>
+<div class="right"><button id="backup">备份</button><button id="restore-button">恢复</button><input hidden id="restore" type="file" accept=".json" aria-label="恢复备份"></div></div></header>
+<main><button id="mobile-docs" aria-controls="materials" aria-expanded="false">管理研读材料</button>
+<aside id="materials"><h2>研读材料</h2>
+<select aria-label="选择材料" id="scope"><option value="">全部材料</option></select>
+<div id="doclist"></div>
+<button class="primary wide" id="add">＋ 添加材料</button>
+<button class="wide" id="sample">载入三份示例</button>
+<p>材料、专题与复习记录保存在此浏览器。更换设备前请备份。</p><img alt="" src="/static/hills.svg"></aside>
+<section class="workspace"><nav aria-label="研读工具">
+<button data-view="find" class="on">找原文</button>
+<button data-view="lab">古文辨源</button>
+<button data-view="experiment"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3v14h14M7 12V9m4 3V5m4 7V8"/></svg>实验</button>
+<button data-view="compare">对读</button>
+<button data-view="notes">摘录 <span id="count"></span></button>
+<button data-view="review">复习 <span id="due"></span></button>
+</nav>
+<p id="message" role="status" hidden></p>
+<article id="find"><div class="desk-hero">
+<img src="/static/river.svg" alt="">
+<h1>查找有出处的答案</h1>
+<p id="desk-guide">从一句话出发，读原文、对照材料、留下摘录。</p>
+<form id="search"><input id="query" type="search" maxlength="100" aria-label="搜索词" placeholder="输入关键词，如过拟合" required><button class="primary">检索</button></form>
+<div id="suggestions"></div></div>
+<div class="desk-start" id="desk-start">
+<button id="try-topic"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M14 7Q8 3 2 5v17q6-2 12 2 6-4 12-2V5q-6-2-12 2v17M6 10l4 1m-4 3 4 1m8-4 4-1m-4 5 4-1"/></svg>
+<span><strong>对照两份讲义</strong><small>随机划分数据一定可靠吗？</small></span><b>→</b></button>
+<button id="try-experiment"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M3 4v20h22M7 19l5-7 5 3 7-10M18 5h6v6"/></svg>
+<span><strong>运行辨源实验</strong><small>只记得八个字，能找到出处吗？</small></span><b>→</b></button>
+</div>
+<div id="found" aria-live="polite"></div></article>
+<article id="lab" hidden>
+<div class="row lab-title"><h1>这段古文可能出自哪本书？</h1><button id="open-experiment">查看辨源实验 →</button></div>
+<p class="intro">在 13 本随包古籍中核对原句。输入至少 4 个汉字，查找时忽略标点和换行。</p>
+<form id="classify">
+<textarea id="quote" rows="2" required maxlength="2000" minlength="4" aria-label="古文摘录">学而时习之，不亦说乎？有朋自远方来，不亦乐乎？</textarea>
+<div class="row">
+<div id="examples" aria-label="试试示例"></div>
+<button class="primary">推测出处</button>
+</div></form>
+<div id="candidates" aria-live="polite"></div>
+</article>
+<article id="experiment" hidden aria-labelledby="experiment-title">
+<div class="exp-top">
+<div><small>古文辨源　/　监督学习</small><h1 id="experiment-title">多记几个字，能猜得更准吗？</h1></div>
+<button id="run-experiment" class="primary"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M5 3l10 6-10 6Z"/></svg><span>开始实验</span></button>
+</div>
+<div id="exp-intro">
+<p>用 13 本古籍训练分类器，给它一段没见过的文字，看看它把哪本书排在第一。</p>
+<div class="exp-preview"><img src="/static/river.svg" alt=""><blockquote>「温故而知新」</blockquote>
+<p>《论语》和《中庸》都收录了这句话。<br>如果多给几个字，排名会怎样变化？</p>
+<button id="try-shared">先看两处原文 →</button></div>
+<ol class="exp-steps">
+<li><strong>留出测试段</strong>按每本书的顺序切成 48 字片段，后段留给测试。</li>
+<li><strong>训练两次</strong>分别用单字、单字加相邻双字训练逻辑回归。</li>
+<li><strong>缩短摘录</strong>固定模型，比较同一段开头 8、16、24 和 48 字的结果。</li>
+</ol><small>只使用随包古籍，在本机运行。个人书架和笔记不参与训练。</small>
+</div>
+<p id="run-status" role="status" aria-live="polite"></p>
+<div id="exp-output" hidden aria-label="辨源实验结果">
+<div class="exp-summary" id="exp-summary"></div>
+<div class="exp-nav" role="group" aria-label="查看实验结果">
+<button data-pane="performance">模型对比</button><button data-pane="length">摘录长度</button><button data-pane="errors">逐段核对</button>
+</div>
+<section id="performance">
+<div class="model-grid">
+<div class="exp-block"><h2>谁更容易猜对出处？</h2>
+<div class="method-table" id="methods"></div>
+<p class="hint" id="method-caption"></p></div>
+<div class="exp-block curve"><h2>训练损失</h2><div id="loss-chart"></div>
+<label for="epoch">第 <output id="round"></output> 轮　平均交叉熵 <strong id="loss"></strong></label>
+<input type="range" aria-label="查看训练轮次" id="epoch" min="1" step="1">
+<small>单字加双字模型，按每次更新前的损失取平均。测试表现见模型对比。</small></div>
+</div>
+<div class="paired"><h2>加入相邻双字，哪些判断变了？</h2><p id="paired-text"></p>
+<div id="paired-actions"></div></div>
+<details class="exp-details"><summary>查看数据划分、训练参数与各书表现</summary>
+<div id="method-notes"></div><div id="class-rows"></div></details>
+</section>
+<section id="length" hidden>
+<div class="row"><h2>同一批测试段，只改变开头字数</h2><div class="size-switch" role="group" aria-label="摘录字数" id="length-options"></div></div>
+<div id="length-bars"></div><p id="length-story" aria-live="polite"></p>
+<button id="inspect-misses">查看前三漏掉的原句 →</button>
+<p class="hint">模型按随包书目排序。逐字检索可以查阅全书，包括测试段，结果单独统计。清洗时删去的书名、校注和章名可能使长摘录不再连续。</p>
+</section>
+<section id="errors" hidden>
+<div class="row"><h2>看一段模型实际读到的文字</h2><div class="size-switch" role="group" aria-label="核对字数" id="case-options"></div></div>
+<div class="case-tools"><select id="case-filter" aria-label="筛选测试段"></select><select id="case-book" aria-label="筛选来源书"></select></div>
+<div id="case-panel" aria-live="polite"></div>
+<div class="case-foot"><button id="prev-case">上一段</button><span id="case-position"></span><button id="next-case">下一段</button><button class="primary" id="check-case">去核对原文 →</button></div>
+<div id="case-insight"></div>
+</section>
+<div class="exp-footer"><span id="verified"></span><button id="export-run">下载实验记录 JSON</button></div>
+</div></article>
+<article id="compare" hidden>
+<div class="row"><h1>专题对读</h1><div class="actions"><button id="case">试读两份讲义</button><button class="primary" id="new-topic">＋ 新建专题</button></div></div>
+<div id="empty-topic">
+<h2>用不同材料回答同一个问题</h2>
+<p>选几份材料，并排查找原文。收下关键引文，注明适用条件，再把自己的结论和出处一起导出。</p>
+<p>也可以在「古文辨源」中选择两本书里的同一句，比较各自的上下文。</p>
+</div>
+<div id="topic-body" hidden>
+<div class="topic-tools">
+<select aria-label="切换专题" id="topic-select"></select>
+<button id="edit-topic">编辑与选材</button><button id="delete-topic">删除专题</button>
+</div>
+<div class="topic-head"><h2 id="topic-heading"></h2>
+<div class="topic-views"><button id="show-matches">查找原文</button><button id="show-quotes">引文与结论</button></div></div>
+<div id="matched">
+<form id="compare-search"><input type="search" id="topic-query" aria-label="在选中材料中查找" maxlength="100" placeholder="输入同一关键词，留空可逐段读"><button class="primary">对照检索</button></form>
+<div class="row"><small id="coverage" role="status"></small><button id="choose-docs">选择材料</button></div>
+<div id="group-results" class="originals"></div>
+</div>
+<div id="collected" hidden>
+<div class="conclusion"><div class="row"><h3>我的结论</h3><button id="write">写结论</button></div>
+<p id="answer-text"></p><small id="audit"></small></div>
+<div class="row"><h3 id="quote-count"></h3><div class="exports"><button id="cited-markdown" hidden>仅导出已引用</button><button id="topic-markdown" class="primary">导出本专题 Markdown</button></div></div>
+<div id="topic-quotes" class="originals"></div>
+</div>
+</div></article>
+<article id="notes" hidden><div class="row"><h1>我的摘录</h1><button id="markdown">导出 Markdown</button></div><div id="clips"></div></article>
+<article id="review" hidden><h1>今日复习</h1><p>先回忆，再对照原文。答对后按 1、3、7、14、30 天复习，答错后 10 分钟再练。</p><div id="exercise"></div></article>
+</section></main>
+<dialog id="composer"><form id="save"><div class="row"><h2>添加材料</h2><button type="button" class="close">关闭</button></div>
+<label id="library" hidden>从书架选取<select id="shelf"><option value="">自行输入或选择文本文件</option></select></label>
+<div id="manual"><label>选择 UTF-8 文件<input id="file" type="file" accept=".txt,.md,.markdown"></label>
+<label>标题<input id="title" maxlength="120" required placeholder="例如 机器学习期末复习"></label>
+<label>正文<textarea id="body" required maxlength="500000" rows="7" placeholder="粘贴原文，空行分段"></textarea></label></div>
+<p role="alert" id="source-error"></p>
+<button class="primary">加入研读台</button></form></dialog>
+<dialog id="editor"><form id="make"><div class="row"><h2>保存原文与问题</h2><button class="close" type="button">关闭</button></div>
+<blockquote id="source"></blockquote>
+<label>复习问题<input id="question" maxlength="240" required></label>
+<label>自己的理解<textarea id="memo" rows="4" maxlength="1500" placeholder="可留空，复习时先回忆再核对"></textarea></label>
+<button class="primary">保存并加入复习</button></form></dialog>
+<dialog id="context"><div class="row"><h2 id="where"></h2><button class="close">关闭</button></div><div id="passage"></div></dialog>
+<dialog id="topic-dialog"><form id="topic-form">
+<div class="row"><h2 id="topic-label">新建专题</h2><button type="button" class="close">关闭</button></div>
+<label>研究问题<input id="topic-title" required maxlength="160" placeholder="例如 训练数据应怎样划分？"></label>
+<fieldset><legend>对读材料</legend><div id="topic-options"></div></fieldset>
+<p class="hint">只检索勾选的材料。取消勾选会保留已收下的引文。也可先建专题，再从古文或摘录里加入引文。</p>
+<p class="form-error" role="alert"></p><button class="primary">保存专题</button></form></dialog>
+<dialog id="collect-dialog"><form id="collect-form">
+<div class="row"><h2 id="collect-label">加入专题</h2><button type="button" class="close">关闭</button></div>
+<blockquote id="collect-source"></blockquote>
+<label id="destination">保存到<select id="collect-target"></select></label>
+<label id="fresh-title">新专题的问题<input id="new-title" maxlength="160" placeholder="用一句话写下你要回答的问题"></label>
+<label>这段话在论证中的作用<select id="quote-role"></select></label>
+<label>我的批注<textarea id="quote-note" rows="3" maxlength="1500" placeholder="写下判断依据、适用条件或疑点"></textarea></label>
+<small id="collect-hint">只保存这条引文，已有专题的检索范围保持不变。</small>
+<p class="form-error" role="alert"></p><button class="primary">保存引文</button></form></dialog>
+<dialog id="answer-dialog"><form id="answer-form">
+<div class="row"><h2>写结论</h2><button type="button" class="close">关闭</button></div>
+<p id="answer-topic"></p>
+<label>我的结论<textarea id="conclusion" rows="5" maxlength="6000" placeholder="在下方点选引文，给自己的判断标上出处。"></textarea></label>
+<div id="insert-refs"></div><p class="form-error" role="alert"></p>
+<button class="primary">保存结论</button></form></dialog>
+</body></html>

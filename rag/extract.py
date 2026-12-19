@@ -28,7 +28,7 @@ def pdf_text(path):
     每页前面写一行 `[[PAGE n]]`，让 `rag.incremental.text_to_rows` 能把
     page_start / page_end 落到真实页码；标记本身不会进块文本。
     """
-    import fitz
+    import pymupdf as fitz
 
     doc = fitz.open(str(path))
     try:

@@ -11,7 +11,7 @@ from rag.extract import to_text
 
 
 def _make_pdf(path, pages=2, blank=False):
-    import fitz
+    import pymupdf as fitz
 
     doc = fitz.open()
     for i in range(pages):
