@@ -16,8 +16,9 @@ import hashlib
 import re
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-OUT_DIR = ROOT / "data" / "incoming" / "extracted"
+from .config import DATA
+
+OUT_DIR = DATA / "incoming" / "extracted"
 INDEXABLE = (".txt", ".md", ".markdown", ".pdf", ".epub")
 MIN_CHARS = 200
 

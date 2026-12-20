@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+from contextlib import closing
 import json
 import threading
 import webbrowser
@@ -56,57 +57,16 @@ def identify(data):
         return {"error": "未找到本地实验数据，请检查 classics 文件夹和 provenance.py。"}, 503
 
 
-def from_shelf(item):
-    """Only open files for an explicit user choice. Preserve PDF page boundaries."""
-    if not item:
-        raise ValueError("书目不存在")
-    fmt = item.get("fmt")
-    kind = item.get("type")
-    if kind in {"note", "problem", "link"} and fmt != "card":
-        text = item.get("content") or ""
-    elif kind == "book" and fmt in {"pdf", "txt", "md", "markdown", "epub", "docx"}:
-        path = Path(item["path"])
-        if not path.is_file():
-            raise ValueError("文件已移动或删除")
-        if path.stat().st_size > 80 * 1024 ** 2:
-            raise ValueError("文件超过 80 MB，请选取所需章节。")
-        if fmt == "pdf":
-            import pymupdf
-            pages = []
-            size = 0
-            with pymupdf.open(str(path)) as doc:
-                if doc.needs_pass or len(doc) > 600:
-                    raise ValueError("请使用已解锁且不超过 600 页的 PDF。")
-                for i, page in enumerate(doc):
-                    body = page.get_text().strip()
-                    size += len(body)
-                    if size > 500000:
-                        raise ValueError("正文超过 50 万字，请选取所需章节。")
-                    if body:
-                        pages.append({"page": i+1, "text": body})
-            if not pages:
-                raise ValueError("没有可提取的文字，请先对扫描件做 OCR。")
-            return pages
-        import books
-        if fmt == "epub":
-            text = "\n\n".join(c["text"] for c in books.extract_epub(str(path))[2])
-        elif fmt == "docx":
-            from bs4 import BeautifulSoup
-            text = BeautifulSoup(books.docx_to_html(str(path)), "html.parser").get_text("\n\n")
-        else:
-            text = books.read_text(str(path),max_chars=500001)
-    else:
-        raise ValueError("此格式没有可研读的文本。")
-    if len(text) > 500000:
-        raise ValueError("正文超过 50 万字，请选取所需章节。")
-    if not text.strip():
-        raise ValueError("没有可提取的正文。")
-    return [{"page": 0, "text": text}]
+def from_shelf(item, start=None, end=None):
+    """保留给脚本的入口。Flask 使用同一取文函数并额外标明副本来源。"""
+    from reading import material
+    return material(item, start, end)[0]
 
 
 def register(app):
     from flask import jsonify, request, render_template
     import db
+    import reading
 
     @app.get("/study")
     def study_desk():
@@ -114,17 +74,39 @@ def register(app):
 
     @app.get("/api/study/items")
     def study_items():
-        formats = {"pdf", "txt", "md", "markdown", "epub", "docx"}
-        return jsonify([{"title": r["title"], "id": r["id"], "fmt": r["fmt"]}
-                        for r in db.shelf_items()
-                        if (r["type"] == "book" and r["fmt"] in formats)
-                        or (r["type"] in ("link", "problem", "note") and r["fmt"] != "card")])
+        # 不查 content、path 或封面。无分页参数时保留原列表接口。
+        formats = reading.BOOK_FORMATS
+        fields = ",".join("?" for _ in formats)
+        where = [f"((type='book' AND fmt IN ({fields})) OR "
+                 "(type IN ('link','problem','note') AND fmt!='card'))"]
+        args = list(formats)
+        if "id" in request.args:
+            where.append("id=?")
+            args.append(request.args["id"])
+        for term in request.args.get("q", "")[:120].lower().split()[:8]:
+            where.append("instr(lower(coalesce(title,'') || ' ' || coalesce(file_title,'')"
+                         " || ' ' || coalesce(tags,'') || ' ' || coalesce(fmt,'')),?)>0")
+            args.append(term)
+        clause = " FROM items WHERE " + " AND ".join(where)
+        query = "SELECT title, id, fmt" + clause + " ORDER BY created_at DESC, id DESC"
+        paged = "limit" in request.args
+        with closing(db.conn()) as c:
+            if paged:
+                limit = min(100, max(1, request.args.get("limit", 40, type=int)))
+                offset = min(2**31 - 1, max(0, request.args.get("offset", 0, type=int)))
+                total = c.execute("SELECT count(*)" + clause, args).fetchone()[0]
+                query += " LIMIT ? OFFSET ?"
+                args.extend((limit, offset))
+            items = [dict(r) for r in c.execute(query, args)]
+        return (jsonify(items=items, total=total) if paged else jsonify(items)), 200, {"Cache-Control":"no-store"}
 
     @app.get("/api/study/item/<int:iid>")
     def study_source(iid):
         try:
             item = db.get_item(iid)
-            return jsonify(pages=from_shelf(item), title=item["title"], id=iid)
+            pages, source = reading.material(item, request.args.get("start"), request.args.get("end"))
+            return jsonify(pages=pages, title=item["title"], id=iid, source=source,
+                           kind=item["type"]), 200, {"Cache-Control":"no-store"}
         except ValueError as exc:
             return jsonify(error=str(exc)), 422
         except Exception:
@@ -186,12 +168,69 @@ class LocalDesk(BaseHTTPRequestHandler):
         self.send(result, status=status)
 
 
-if __name__ == "__main__":
+def open_desk(port=None):
+    """默认端口冲突时另选站点。显式给定端口时绝不悄悄切换。"""
+    try:
+        return ThreadingHTTPServer(("127.0.0.1", 5088 if port is None else port), LocalDesk)
+    except OSError:
+        if port is not None:
+            raise
+        server = ThreadingHTTPServer(("127.0.0.1", 0), LocalDesk)
+        print("5088 端口不可用，已改用临时端口。浏览器摘录按端口保存，原摘录请回原站点查看。")
+        return server
+
+
+def check_demo():
+    """只检查随包材料，实测回环 HTTP 服务并在退出前关闭。"""
+    from http.client import HTTPConnection
+    import provenance
+    import reproduce
+
+    files = [ROOT / f for f in ASSETS.values()] + [provenance.ROOT / "metrics.json"]
+    texts = [provenance.ROOT / "books" / (title + ".txt") for title in provenance.BOOKS]
+    missing = [str(p.relative_to(ROOT)) for p in files + texts if not p.is_file() or not p.stat().st_size]
+    if missing:
+        raise SystemExit("缺少交付文件，请完整解压后重试：" + "、".join(missing))
+    print(f"页面资源 {len(ASSETS)} 项，公开语料 {len(texts)} 本。正在本机重训…", flush=True)
+    reproduce.main()
+    with open_desk(0) as server:
+        worker = threading.Thread(target=server.serve_forever, daemon=True)
+        worker.start()
+        try:
+            with closing(HTTPConnection("127.0.0.1", server.server_port, timeout=30)) as conn:
+                conn.request("GET", "/study")
+                response = conn.getresponse()
+                if response.status != 200 or response.read() != (ROOT / ASSETS["/study"]).read_bytes():
+                    raise ValueError("研读台首页内容与源码不一致")
+                conn.request("POST", "/api/study/identify", json.dumps({"text": "温故而知新"}).encode(),
+                             {"Content-Type": "application/json"})
+                response = conn.getresponse()
+                if response.status != 200 or json.loads(response.read()).get("exact_books") != ["中庸", "论语"]:
+                    raise ValueError("双出处核验失败")
+        finally:
+            server.shutdown()
+            worker.join()
+    print("PASS  离线研读台、分类实验与双出处核验通过。临时端口已释放。")
+
+
+def main():
     parser = argparse.ArgumentParser(description="知枢 · 离线研读台")
-    parser.add_argument("--port", type=int, default=5088)
+    parser.add_argument("--port", type=int, help="默认 5088，0 为自动选择")
     parser.add_argument("--no-browser", action="store_true")
+    parser.add_argument("--check", action="store_true", help="验证页面、语料、实验和原文接口后退出")
     args = parser.parse_args()
-    with ThreadingHTTPServer(("127.0.0.1", args.port), LocalDesk) as server:
+    if args.port is not None and not 0 <= args.port <= 65535:
+        parser.error("端口范围为 0 至 65535。")
+    if args.check:
+        try:
+            return check_demo()
+        except (OSError, ImportError, ValueError) as exc:
+            parser.error(f"自检未通过，请检查是否已完整解压、是否允许本机回环访问。{exc}")
+    try:
+        server = open_desk(args.port)
+    except OSError:
+        parser.error("此端口不可用，可加 --port 0 自动选择空闲端口。")
+    with server:
         url = "http://127.0.0.1:%d/study" % server.server_port
         print("研读台", url, "  按 Ctrl+C 停止。", flush=True)
         if not args.no_browser:
@@ -200,3 +239,7 @@ if __name__ == "__main__":
             server.serve_forever()
         except KeyboardInterrupt:
             pass
+
+
+if __name__ == "__main__":
+    main()

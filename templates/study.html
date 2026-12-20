@@ -131,7 +131,18 @@
 <article id="review" hidden><h1>今日复习</h1><p>先回忆，再对照原文。答对后按 1、3、7、14、30 天复习，答错后 10 分钟再练。</p><div id="exercise"></div></article>
 </section></main>
 <dialog id="composer"><form id="save"><div class="row"><h2>添加材料</h2><button type="button" class="close">关闭</button></div>
-<label id="library" hidden>从书架选取<select id="shelf"><option value="">自行输入或选择文本文件</option></select></label>
+<div id="library" hidden>
+<label>查找书架材料<input id="shelf-filter" type="search" maxlength="120" autocomplete="off" placeholder="书名、原文件名、标签或格式"></label>
+<label>从书架选取<select id="shelf"><option value="">自行输入或选择文本文件</option></select></label>
+<div class="row shelf-pages"><small id="shelf-total" role="status"></small>
+<button id="shelf-all" type="button" hidden>查看全部书目</button>
+<button id="shelf-back" type="button" hidden>上一批</button><button id="shelf-next" type="button" hidden>下一批</button></div>
+<div id="pdf-range" hidden><div class="row">
+<label>起始页<input id="page-start" type="number" min="1" step="1" inputmode="numeric" placeholder="留空读全书"></label>
+<label>结束页<input id="page-end" type="number" min="1" step="1" inputmode="numeric" placeholder="留空取单页"></label>
+</div><p class="hint">按 PDF 实际页码选取，保留原页号。一次最多 600 页、50 万字。</p></div>
+<p class="hint" id="shelf-privacy" hidden>确认后才会读取正文并存入此浏览器。导出的 JSON 备份含材料全文。</p>
+</div>
 <div id="manual"><label>选择 UTF-8 文件<input id="file" type="file" accept=".txt,.md,.markdown"></label>
 <label>标题<input id="title" maxlength="120" required placeholder="例如 机器学习期末复习"></label>
 <label>正文<textarea id="body" required maxlength="500000" rows="7" placeholder="粘贴原文，空行分段"></textarea></label></div>

@@ -1,0 +1,13 @@
+{
+  "apiVersion": 1,
+  "id": "zhishu-library",
+  "name": "知枢书库",
+  "version": "1.1.0",
+  "minAppVersion": "0.9.2",
+  "description": "把本地知枢（ai-library）的书目、题目、全文检索、PDF 页文本与笔记接入 LearnHarness 的教师、出题与练习 Agent。只读访问，支持在插件页一键加载知枢全文索引，默认连接 http://127.0.0.1:5077。",
+  "author": "知枢 ai-library",
+  "icon": "library",
+  "main": "main.js",
+  "backend": "backend.cjs",
+  "styles": "styles.css"
+}

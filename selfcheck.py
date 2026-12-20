@@ -5,7 +5,10 @@
 用法：venv\\Scripts\\python.exe selfcheck.py
 返回码：0 表示核心依赖齐全，1 表示有缺失。
 """
+from contextlib import closing
+from http.client import HTTPConnection, HTTPException
 import importlib.util
+import json
 import socket
 import os
 import tempfile
@@ -53,6 +56,27 @@ def has(name):
     try:
         return importlib.util.find_spec(name) is not None
     except Exception:
+        return False
+
+
+def running_library(host, port):
+    """只在本机回环地址确认应用健康状态，不跟随跳转或附带登录信息。"""
+    if host in ("127.0.0.1", "localhost", "0.0.0.0"):
+        local = "127.0.0.1"
+    elif host in ("::1", "::"):
+        local = "::1"
+    else:
+        return False
+    try:
+        with closing(HTTPConnection(local, port, timeout=1.5)) as client:
+            client.request("GET", "/api/health")
+            response = client.getresponse()
+            if response.status != 200:
+                return False
+            result = json.loads(response.read(2049))
+            return (isinstance(result, dict) and result.get("ok") is True
+                    and result.get("service") == "ai-library")
+    except (OSError, HTTPException, ValueError, RecursionError):
         return False
 
 
@@ -110,7 +134,7 @@ for rel, desc in FILES:
 
 # 6. data 目录可写
 print("\n-- 数据 --")
-data_dir = ROOT / "data"
+data_dir = Path(os.environ.get("AILIB_DATA") or ROOT / "data")
 try:
     data_dir.mkdir(exist_ok=True)
     with tempfile.NamedTemporaryFile(dir=data_dir) as probe:
@@ -124,10 +148,9 @@ except Exception as e:
 db_path = data_dir / "library.db"
 if db_path.exists():
     try:
-        conn = sqlite3.connect("file:%s?mode=ro" % db_path.as_posix(), uri=True)
-        cols = [r[1] for r in conn.execute("PRAGMA table_info(items)")]
-        n = conn.execute("SELECT COUNT(*) FROM items").fetchone()[0]
-        conn.close()
+        with closing(sqlite3.connect(db_path.resolve().as_uri() + "?mode=ro", uri=True)) as conn:
+            cols = [r[1] for r in conn.execute("PRAGMA table_info(items)")]
+            n = conn.execute("SELECT COUNT(*) FROM items").fetchone()[0]
         print("[OK]  library.db 存在，items 表 %d 列、%d 条记录" % (len(cols), n))
         if len(cols) < 13:
             print("[!]   列数少于 13，旧库会在首次启动时自动补列")
@@ -146,18 +169,24 @@ try:
     port = int(os.environ.get("PORT", "5077"))
     if not 1 <= port <= 65535:
         raise ValueError
-    with socket.socket() as sock:
+    host = os.environ.get("AILIB_HOST", "127.0.0.1").lower()
+    family = socket.AF_INET6 if ":" in host else socket.AF_INET
+    with socket.socket(family) as sock:
         if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
             sock.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
-        sock.bind((os.environ.get("AILIB_HOST", "0.0.0.0"), port))
+        sock.bind((host, port))
     print(f"[OK]  {port} 可绑定")
     ok += 1
 except ValueError:
     print("[X]   PORT 必须是 1 至 65535 的整数")
     bad += 1
 except OSError as exc:
-    print(f"[X]   {port} 无法绑定，请检查服务是否已运行。{exc}")
-    bad += 1
+    if running_library(host, port):
+        print(f"[OK]  {port} 已有书库运行，健康接口正常。请使用原窗口，无需重复启动。")
+        ok += 1
+    else:
+        print(f"[X]   {port} 无法绑定，未确认本机书库正常运行。请检查占用或更换端口。{exc}")
+        bad += 1
 
 print("\n" + "-" * 52)
 print("通过 %d 项，失败 %d 项，提示 %d 项" % (ok, bad, warn))

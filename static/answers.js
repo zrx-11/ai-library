@@ -87,12 +87,26 @@ const Answers = (() => {
     });
   }
 
-  function buildRenderer() {
-    const md = window.markdownit({html: false, breaks: true, linkify: false});
+  function buildRenderer(article=false) {
+    const md = window.markdownit({html: false, breaks: !article, linkify: article});
     md.use(mathPlugin);
-    // 回答只显示图片说明。明确允许普通网页链接，避免答复加载外部图片。
-    md.renderer.rules.image = (tokens, i) => md.utils.escapeHtml(tokens[i].content || '图片');
-    md.validateLink = url => /^https?:\/\/|^mailto:|^#/i.test(url);
+    // 文章保留已归档的插图。外部图片由读者选择是否打开，答复只展示图注。
+    const image = md.renderer.rules.image;
+    const stored = url => /^\/api\/local\/(?:snapshots\/imgs|annotations)\/[^/\\?#]+$/i.test(url);
+    md.renderer.rules.image = (tokens, i, opts, env, renderer) => {
+      const src = tokens[i].attrGet('src') || '';
+      const alt = md.utils.escapeHtml(tokens[i].content || '图片');
+      if (article && stored(src)) {
+        tokens[i].attrSet('loading','lazy');
+        return image(tokens, i, opts, env, renderer);
+      }
+      if (article && /^https?:\/\//i.test(src)) {
+        return '<a target="_blank" rel="noopener noreferrer" href="' +
+          md.utils.escapeHtml(src) + '">查看原图 · ' + alt + ' ↗</a>';
+      }
+      return alt;
+    };
+    md.validateLink = url => /^https?:\/\/|^mailto:|^#/i.test(url) || (article && stored(url));
     md.renderer.rules.link_open = (tokens, i, opts, env, renderer) => {
       tokens[i].attrSet('rel', 'noreferrer noopener');
       tokens[i].attrSet('target', '_blank');
@@ -101,7 +115,15 @@ const Answers = (() => {
     return md;
   }
 
-  let parser;
+  let parser, articleParser;
+  function renderArticle(box, source) {
+    try {
+      articleParser ||= buildRenderer(true);
+      box.innerHTML = articleParser.render(source);
+    } catch {
+      box.textContent = source;
+    }
+  }
   function plain(box, text) {
     box.classList.remove('answer-md');
     box.textContent = text;
@@ -140,7 +162,7 @@ const Answers = (() => {
     }
   }
 
-  async function chatWith(endpoint, box, payload, onPaint, signal) {
+  async function chatWith(endpoint, box, payload, onPaint, signal, onSources) {
     plain(box, '思考中…');
     box.setAttribute('aria-busy', 'true');
     let answer = '', meta = [], finished = false;
@@ -154,10 +176,15 @@ const Answers = (() => {
         if (!res.ok || !data.ok) throw Error(data.msg || '请求失败 ' + res.status);
         answer = data.answer || '';
         meta = data.meta || [];
+        onSources?.(meta, data.local === true);
         finished = true;
       } else {
         let painted = -Infinity;
         for await (const d of events(res)) {
+          if (Array.isArray(d.meta)) {
+            meta = d.meta;
+            onSources?.(meta, false);
+          }
           if (d.error) throw Error(d.error);
           if (d.chunk) {
             answer += d.chunk;
@@ -167,7 +194,6 @@ const Answers = (() => {
               painted = performance.now();
             }
           }
-          if (Array.isArray(d.meta)) meta = d.meta;
           if (d.done) { finished = true; break; }
         }
       }
@@ -188,8 +214,8 @@ const Answers = (() => {
       onPaint?.();
     }
   }
-  function chat(box, payload, onPaint, signal) {
-    return chatWith('/api/chat', box, payload, onPaint, signal);
+  function chat(box, payload, onPaint, signal, onSources) {
+    return chatWith('/api/chat', box, payload, onPaint, signal, onSources);
   }
-  return {plain, render, events, chat, chatWith};
+  return {plain, render, renderArticle, events, chat, chatWith};
 })();

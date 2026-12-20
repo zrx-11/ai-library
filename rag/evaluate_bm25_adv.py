@@ -12,6 +12,7 @@ from collections import defaultdict
 from pathlib import Path
 
 import faiss
+from . import faiss_io
 import numpy as np
 
 from .bm25_eval import BOOKF, PAPF, QFILE, TOKS, h, tok_ids, score_one
@@ -76,7 +77,7 @@ def main():
     post, idf, dl, avgdl = build_bm25()
     print(f"[bm25] terms={len(post)} {time.time()-t0:.0f}s", flush=True)
 
-    faiss_idx = faiss.read_index(str(IDX / "dense.faiss"))
+    faiss_idx = faiss_io.read_index(str(IDX / "dense.faiss"))
     from .embedder import BGE
     emb = BGE(device="cuda")
     dvs, _ = emb.encode([q["q"] for q in queries], batch_size=16, max_length=128)

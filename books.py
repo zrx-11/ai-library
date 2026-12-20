@@ -187,12 +187,16 @@ def read_text(path, max_chars=400000):
     """TXT 读取：charset-normalizer 探测编码，避免乱码；
     max_chars 截断保护前端渲染。返回纯文本。"""
     raw = Path(path).read_bytes()
-    guess = from_bytes(raw).best()
     try:
+        # 先严格识别 UTF-8，避免很短的中文笔记被统计探测误判。
+        if raw.startswith((b"\xff\xfe", b"\xfe\xff")):
+            text = raw.decode("utf-16")
+        else:
+            text = raw.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        guess = from_bytes(raw).best()
         text = raw.decode(guess.encoding if guess else "utf-8", errors="replace")
-    except (LookupError, UnicodeDecodeError):
-        text = raw.decode("utf-8", errors="replace")
-    if len(text) > max_chars:
+    if max_chars is not None and len(text) > max_chars:
         text = text[:max_chars] + "\n\n……（文件过长，已截断显示前 %d 字符）" % max_chars
     return text
 
@@ -204,7 +208,7 @@ def docx_to_html(path, cache_dir=None):
     cache_dir = cache_dir or (paths.DATA_ROOT / "cache")
     cache_dir.mkdir(parents=True, exist_ok=True)
     st = Path(path).stat()
-    key = hashlib.md5(f"{Path(path).name}|{st.st_size}|{int(st.st_mtime)}".encode()).hexdigest()
+    key = hashlib.sha256(f"{Path(path).resolve()}|{st.st_size}|{st.st_mtime_ns}".encode()).hexdigest()
     fp = cache_dir / f"{key}.html"
     if fp.exists():
         return fp.read_text(encoding="utf-8")

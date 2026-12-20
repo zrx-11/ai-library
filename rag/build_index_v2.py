@@ -5,6 +5,7 @@ import time
 from pathlib import Path
 
 import faiss
+from . import faiss_io
 import numpy as np
 
 from . import config
@@ -58,7 +59,7 @@ def build(device="cuda", limit=None, out_dir=None, lora_path=None):
         pickle.dump(lexical, f, protocol=4)
     index = faiss.IndexFlatIP(emb.dim)
     index.add(dense)
-    faiss.write_index(index, str(out / "dense.faiss"))
+    faiss_io.write_index(index, str(out / "dense.faiss"))
 
     with open(out / "meta.jsonl", "w", encoding="utf-8") as f:
         for i, r in enumerate(rows):

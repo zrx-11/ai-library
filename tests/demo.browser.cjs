@@ -16,7 +16,7 @@ const base=process.argv[2];
     const shot=async name=>{
       if(process.env.STUDY_SCREENSHOTS==='1'){
         await p.evaluate(()=>document.fonts.ready);
-        await p.screenshot({path:name+'.png',animations:'disabled'});
+        await p.screenshot({path:name+'.png',animations:'disabled',fullPage:name==='demo-pair'});
       }
     };
     await p.goto(base);
@@ -39,6 +39,26 @@ const base=process.argv[2];
     await p.goto(base+'/study');
     const result=await p.request.post(base+'/api/study/identify',{data:{text:'温故而知新'}});
     assert.deepEqual((await result.json()).exact_books,['中庸','论语']);
+    assert.equal((await p.request.post(base+'/api/settings',{data:{}})).status(),403);
+    await p.goto(base+'/rag?q='+encodeURIComponent('温故而知新'));
+    await p.locator('#compare-originals').click();
+    await p.locator('#topic-quotes section').first().waitFor();
+    assert.equal(await p.locator('#topic-quotes section').count(),2);
+    for (const word of ['中庸','论语','59','65']) assert.ok((await p.locator('#topic-quotes').innerText()).includes(word));
+    await p.locator('#write').click();
+    const answer='《中庸》把温故知新与崇礼并列〔1〕，而《论语》由此谈为师的条件〔2〕。';
+    await p.locator('#conclusion').fill(answer);
+    await p.locator('#answer-form .primary').click();
+    await p.locator('#answer-text').getByText('《中庸》',{exact:false}).first().waitFor();
+    await p.locator('[data-view=lab]').click();
+    await p.locator('#compare-originals').click();
+    assert.equal(await p.locator('#topic-quotes section').count(),2);
+    assert.match(await p.locator('#answer-text').innerText(),/谈为师的条件/);
+    for (const summary of await p.locator('#topic-quotes details summary').all()) await summary.click();
+    assert.match(await p.locator('#topic-quotes').innerText(),/可以为师/);
+    assert.match(await p.locator('#topic-quotes').innerText(),/敦厚以崇礼/);
+    await p.evaluate(()=>window.scrollTo(0,0));
+    await shot('demo-pair');
     assert.deepEqual(errors,[]);
     console.log('PASS',browser.version(),'13 distinct titles, TXT, Markdown, two original sources');
   }finally{await browser.close();}

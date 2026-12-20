@@ -24,6 +24,8 @@ models/MiniCPM-OCR*/
 # ---------- 打包产物 ----------
 build/
 dist/
+!integrations/learnharness-plugin/dist/
+!integrations/learnharness-plugin/dist/**
 
 # ---------- 历史临时/诊断文件 ----------
 _diag.py

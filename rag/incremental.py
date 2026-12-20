@@ -29,9 +29,7 @@ from pathlib import Path
 
 import numpy as np
 
-ROOT = Path(__file__).resolve().parent.parent
-DATA = ROOT / "data"
-IDX = DATA / "index_v2"
+from .config import ROOT, DATA, INDEX_V2 as IDX
 CORPUS = DATA / "corpus"
 
 TARGET, HARD = 560, 620
@@ -162,8 +160,9 @@ def rebuild_faiss(faiss_path, dense_path, block=50000):
     for i in range(0, src.shape[0], block):
         end = min(i + block, src.shape[0])
         index.add(np.array(src[i:end], dtype=np.float32, copy=True))
+    from .faiss_io import write_index as write_faiss_index
     tmp = faiss_path.with_suffix(".faiss.tmp")
-    faiss.write_index(index, str(tmp))
+    write_faiss_index(index, tmp)
     n = int(index.ntotal)
     del index, src
     gc.collect()
@@ -312,12 +311,12 @@ def read_batch(index_dir=IDX, corpus_dir=CORPUS):
 # ---------------- 状态与回滚 ----------------
 
 def read_status(index_dir=IDX, corpus_dir=CORPUS):
-    import faiss
+    from .faiss_io import read_index as read_faiss_index
     st = {}
     with open(index_dir / "meta.jsonl", encoding="utf-8") as f:
         st["meta"] = sum(1 for _ in f)
     st["dense"] = int(np.load(index_dir / "dense.npy", mmap_mode="r").shape[0])
-    st["faiss"] = int(faiss.read_index(str(index_dir / "dense.faiss")).ntotal)
+    st["faiss"] = int(read_faiss_index(index_dir / "dense.faiss").ntotal)
     with open(index_dir / "lexical.pkl", "rb") as f:
         st["lexical"] = len(pickle.load(f))
     with open(corpus_dir / "chunk_texts.pkl", "rb") as f:
@@ -344,10 +343,11 @@ def _truncate_to(keep, index_dir=IDX, corpus_dir=CORPUS):
     dst.flush(); del dst, src; gc.collect()
     os.replace(tmp, index_dir / "dense.npy")
 
+    from .faiss_io import write_index as write_faiss_index
     dense = np.load(index_dir / "dense.npy", mmap_mode="r")
     index = faiss.IndexFlatIP(dim)
     index.add(np.ascontiguousarray(dense, dtype=np.float32))
-    faiss.write_index(index, str(index_dir / "dense.faiss"))
+    write_faiss_index(index, index_dir / "dense.faiss")
     del index, dense; gc.collect()
 
     for p in (index_dir / "lexical.pkl", corpus_dir / "chunk_texts.pkl",

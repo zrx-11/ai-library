@@ -23,7 +23,7 @@ f2>=0.0.1.7               # 番茄小说目录接口（a_bogus 签名）
 # ① 题目 OCR（LaTeX）
 #    主后端 GLM-OCR 0.9B：transformers 必须 >= 5.3.0（glm_ocr 架构进主线），另需 torch
 #      pip install "transformers>=5.3.0" torch accelerate
-#      venv\Scripts\python.exe scripts\download_glmocr.py   # 权重 2.5GB，不入库
+#      venv\Scripts\python.exe scripts\download_ocr_model.py --model glm   # 权重 2.5GB，不入库
 #    兜底 pix2tex（只认纯公式图，整题会乱码，可选）
 #      pip install "pix2tex[gui]"
 #

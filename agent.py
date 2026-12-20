@@ -1,6 +1,6 @@
 """agent.py — 内嵌 Agent（可插拔，设置页填个人 API Key 启用）
 自研轻量 RAG 链路（答辩出彩点，不依赖 LangChain/LlamaIndex/Dify）：
-  L1 规则检索：关键词命中打分（标题>标签>正文）+ 类型/时间加权，轻量可离线
+  L1 规则检索：关键词命中打分（标题>标签>正文）+ 题目加权，轻量可离线
   L2 向量检索：Chroma + BAAI/bge-small-zh-v1.5 本地 embedding，语义相似度 top-k
   检索结果融合注入上下文 → LLM 流式回答（兼容 DeepSeek / 通义 / 豆包 / Ollama）
 """
@@ -94,7 +94,7 @@ def index_all(force=False):
         return 0, "向量目录未初始化"
     c = conn()
     rows = c.execute(
-        "SELECT id,title,content,tags,fmt FROM items").fetchall()
+        "SELECT id,title,substr(content,1,400) AS content,tags,fmt,type FROM items").fetchall()
     c.close()
     if not rows:
         return 0, "书库为空"
@@ -121,7 +121,7 @@ def index_all(force=False):
             doc = title or f"item-{r['id']}"
         docs.append(doc)
         ids.append(iid)
-        metas.append({"id": iid, "title": title, "fmt": r["fmt"], "tags": tags})
+        metas.append({"id": iid, "title": title, "fmt": r["fmt"], "tags": tags, "type": r["type"]})
     if not docs:
         return len(old_set), f"无需新增（已有 {len(old_set)} 条向量）"
     embs = _embed_texts(docs)
@@ -148,6 +148,8 @@ def _vector_retrieve(question, top_k=8):
                 "id": meta.get("id", ""),
                 "title": meta.get("title", "") or doc.split("\n")[0],
                 "tags": meta.get("tags", ""),
+                "type": meta.get("type", ""),
+                "fmt": meta.get("fmt", ""),
                 "score": round(max(0.0, 1.0 - dist), 3),   # cosine 距离→相似度
                 "snippet": doc,
             })
@@ -173,37 +175,46 @@ def _keywords(question):
     return [w for w in words if w not in STOPWORDS and len(w) >= 2]
 
 
+def _excerpt(body, terms, size=300):
+    """围绕最长的已命中词截取一段连续原文，避免结果只显示开头。"""
+    lower = body.lower()
+    pos = next((lower.find(term) for term in sorted(terms, key=len, reverse=True)
+                if term in lower), 0)
+    start = max(0, min(pos - 70, len(body) - size))
+    return body[start:start + size].replace("\n", " ")
+
+
 def _rule_retrieve(question, top_n=8):
-    """L1：标题/标签/正文关键词命中打分 + 类型与时间加权"""
-    kws = _keywords(question)
+    """L1：标题、标签及库内摘要前 2000 字。相同关键词只计一次。"""
+    kws = list(dict.fromkeys(w.lower() for w in _keywords(question)))
     if not kws:
-        kws = [w for w in re.findall(r"[\u4e00-\u9fa5A-Za-z0-9]{2,}", question)][:8]
+        fallback = re.findall(r"[\u4e00-\u9fa5A-Za-z0-9]{2,}", question.lower())
+        kws = list(dict.fromkeys(fallback))[:8]
     c = conn()
-    rows = c.execute("SELECT id,title,content,tags,fmt,created_at FROM items").fetchall()
+    rows = c.execute("SELECT id,title,substr(content,1,2000) AS content,tags,fmt,type FROM items ORDER BY id DESC").fetchall()
     c.close()
     scored = []
     for r in rows:
-        title = r["title"] or ""
-        tags = r["tags"] or ""
-        body = (r["content"] or "")[:2000]
-        hay = f"{title}\n{tags}\n{body}".lower()
+        title = (r["title"] or "").lower()
+        tags = (r["tags"] or "").lower()
+        body = (r["content"] or "").lower()
         hit = Counter()
         for w in kws:
-            if w in title.lower():
+            if w in title:
                 hit["title"] += 1
-            if w in tags.lower():
+            if w in tags:
                 hit["tags"] += 1
-            if w in hay:
+            if w in body:
                 hit["body"] += 1
         if not hit:
             continue
         score = hit["title"] * 3 + hit["tags"] * 2 + hit["body"]
-        if r["fmt"] == "problem":
+        if r["type"] == "problem":
             score += 1   # 题目 LaTeX 略加权，鼓励命中知识点
         scored.append((score, r))
     scored.sort(key=lambda x: -x[0])
     return [{"id": r["id"], "title": r["title"] or "", "tags": r["tags"] or "", "score": s,
-             "snippet": (r["content"] or "")[:400].replace("\n", " ")}
+             "type": r["type"], "fmt": r["fmt"], "snippet": _excerpt(r["content"] or "", kws)}
             for s, r in scored[:top_n]]
 
 
@@ -213,27 +224,33 @@ def build_context(question, top_k=8):
     retrieval_meta 用于前端展示“命中了哪几本书/题目”（答辩可演示 RAG 链路）"""
     vec = _vector_retrieve(question, top_k) if _vec_ready() else None
     rule = _rule_retrieve(question, top_k)
+    literal = {str(it["id"]): it for it in rule}
     merged, seen = [], set()
     for src in (vec, rule):   # 向量优先，规则补充
         if not src:
             continue
         for it in src:
-            if it["id"] in seen:
+            key = str(it["id"])
+            if key in seen:
                 continue
-            seen.add(it["id"])
-            merged.append(it)
+            seen.add(key)
+            # Chroma 编号为字符串，SQLite 为整数。顺序和分数沿用语义召回，
+            # 同条目优先展示现有目录中的题名与命中片段。
+            merged.append({**literal[key], "score": it.get("score", 0)} if key in literal else it)
         if len(merged) >= top_k:
             break
     lines = []
     meta = []
     for it in merged[:top_k]:
-        kind = "题目" if it.get("tags") == "problem" or it.get("fmt") == "problem" else \
-               ("微信读书" if "微信读书" in (it.get("tags") or "") else "收藏/笔记")
         tag = it.get("tags") or ""
+        kind = {"book": "书籍", "note": "笔记", "problem": "题目", "link": "收藏"}.get(
+            it.get("type"), "题目" if it.get("fmt") == "problem" else "书架条目")
+        if "微信读书" in tag:
+            kind = "微信读书"
         lines.append(f"- [{kind}]《{it['title']}》标签:{tag} | 片段:{it['snippet'][:300]}")
         meta.append({"id": it["id"], "title": it["title"],
                      "tags": tag, "score": it.get("score", 0),
-                     "kind": kind, "snippet": it["snippet"][:200]})
+                     "kind": kind, "snippet": it["snippet"][:300]})
     if not merged:
         return "", []
     ctx = "以下是你的个人书库中与问题最相关的条目（自研RAG检索结果，优先级：语义相似度>关键词命中）：\n" + "\n".join(lines)
@@ -275,11 +292,12 @@ def context_prompt(context_text, question, history=None):
     sys = ("你是嵌入在个人书库里的阅读助手。回答必须基于下面提供的本地书库检索内容；"
            "内容中没有的信息要明确说不知道，不要编造。")
     msgs = [{"role": "system", "content": sys}]
-    for h in (history or [])[-8:]:
-        if h.get("role") in ("user", "assistant") and h.get("content"):
+    for h in (history[-8:] if isinstance(history, list) else []):
+        if (isinstance(h, dict) and h.get("role") in ("user", "assistant")
+                and isinstance(h.get("content"), str) and h["content"]):
             msgs.append({"role": h["role"], "content": h["content"]})
     ctx = context_text or ""
-    tail = ctx[:6000] if not ctx else ctx
+    tail = ctx[:6000]
     user = f"本地书库检索内容（可能为空）：\n{tail}\n\n用户问题：{question}"
     msgs.append({"role": "user", "content": user})
     return msgs

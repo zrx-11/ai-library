@@ -10,9 +10,10 @@ function Say($text, $color = 'Gray') {
 }
 
 $py = Join-Path $root 'venv\Scripts\python.exe'
-if (-not (Test-Path $py)) {
-    Say '[错误] 没找到 venv\Scripts\python.exe' 'Red'
-    Say '       请先双击 install.bat 完成首次安装。'
+if (-not (Test-Path -LiteralPath $py)) { $py = Join-Path $root '.venv\Scripts\python.exe' }
+if (-not (Test-Path -LiteralPath $py)) {
+    Say '[错误] 未找到 venv 或 .venv 下的 Python。' 'Red'
+    Say '请先按 README.md 创建虚拟环境，安装 requirements-library.txt。'
     if (-not $Silent) { Read-Host '按回车退出' }
     exit 1
 }
@@ -34,6 +35,8 @@ if ($old) {
 }
 
 $env:PORT = "$port"
+if (-not $env:AILIB_HOST) { $env:AILIB_HOST = '127.0.0.1' }
+if (-not $env:AILIB_WARMUP) { $env:AILIB_WARMUP = '0' }
 $env:PYTHONIOENCODING = 'utf-8'
 $env:AILIB_OPEN_BROWSER = '1'
 $env:DEEPTUTOR_ROOT = $dt
@@ -48,7 +51,7 @@ $env:DEEPTUTOR_LLM_IDLE_TIMEOUT = '20'
 
 Say '============================================' 'Cyan'
 Say ' 个人书库'
-Say "  http://127.0.0.1:$port/rag" 'White'
+Say "  http://127.0.0.1:$port/" 'White'
 Say ' 浏览器几秒后自动打开，关掉本窗口即退出'
 Say '============================================' 'Cyan'
 Say ''

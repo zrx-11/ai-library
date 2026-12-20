@@ -13,6 +13,7 @@ from collections import defaultdict
 from pathlib import Path
 
 import faiss
+from . import faiss_io
 import numpy as np
 
 from .embedder import BGE
@@ -47,11 +48,11 @@ def main():
     qs = [q for q in queries if q["type"] == "chapter"]
 
     entries = [json.loads(l) for l in io.open(IDX3 / "chapter_meta.jsonl", encoding="utf-8")]
-    ch_index = faiss.read_index(str(IDX3 / "chapter_faiss"))
+    ch_index = faiss_io.read_index(str(IDX3 / "chapter_faiss"))
     print("[load] chapter entries=%d %.0fs" % (len(entries), time.time() - t0), flush=True)
 
     meta = [json.loads(l) for l in io.open(IDX / "meta.jsonl", encoding="utf-8")]
-    dense_index = faiss.read_index(str(IDX / "dense.faiss"))
+    dense_index = faiss_io.read_index(str(IDX / "dense.faiss"))
     ch_to_ids = defaultdict(list)
     for i, m in enumerate(meta):
         c = (m.get("chapter") or "").strip()

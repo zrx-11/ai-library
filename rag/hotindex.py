@@ -21,9 +21,7 @@ import time
 import traceback
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-DATA = ROOT / "data"
-IDX = DATA / "index_v2"
+from .config import ROOT, DATA, INDEX_V2 as IDX
 DEFAULT_LOCK = IDX / ".incremental.lock"
 DEFAULT_STATUS = IDX / "hotindex_status.json"
 

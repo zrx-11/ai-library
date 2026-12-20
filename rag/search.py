@@ -7,6 +7,7 @@ import faiss
 import numpy as np
 
 from . import config
+from .faiss_io import read_index as read_faiss_index
 
 
 def norm_scores(s):
@@ -20,14 +21,18 @@ def norm_scores(s):
 
 class Searcher:
     def __init__(self, load_sparse=True, index_dir=None, drop_dup_books=False,
-                 load_bm25=False, collapse_versions=False):
+                 load_bm25=False, collapse_versions=False, *, keep_dense=True):
         from pathlib import Path
 
         idx = Path(index_dir) if index_dir else config.INDEX
         self.index_dir = idx
-        self.dense = np.load(idx / "dense.npy")
-        self.index = faiss.read_index(str(idx / "dense.faiss"))
-        self.meta = [json.loads(l) for l in open(idx / "meta.jsonl", encoding="utf-8")]
+        # 在线混合检索只查 FAISS，保留矩阵给明确使用它的离线实验。
+        self.dense = np.load(idx / "dense.npy") if keep_dense else None
+        self.index = read_faiss_index(idx / "dense.faiss")
+        with open(idx / "meta.jsonl", encoding="utf-8") as f:
+            self.meta = [json.loads(line) for line in f]
+        if len(self.meta) != self.index.ntotal:
+            raise ValueError("索引向量与元数据条数不一致，请核对本批次文件。")
         self.lex = None
         self.postings = None
         if load_sparse:

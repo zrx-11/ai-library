@@ -76,6 +76,22 @@ function createComparison() {
     select(t,'matched','随机划分');tab('compare');
   }
 
+  // 只收录每本书此刻展示的一处，复用已有专题时保留其批注、结论与原始编号。
+  function compareOriginals(rows) {
+    const prior=state.topics.find(t=>rows.every(row=>T.find(t,row)));
+    if(!prior){
+      const phrase=Array.from(rows[0].text.replace(/\s+/g,'')).slice(0,24).join('');
+      const name='「'+phrase+'」在不同书中怎样使用？';
+      let t=T.create(uid(),name);
+      for(let n=2;state.topics.some(o=>o.title===t.title);n++)t.title=name+'（'+n+'）';
+      for(const row of rows)t=T.add(t,row);
+      if(!apply(withTopic(t)))return;
+      select(t,'collected');
+    }else select(prior,'collected');
+    tab('compare');
+    notice(prior?'已打开含这些出处的专题。':'已保留 '+rows.length+' 处引文。展开上下文，比较前后句，再写结论。');
+  }
+
   function collect(row,editing=false,scoped=false) {
     const dst=$('collect-target');
     const fixed=editing||scoped;
@@ -292,5 +308,5 @@ function createComparison() {
     const t=current();
     download(T.filename(t).replace(/\.md$/,'-已引用.md'),T.markdown(t,true),'text/markdown;charset=utf-8');
   };
-  return {render,reset:()=>select(state.topics[0]),button:row=>action('加入专题',()=>collect(row))};
+  return {render,compareOriginals,reset:()=>select(state.topics[0]),button:row=>action('加入专题',()=>collect(row))};
 }

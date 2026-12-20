@@ -1,0 +1,1053 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-20T08:53:03.431Z",
+  "files": {
+    "README.md": {
+      "overview": "先选要演示的任务，再决定启动哪个程序。离线研读台可独立辨源，演示书架另提供阅读和选材功能。",
+      "sections": [
+        {
+          "lineRange": [
+            7,
+            15
+          ],
+          "title": "区分自检和演示",
+          "explanation": "自检会临时启动服务，验证页面、语料和实验后退出。正式演示要另开研读台，在“同句多书”中核对两处出处。",
+          "tourOrder": 1
+        },
+        {
+          "lineRange": [
+            26,
+            36
+          ],
+          "title": "按问题选择脚本",
+          "explanation": "复现脚本重算基准，两个审计脚本分别细看分类错误和取样位置。若老师追问换一段测试会怎样，可以转到位置审计。",
+          "tourOrder": 1
+        }
+      ]
+    },
+    "app.py": {
+      "overview": "书架通过 Flask 接收文件和检索请求。上传要确保同一份内容只登记一次，检索前则要判断索引能否服务。",
+      "sections": [
+        {
+          "lineRange": [
+            380,
+            407
+          ],
+          "title": "并发上传如何去重",
+          "explanation": "先将文件写到临时位置并计算摘要，再加锁查重和登记。若数据库写入出错，会清理刚保存的文件，避免出现没有书目记录的副本。",
+          "tourOrder": 2
+        },
+        {
+          "lineRange": [
+            547,
+            564
+          ],
+          "title": "区分复用与失败",
+          "explanation": "缺少文件或空文件会返回 400，保存异常返回 500。正常情况下，复用已有条目也能拿到书目编号。",
+          "tourOrder": 2
+        },
+        {
+          "lineRange": [
+            1595,
+            1615
+          ],
+          "title": "检查检索前提",
+          "explanation": "轻量模式与索引未就绪各有分支，空查询也会被拒绝。缓存键包含书名限制、重排和单书配额，避免同一句查询在不同检索范围间串用结果。",
+          "tourOrder": 7
+        }
+      ]
+    },
+    "db.py": {
+      "overview": "书架用 SQLite 保存条目和来源信息。上传成功后返回的编号把后续操作关联到同一条记录。",
+      "sections": [
+        {
+          "lineRange": [
+            21,
+            37
+          ],
+          "title": "显示名与原名",
+          "explanation": "条目用类型和格式区分书籍、链接与题目。保留原文件标题另设手工改名标记，使展示名能独立于原文件变化。",
+          "tourOrder": 2
+        },
+        {
+          "lineRange": [
+            72,
+            81
+          ],
+          "title": "写入并取回编号",
+          "explanation": "问号占位符将 SQL 语句和字段值分开。提交后返回新增行编号，调用者无需再用可能重名的标题查找。",
+          "tourOrder": 2
+        }
+      ]
+    },
+    "books.py": {
+      "overview": "阅读器需要把 PDF 变成可浏览的页面和可跳转的目录。这里重点看如何避免重复渲染，以及缺少书签时怎么处理。",
+      "sections": [
+        {
+          "lineRange": [
+            47,
+            64
+          ],
+          "title": "复用页面图片",
+          "explanation": "文件路径、大小、修改时间和渲染清晰度共同决定缓存键。页码也写入图片名，同一版本同一页再次打开时可以复用 PNG。",
+          "tourOrder": 3
+        },
+        {
+          "lineRange": [
+            154,
+            164
+          ],
+          "title": "标记目录来源",
+          "explanation": "优先读取 PDF 自带的书签，没有书签时才推断章节。返回结果带有生成标记，方便区分作者目录与自动推测。",
+          "tourOrder": 3
+        }
+      ]
+    },
+    "reading.py": {
+      "overview": "从阅读器转到研读台时需要保留证据的位置。这里按 PDF 物理页选材，并在已选文本内截取可逐字核对的片段。",
+      "sections": [
+        {
+          "lineRange": [
+            64,
+            90
+          ],
+          "title": "空页不改变页码",
+          "explanation": "界面页号从 1 开始，读取 PDF 时减 1 取得数组下标。空页不写入段落，但后面的页面依旧使用原来的编号。",
+          "tourOrder": 3
+        },
+        {
+          "lineRange": [
+            142,
+            172
+          ],
+          "title": "限制引文范围",
+          "explanation": "每次取 600 字，向前移动 400 字，让跨窗口的短句仍有机会完整出现。模型回答短文问题时可附原文，候选始终来自传入的页面。",
+          "tourOrder": 3
+        }
+      ]
+    },
+    "study.py": {
+      "overview": "独立研读台和完整书架共享辨源逻辑。比较两套请求处理代码，就能看到同一个分类任务怎样脱离完整应用运行。",
+      "sections": [
+        {
+          "lineRange": [
+            44,
+            57
+          ],
+          "title": "校验输入与报错",
+          "explanation": "先检查类型和字符数，再加锁调用模型。输入无效返回 400，缺少本地实验数据则返回 503，便于判断该改文本还是检查环境。",
+          "tourOrder": 4
+        },
+        {
+          "lineRange": [
+            116,
+            126
+          ],
+          "title": "书架如何接入",
+          "explanation": "Flask 用装饰器注册辨源与实验接口。模型结果和状态码由共用函数给出，接口负责组织响应。",
+          "tourOrder": 4
+        },
+        {
+          "lineRange": [
+            154,
+            168
+          ],
+          "title": "独立入口如何复用",
+          "explanation": "独立服务自行检查请求路径和正文大小，再解码 JSON。最后调用同一个 identify 函数，避免维护第二套辨源规则。",
+          "tourOrder": 4
+        }
+      ]
+    },
+    "provenance.py": {
+      "overview": "模型根据词项特征给书目排序，原文查找独立返回出现位置。答辩时可以用同一句话说明预测结果和引用证据分别回答什么问题。",
+      "sections": [
+        {
+          "lineRange": [
+            107,
+            127
+          ],
+          "title": "隔开训练与测试",
+          "explanation": "按书内顺序保留尾部片段用于测试，并跳过分界处的窗口。训练集和测试集共享去重记录，防止完全一样的片段重复出现。",
+          "tourOrder": 5
+        },
+        {
+          "lineRange": [
+            174,
+            195
+          ],
+          "title": "用训练窗确定词表",
+          "explanation": "文档频率只看训练样本，至少出现于两个训练窗的词项才会保留。单字对照组进一步去掉双字项，以观察相邻字组合对预测的作用。",
+          "tourOrder": 5
+        },
+        {
+          "lineRange": [
+            334,
+            362
+          ],
+          "title": "分开看排名和命中",
+          "explanation": "模型先算各书概率，随后单独查找原句。前三候选中没有逐字命中的书也能显示相似行，因此要查看精确命中标记及全部匹配位置。",
+          "tourOrder": 5
+        }
+      ]
+    },
+    "static/study_search.js": {
+      "overview": "专题搜索在当前选材内寻找相关段落。先找候选再按短语关系重排，便于读者优先核查原句。",
+      "sections": [
+        {
+          "lineRange": [
+            2,
+            20
+          ],
+          "title": "切段保留出处",
+          "explanation": "逐页处理空行分隔的段落，长段优先在句末切开。每段携带材料标识、页码和段号，方便返回原文。",
+          "tourOrder": 6
+        },
+        {
+          "lineRange": [
+            22,
+            54
+          ],
+          "title": "词项如何计分",
+          "explanation": "较长的汉字查询拆为相邻双字，英文和数字保留整词。BM25 根据传入段落估计词频和平均长度，换一组选材后得分可能改变。",
+          "tourOrder": 6
+        },
+        {
+          "lineRange": [
+            67,
+            84
+          ],
+          "title": "辨认漏字候选",
+          "explanation": "优先检查连续命中，再为四至二十四个汉字的查询尝试在内部补一字。匹配函数保留不同标记，避免把漏字候选当成原句。",
+          "tourOrder": 6
+        }
+      ]
+    },
+    "static/study_compare.js": {
+      "overview": "对读界面把多个出处放在同一专题下。用户可以比较上下文，并把具体引文编号插入结论。",
+      "sections": [
+        {
+          "lineRange": [
+            80,
+            93
+          ],
+          "title": "复用已有专题",
+          "explanation": "程序先检查是否已有专题包含全部选中引文。找到就打开原专题，避免重复操作把先前的判断分散在多个副本里。",
+          "tourOrder": 6
+        },
+        {
+          "lineRange": [
+            173,
+            185
+          ],
+          "title": "看覆盖了几份材料",
+          "explanation": "检索结果按材料分组，分别统计有候选和有连续匹配的材料数。某一本书出现很多次，也只算一份材料。",
+          "tourOrder": 6
+        },
+        {
+          "lineRange": [
+            239,
+            252
+          ],
+          "title": "用编号连接结论",
+          "explanation": "每条引文生成一个编号按钮，点击后在当前选择位置插入标记。插入前先核对长度，避免结论超出输入上限。",
+          "tourOrder": 6
+        }
+      ]
+    },
+    "rag/search.py": {
+      "overview": "全库检索要把不同来源的分数合并为统一结果。注意区分按名次融合和按归一化分值加权两条路径。",
+      "sections": [
+        {
+          "lineRange": [
+            23,
+            40
+          ],
+          "title": "核对索引与元数据",
+          "explanation": "读取 FAISS 索引和逐行元数据后，先检查条数是否一致。只有条数匹配才继续加载，降低向量命中却找不到来源的风险。",
+          "tourOrder": 7
+        },
+        {
+          "lineRange": [
+            168,
+            175
+          ],
+          "title": "按名次融合",
+          "explanation": "每路结果先独立排序，名次越靠前，倒数贡献越大。同一片段在多路出现时累加贡献，不要求各路原始分数同量纲。",
+          "tourOrder": 7
+        },
+        {
+          "lineRange": [
+            207,
+            245
+          ],
+          "title": "按分值加权",
+          "explanation": "混合模式需要查询原文和 BM25 索引。它分别归一化 BM25 与稠密向量得分，默认按六比四合并，区别于按名次融合的分支。",
+          "tourOrder": 7
+        }
+      ]
+    },
+    "研读台与复现.md": {
+      "overview": "答辩时先用短句核查出处，再用具体误判解释整体指标。文档提供了能在界面重复操作的案例。",
+      "sections": [
+        {
+          "lineRange": [
+            5,
+            12
+          ],
+          "title": "核查温故而知新",
+          "explanation": "在“同句多书”中对比《中庸》和《论语》的后文。即便《论语》未进入前三，原文检索仍能定位到这句。",
+          "tourOrder": 8
+        },
+        {
+          "lineRange": [
+            14,
+            20
+          ],
+          "title": "检验摘录长度的影响",
+          "explanation": "固定第 001 段，先看八字时漏掉的来源，再切换到四十八字。保持段号不变，才能直观看到同一案例随摘录长度变化的排名。",
+          "tourOrder": 8
+        }
+      ]
+    },
+    "reproduce.py": {
+      "overview": "复现脚本重新训练并把结果与随包记录比较。除总体成绩外，它还检查单字对照、逐段解释和原句位置。",
+      "sections": [
+        {
+          "lineRange": [
+            8,
+            16
+          ],
+          "title": "逐项比较实验记录",
+          "explanation": "递归检查字典键、列表长度和各项内容。浮点值使用近似比较，容纳微小计算差异。",
+          "tourOrder": 8
+        },
+        {
+          "lineRange": [
+            18,
+            36
+          ],
+          "title": "看清净增的来源",
+          "explanation": "脚本核对主实验后检查单字对照与逐段变化。加上双字特征后有十一段改对、三段改错，净增八段并不意味着每一段都进步。",
+          "tourOrder": 8
+        },
+        {
+          "lineRange": [
+            37,
+            52
+          ],
+          "title": "复核分差和原句",
+          "explanation": "逐段检查词项贡献与剩余项相加能否回到模型分差。再验证普通引文、同句多书与跨行引文，全部通过才打印 PASS。",
+          "tourOrder": 8
+        }
+      ]
+    },
+    "agent.py": {
+      "overview": "以标题、标签、正文摘要构建向量库，匹配失败时用关键词召回，拼装多轮问答上下文。",
+      "sections": []
+    },
+    "agent_dt.py": {
+      "overview": "调用 DeepTutor 命令行工具，收集问答结果与会话标识供笔记同步。",
+      "sections": []
+    },
+    "book_files.py": {
+      "overview": "从书名查找原书，优先使用目录映射，再按数据库标题找到上传文件和其他版本。",
+      "sections": []
+    },
+    "book_titles.py": {
+      "overview": "在导入阶段为机器命名的 PDF 恢复可读书名，保留原文件与手工修改的标题。",
+      "sections": []
+    },
+    "corpus_shelf.py": {
+      "overview": "通过文件引用把电子书与论文加入书架，避免重复复制原文件。",
+      "sections": []
+    },
+    "dedupe.py": {
+      "overview": "按文件内容识别重复条目，支持预览、保留项选择、正文和分类合并。",
+      "sections": []
+    },
+    "dt_notes.py": {
+      "overview": "将 DeepTutor 历史会话同步为可续聊的 Markdown 笔记，同一会话复用同一条目。",
+      "sections": []
+    },
+    "fanqie.py": {
+      "overview": "将番茄小说链接或书号转换成本地书目快照。",
+      "sections": []
+    },
+    "lightweight.py": {
+      "overview": "控制低资源部署下的本地模型开关，提供兼容远程向量接口的适配。",
+      "sections": []
+    },
+    "links.py": {
+      "overview": "区分正文存档和平台卡片，解析网页元数据，将文章图片保存到本地供离线阅读。",
+      "sections": []
+    },
+    "page_align.py": {
+      "overview": "以四字符片段相似度和保序对齐换算不同版本的 PDF 页码，用段落匹配补救局部改写。",
+      "sections": []
+    },
+    "page_locate.py": {
+      "overview": "在 PDF 页内匹配引文位置，必要时按文本块回退，并把命中范围扩展到整行。",
+      "sections": []
+    },
+    "paths.py": {
+      "overview": "统一解析书库数据根目录，供其他模块读写本地资源。",
+      "sections": []
+    },
+    "problems.py": {
+      "overview": "按配置和可用依赖选择 OCR 后端，延迟加载模型，将题图转成公式或文本。",
+      "sections": []
+    },
+    "tests/test_answer_format.py": {
+      "overview": "核对 DeepTutor 分片、最终回答和 HTTP 响应对 Markdown 原文的保留。",
+      "sections": []
+    },
+    "tests/test_api.py": {
+      "overview": "用 Flask 测试客户端核对跨版翻页、版本枚举和重复上传的接口契约。",
+      "sections": []
+    },
+    "tests/test_book_files.py": {
+      "overview": "测试书库文件和上传件的定位优先级，以及目录缓存的更新条件。",
+      "sections": []
+    },
+    "tests/test_corpus_shelf.py": {
+      "overview": "测试语料引用登记、重复扫描、题名修复和文件替换时的条目一致性。",
+      "sections": []
+    },
+    "tests/test_dedupe.py": {
+      "overview": "检查内容判重、缓存失效、合并预览和挂载原件保护。",
+      "sections": []
+    },
+    "tests/test_dt_notes.py": {
+      "overview": "检查历史会话生成笔记、增量更新与从阅读页继续对话。",
+      "sections": []
+    },
+    "tests/test_learnharness.py": {
+      "overview": "验证 LearnHarness 书目过滤、正文读取、连接状态和首页入口。",
+      "sections": []
+    },
+    "tests/test_page_align.py": {
+      "overview": "验证插页、扫描页、局部改写和无关页的跨版本匹配策略。",
+      "sections": []
+    },
+    "tests/test_reading_flow.py": {
+      "overview": "在临时书架验证阅读选材、引文范围、模型回退、索引状态和离线服务端口。",
+      "sections": []
+    },
+    "tests/test_shelf_reader.py": {
+      "overview": "检查同名书籍和笔记的内容隔离、页面缓存与迁移后读取。",
+      "sections": []
+    },
+    "tests/test_upload_integrity.py": {
+      "overview": "验证上传后的检索名称、入库失败清理和合并删除前的内容复核。",
+      "sections": []
+    },
+    "weread.py": {
+      "overview": "通过官方接口同步微信读书书架、阅读统计、笔记本及单书划线和点评。",
+      "sections": []
+    },
+    "rag/bm25_eval.py": {
+      "overview": "使用 jieba 分词和 BM25 倒排索引，在书籍与论文的五类查询上建立关键词检索基线。",
+      "sections": []
+    },
+    "rag/book_router_v2.py": {
+      "overview": "用交叉编码器从候选书名中判断章节问题指向哪本书。",
+      "sections": []
+    },
+    "rag/build_chapter_index.py": {
+      "overview": "按书名和章节名聚合文本块，构建供两级检索粗排使用的章级向量索引。",
+      "sections": []
+    },
+    "rag/build_index.py": {
+      "overview": "把书籍文本块编码为稠密向量和稀疏词权重，保存可回溯原文的元数据。",
+      "sections": []
+    },
+    "rag/build_index_v2.py": {
+      "overview": "将书籍与论文合并到同一检索索引，保留文献类型、分类及标题。",
+      "sections": []
+    },
+    "rag/build_margin_data.py": {
+      "overview": "从稠密检索候选中筛选有可靠正样本的查询，为分差蒸馏生成教师评分。",
+      "sections": []
+    },
+    "rag/embedder.py": {
+      "overview": "直接加载 BGE-M3 权重，为稠密检索、稀疏召回和细粒度重排生成不同表征。",
+      "sections": []
+    },
+    "rag/evaluate_bm25_adv.py": {
+      "overview": "比较 BM25 与稠密向量加权融合和交叉编码器重排的检索效果。",
+      "sections": []
+    },
+    "rag/evaluate_bookroute.py": {
+      "overview": "假设目标书名已知，区分限定书目与章级筛选各自带来的检索效果。",
+      "sections": []
+    },
+    "rag/evaluate_chunkdedup.py": {
+      "overview": "对比删除重复正文和随机删除等量文本块后，召回与重排结果如何变化。",
+      "sections": []
+    },
+    "rag/evaluate_context.py": {
+      "overview": "固定书内混合召回候选，检验在重排时补入相邻段落是否有益。",
+      "sections": []
+    },
+    "rag/evaluate_dedup.py": {
+      "overview": "在候选生成阶段过滤合并书目，评估去重对检索和重排的影响。",
+      "sections": []
+    },
+    "rag/evaluate_dedup_category.py": {
+      "overview": "区分同书内部、系列版本及跨书重复，拆解各类文本块去重的贡献。",
+      "sections": []
+    },
+    "rag/evaluate_dedup_ctrl.py": {
+      "overview": "通过删去近似规模的非重复书，判断去重收益是否仅源于候选池缩小。",
+      "sections": []
+    },
+    "rag/evaluate_dedup_stack.py": {
+      "overview": "叠加书目与正文块过滤，比较两级去重及等量随机移除，生成检索用去重清单。",
+      "sections": []
+    },
+    "rag/evaluate_hier.py": {
+      "overview": "面向章节问题评估先选章节、再检索章内文本块的两级召回方案。",
+      "sections": []
+    },
+    "rag/evaluate_margin.py": {
+      "overview": "在目标书子集上比较原始 BGE-M3 和分差蒸馏 LoRA 的书内稠密检索效果。",
+      "sections": []
+    },
+    "rag/evaluate_oracle_weight.py": {
+      "overview": "逐条扫描 BM25 和稠密召回的混合比例，估计知道最优权重时的理论收益。",
+      "sections": []
+    },
+    "rag/evaluate_rerank_weight.py": {
+      "overview": "检验按 MRR 选择的融合权重能否改善重排后的结果。",
+      "sections": []
+    },
+    "rag/evaluate_v2.py": {
+      "overview": "在统一索引上按三类书籍问题和两类论文问题评价检索效果。",
+      "sections": []
+    },
+    "rag/evaluate_v3.py": {
+      "overview": "在口语、同义和跨语言查询上对比稠密、学习型稀疏、BM25 及多种融合方案。",
+      "sections": []
+    },
+    "rag/evaluate_v3_bm25.py": {
+      "overview": "固定倒排索引和计分方式，对比 BM25 在两版查询集上的表现。",
+      "sections": []
+    },
+    "rag/evaluate_versions.py": {
+      "overview": "在书目与块级去重后，比较重排结果按书或版本组限制展示数量的效果。",
+      "sections": []
+    },
+    "rag/faiss_io.py": {
+      "overview": "为 FAISS 封装兼容 Windows 中文目录的索引读写接口。",
+      "sections": []
+    },
+    "rag/finetune_rerank.py": {
+      "overview": "使用教师模型的连续得分弱监督训练 LoRA 重排器并评测排序质量。",
+      "sections": []
+    },
+    "rag/incremental_probe.py": {
+      "overview": "记录入库前后的查询结果，检查旧问题排名变化与新书可检索性。",
+      "sections": []
+    },
+    "rag/rerank.py": {
+      "overview": "封装 BGE 交叉编码器，供候选精排和教师模型打分使用。",
+      "sections": []
+    },
+    "tests/test_result_policy.py": {
+      "overview": "使用构造的元数据和编号，验证每书配额、同书降权与多版本折叠规则。",
+      "sections": []
+    },
+    "rag/__init__.py": {
+      "overview": "标记书库的检索增强实验包，供索引、检索和评测模块相互引用。",
+      "sections": []
+    },
+    "rag/bm25_index.py": {
+      "overview": "用 jieba 分词并缓存倒排表，为在线混合检索提供 BM25 关键词分数。",
+      "sections": []
+    },
+    "rag/book_near_dup.py": {
+      "overview": "抽样比较正文词集合，寻找书名不同、排版不同但内容高度重合的书。",
+      "sections": []
+    },
+    "rag/book_versions.py": {
+      "overview": "以书级向量相似度和篇幅比例识别可能属于同一本书的不同版本。",
+      "sections": []
+    },
+    "rag/config.py": {
+      "overview": "集中定义语料、索引和模型的路径以及编码和检索实验所用参数。",
+      "sections": []
+    },
+    "rag/distill_margin.py": {
+      "overview": "让 BGE-M3 稠密编码器学习交叉编码器对正负文本的打分差距。",
+      "sections": []
+    },
+    "rag/eval_set.py": {
+      "overview": "根据书籍分块及章节信息生成书名、章节、内容三类检索问题。",
+      "sections": []
+    },
+    "rag/evaluate.py": {
+      "overview": "在三类书籍问题上对比单路召回与融合检索的准确性和排名质量。",
+      "sections": []
+    },
+    "rag/evaluate_lora.py": {
+      "overview": "评估 LoRA 微调后索引上的稠密、稀疏和倒数排名融合检索。",
+      "sections": []
+    },
+    "rag/evaluate_rerank.py": {
+      "overview": "检验在融合召回后使用交叉编码器能否改善相关文本块的排名。",
+      "sections": []
+    },
+    "rag/evaluate_v2_adv.py": {
+      "overview": "在书籍与论文统一索引上扫描融合权重并尝试按查询类别选择检索策略。",
+      "sections": []
+    },
+    "rag/extract.py": {
+      "overview": "将上传的 PDF 和 EPUB 转为增量索引可用的纯文本，保留阅读顺序和页码线索。",
+      "sections": []
+    },
+    "rag/extract_probe.py": {
+      "overview": "从 PDF 语料抽样，检查正文提取、分块和耗时，不执行索引写入。",
+      "sections": []
+    },
+    "rag/finetune.py": {
+      "overview": "从书名、章节标题和相邻块构造弱监督文本对，训练 BGE-M3 的 LoRA 适配层。",
+      "sections": []
+    },
+    "rag/hotindex.py": {
+      "overview": "将上传后的入库任务交给后台线程，协调互斥写入、状态轮询和内存索引更新。",
+      "sections": []
+    },
+    "rag/hotindex_http_probe.py": {
+      "overview": "通过 Flask 接口走完预热、上传、等待索引更新和再次检索的流程。",
+      "sections": []
+    },
+    "rag/hotindex_probe.py": {
+      "overview": "在单进程内验证后台追加和内存检索器的衔接，对照更新前后的搜索结果。",
+      "sections": []
+    },
+    "rag/incremental.py": {
+      "overview": "仅编码新增书籍，协调向量、词项、正文和元数据的追加，用批次清单与日志支持回滚和恢复。",
+      "sections": []
+    },
+    "tests/test_extract.py": {
+      "overview": "用临时生成的 PDF 等样本验证文字抽取、页码保留和异常处理。",
+      "sections": []
+    },
+    "tests/test_hotindex.py": {
+      "overview": "使用模拟任务验证后台入库的执行顺序、互斥锁和状态变更。",
+      "sections": []
+    },
+    "tests/test_incremental.py": {
+      "overview": "使用小型临时索引，验证新增文本可检索、各文件对齐、内存更新及批次回滚。",
+      "sections": []
+    },
+    "scripts/audit_positions.py": {
+      "overview": "在每本书内移动连续留出区，复核测试位置、逐字核验与分类结果的关系。",
+      "sections": []
+    },
+    "scripts/audit_sources.py": {
+      "overview": "复核短书表现、错分情况、原句核验的遗漏与训练顺序影响。",
+      "sections": []
+    },
+    "tests/test_classroom.py": {
+      "overview": "检查逐窗结果、特征对照实验、分差解释和异常后重试。",
+      "sections": []
+    },
+    "tests/test_provenance.py": {
+      "overview": "验证标准库运行和出处核验的独立性。",
+      "sections": []
+    },
+    "tests/test_quote_evidence.py": {
+      "overview": "检查逐字查证、短句与多处命中的处理，保护参考记录。",
+      "sections": []
+    },
+    "tests/test_study.py": {
+      "overview": "在独立临时书库检查研读台接口、选材与 PDF 物理页码。",
+      "sections": []
+    },
+    "scripts/eval_study_compare.cjs": {
+      "overview": "用三份材料和三个展示位对比五种排序策略，统计完整短语和漏字查询的双来源覆盖率。",
+      "sections": []
+    },
+    "static/study_topics.js": {
+      "overview": "按材料、段号与上下文区分同句引文，管理证据角色、备注和专题结论。",
+      "sections": []
+    },
+    "tests/study_topics.test.cjs": {
+      "overview": "用 Node 测试专题引文去重、更新、数据校验和多材料对读行为。",
+      "sections": []
+    },
+    "deploy/lightweight/Dockerfile": {
+      "overview": "基于 Python 3.12 精简镜像安装轻量依赖，复制应用并配置书架服务。",
+      "sections": []
+    },
+    "deploy/lightweight/docker-compose.yml": {
+      "overview": "指定镜像构建入口、书库卷、回环端口与内存和处理器上限。",
+      "sections": []
+    },
+    ".dockerignore": {
+      "overview": "排除本机书籍、运行目录、模型、日志和环境文件，控制镜像构建上下文。",
+      "sections": []
+    },
+    "requirements-check.txt": {
+      "overview": "在书架依赖上增加测试工具、分词和向量索引组件。",
+      "sections": []
+    },
+    "requirements-course-lock.txt": {
+      "overview": "固定课程复现环境的软件包版本，方便重建同一套依赖。",
+      "sections": []
+    },
+    "requirements-deploy.txt": {
+      "overview": "在主依赖清单上增加 Gunicorn，用于容器或服务器部署。",
+      "sections": []
+    },
+    "requirements-dev.txt": {
+      "overview": "指定 pytest 版本下限，供开发阶段执行回归测试。",
+      "sections": []
+    },
+    "requirements-library.txt": {
+      "overview": "列出课程书架所需的 Web 服务、网页采集和电子书解析组件。",
+      "sections": []
+    },
+    "requirements.txt": {
+      "overview": "汇集完整书架运行所需的库，另列可选的 OCR 和向量检索组件。",
+      "sections": []
+    },
+    "start-ailib.bat": {
+      "overview": "将启动参数交给同目录下的书架 PowerShell 脚本。",
+      "sections": []
+    },
+    "start-ailib.ps1": {
+      "overview": "配置本机书架和 DeepTutor 的运行环境并启动应用。",
+      "sections": []
+    },
+    "start-all.ps1": {
+      "overview": "分别打开知枢和 LearnHarness 的终端，以便独立控制两项服务。",
+      "sections": []
+    },
+    "start-learnharness.ps1": {
+      "overview": "定位 LearnHarness 项目并准备运行环境，启动插件宿主。",
+      "sections": []
+    },
+    "启动演示书架.bat": {
+      "overview": "通过课程启动脚本进入临时演示书架，让演示内容与个人数据分开。",
+      "sections": []
+    },
+    "启动离线研读台.bat": {
+      "overview": "用 Python 标准库启动独立研读台，跳过第三方包加载。",
+      "sections": []
+    },
+    "复现实验.bat": {
+      "overview": "调用复现脚本，重算公开古籍分类实验并保留控制台结果。",
+      "sections": []
+    },
+    "数据集说明.md": {
+      "overview": "说明语料构成、使用范围和数据文件含义，区分公开演示与本地书库。",
+      "sections": []
+    },
+    "环境与依赖说明.md": {
+      "overview": "列出不同运行模式的 Python 依赖、安装步骤和可选组件。",
+      "sections": []
+    },
+    "答辩自检.bat": {
+      "overview": "启动研读台临时检查并传递结果码，便于确认答辩环境。",
+      "sections": []
+    },
+    "资料与引用.md": {
+      "overview": "列出项目参考的工具、数据来源及引用说明，供复核和追溯。",
+      "sections": []
+    },
+    "docs/AI-Library底层逻辑与算法原理.md": {
+      "overview": "从引文核验讲到字符特征、训练、误判和检索问答，给出可独立复算的推导。",
+      "sections": []
+    },
+    "docs/LearnHarness集成说明.md": {
+      "overview": "说明 LearnHarness 如何连接本地书架并读取目录与选定条目。",
+      "sections": []
+    },
+    "docs/专题对读实验.md": {
+      "overview": "记录专题对读的实验材料、比较方法和结果核验步骤。",
+      "sections": []
+    },
+    "docs/市场需求与应用场景.md": {
+      "overview": "梳理个人资料管理、查证、阅读与学习中的实际需求。",
+      "sections": []
+    },
+    "docs/轻量版部署.md": {
+      "overview": "说明低资源环境的安装、持久化目录、远程服务配置及运行限制。",
+      "sections": []
+    },
+    "static/answers.css": {
+      "overview": "统一回答正文、代码块、表格和数学公式的展示。",
+      "sections": []
+    },
+    "static/reader.css": {
+      "overview": "控制阅读器布局、内容区域与移动端操作栏的显示。",
+      "sections": []
+    },
+    "static/shelf.css": {
+      "overview": "设置书架卡片、筛选区、搜索与响应式布局。",
+      "sections": []
+    },
+    "static/study.css": {
+      "overview": "组织研读台的查证、对读、摘录与复习界面。",
+      "sections": []
+    },
+    "static/study_experiment.css": {
+      "overview": "为辨源对照实验设置图表、分数与结果详情的样式。",
+      "sections": []
+    },
+    "templates/_answer_assets.html": {
+      "overview": "在书架、检索页和阅读器中统一加载回答格式化与公式渲染资源。",
+      "sections": []
+    },
+    "templates/index.html": {
+      "overview": "提供书籍、笔记和链接的入口，连接搜索、导入、阅读与学习助手。",
+      "sections": []
+    },
+    "templates/lan.html": {
+      "overview": "展示从手机连接书架所需的地址与二维码。",
+      "sections": []
+    },
+    "templates/rag_search.html": {
+      "overview": "提供书库检索与问答界面，展示命中段落和来源。",
+      "sections": []
+    },
+    "templates/reader.html": {
+      "overview": "按条目类型显示阅读内容，提供翻页、笔记和查原文操作。",
+      "sections": []
+    },
+    "templates/study.html": {
+      "overview": "组织查原文、古文辨源、对照实验、专题对读、摘录和复习页面。",
+      "sections": []
+    },
+    "classics/DATA_SOURCE.md": {
+      "overview": "记录演示古籍的来源仓库、版本与许可，方便核查语料出处。",
+      "sections": []
+    },
+    "classics/README.md": {
+      "overview": "说明古籍摘录分类与原文检索的区别，提醒用户核查库外文本的候选出处。",
+      "sections": []
+    },
+    "deploy/lightweight/Caddyfile.example": {
+      "overview": "演示如何通过 Caddy 提供 HTTPS，向本机书架转发请求并及时刷新流式响应。",
+      "sections": []
+    },
+    "deploy/lightweight/README.md": {
+      "overview": "说明 Linux 轻量书架的安装与服务配置，以及本地模型关闭后可用的远程能力。",
+      "sections": []
+    },
+    "deploy/lightweight/ai-library.service": {
+      "overview": "配置 systemd 通过 Gunicorn 启动轻量版书架，设置重启策略和内存限额。",
+      "sections": []
+    },
+    "deploy/lightweight/configure_deeptutor_embedding.py": {
+      "overview": "为轻量环境配置 DeepTutor 使用兼容 OpenAI 的远程文本向量接口。",
+      "sections": []
+    },
+    "deploy/lightweight/install.sh": {
+      "overview": "为 Linux 轻量书架准备 Python 环境并安装运行依赖。",
+      "sections": []
+    },
+    "deploy/lightweight/migrate_paths.py": {
+      "overview": "将书库记录中的 Windows 绝对路径映射到 Linux 部署目录。",
+      "sections": []
+    },
+    "deploy/windows-full/README.md": {
+      "overview": "介绍 Windows 完整版的启用方式及本地 OCR、向量检索与学习助手配置。",
+      "sections": []
+    },
+    "dt_sidecar.py": {
+      "overview": "按需启动 DeepTutor 会话子进程，通过标准输入输出交换逐行 JSON，并在空闲后退出。",
+      "sections": []
+    },
+    "integrations/learnharness-plugin/README.md": {
+      "overview": "说明如何在 LearnHarness 中安装知枢插件并调用本地书库的只读工具。",
+      "sections": []
+    },
+    "integrations/learnharness-plugin/dist/backend.cjs": {
+      "overview": "管理本机书架连接和访问设置，将书架查询、全文检索等能力注册为 LearnHarness 工具。",
+      "sections": []
+    },
+    "integrations/learnharness-plugin/dist/main.js": {
+      "overview": "注册 LearnHarness 书库视图与设置页，向用户显示连接状态和检索能力。",
+      "sections": []
+    },
+    "integrations/learnharness-plugin/dist/manifest.json": {
+      "overview": "声明 LearnHarness 插件的身份、接口版本和加载信息。",
+      "sections": []
+    },
+    "integrations/learnharness-plugin/dist/styles.css": {
+      "overview": "定义 LearnHarness 内知枢面板和配置控件的布局与视觉状态。",
+      "sections": []
+    },
+    "obsidian-plugin/main.js": {
+      "overview": "在 Obsidian 中提供书库检索、选中文字提问、原页查看和保存问题的入口。",
+      "sections": []
+    },
+    "obsidian-plugin/manifest.json": {
+      "overview": "声明 Obsidian 书库插件名称、标识和版本要求。",
+      "sections": []
+    },
+    "obsidian-plugin/styles.css": {
+      "overview": "控制 Obsidian 书库面板、命中条目和原页弹窗的显示样式。",
+      "sections": []
+    },
+    "ocr_vlm.py": {
+      "overview": "按需加载 GLM-OCR，将整题图片转换为文本或 LaTeX，并提供模型状态诊断。",
+      "sections": []
+    },
+    "ocr_xiaomi.py": {
+      "overview": "封装 Xiaomi-OCR-0 模型，支持从图片提取文字和数学公式。",
+      "sections": []
+    },
+    "rag/book_dedup.py": {
+      "overview": "用文本块数量及首尾正文摘要识别重复书目，检查评测标注对待处理书目的引用。",
+      "sections": []
+    },
+    "rag/book_router.py": {
+      "overview": "根据中文书名片段、人名与英文整词匹配，从查询推断目标书。",
+      "sections": []
+    },
+    "rag/check_leak.py": {
+      "overview": "通过查询与标注块的连续八字符重合率，检查评测问题是否过度复用原文。",
+      "sections": []
+    },
+    "rag/chunk_dedup.py": {
+      "overview": "检查同书不同解析版本或多本书之间完全相同的正文块。",
+      "sections": []
+    },
+    "rag/chunk_dedup_detail.py": {
+      "overview": "在书目去重后区分系列内重复与跨书转载，检查评测标注是否受影响。",
+      "sections": []
+    },
+    "rag/eval_set_v2.py": {
+      "overview": "生成三类书籍问题与两类论文问题，使用全局文本块编号标注相关段落。",
+      "sections": []
+    },
+    "rag/inner_reclass.py": {
+      "overview": "按资源类型重分重复文本，纠正将同标题论文计入单书内部重复的问题。",
+      "sections": []
+    },
+    "rag/inner_struct.py": {
+      "overview": "从重复次数与文本长度识别单书内疑似页眉、水印等高频短文本。",
+      "sections": []
+    },
+    "rag/late_chunk_pilot.py": {
+      "overview": "用九本书和 27 条查询对照原始向量与两种延迟分块编码的书内检索表现。",
+      "sections": []
+    },
+    "rag/meta_probe.py": {
+      "overview": "只读扫描索引元数据，确认指定书名是否已入库以及索引覆盖的页码。",
+      "sections": []
+    },
+    "rag/patch_meta_cat.py": {
+      "overview": "根据书籍路径和论文标题补写分类字段，重写索引元数据前保留备份。",
+      "sections": []
+    },
+    "rag/split_books.py": {
+      "overview": "按文本块编号的连续区间识别同一书名下可能重复解析的副本。",
+      "sections": []
+    },
+    "run_local.py": {
+      "overview": "在本机回环地址启动完整书架，也可用独立临时目录运行公版书演示。",
+      "sections": []
+    },
+    "scripts/course.cmd": {
+      "overview": "优先选择项目虚拟环境，再尝试系统 Python 3.12，将运行参数和退出码传给课程脚本。",
+      "sections": []
+    },
+    "scripts/download_ocr_model.py": {
+      "overview": "下载 GLM-OCR 或 Xiaomi-OCR-0 所需文件，支持跳过完整文件和断点续传。",
+      "sections": []
+    },
+    "scripts/fetch_arxiv.py": {
+      "overview": "按 arXiv 编号清单下载公开论文，支持复用已有 PDF。",
+      "sections": []
+    },
+    "scripts/install_learnharness_plugin.ps1": {
+      "overview": "核查知枢插件清单与 LearnHarness 目录，将插件发布文件安装到目标环境。",
+      "sections": []
+    },
+    "selfcheck.py": {
+      "overview": "用 Python 标准库在启动前检查运行条件、依赖和服务状态。",
+      "sections": []
+    },
+    "static/answers.js": {
+      "overview": "共用 Markdown 答复视图负责排版和公式显示，复制、笔记与历史记录保留原文。",
+      "sections": []
+    },
+    "static/reader_sources.js": {
+      "overview": "阅读问答与书库检索共用引文卡片，按纯文本显示出处并高亮检索词。",
+      "sections": []
+    },
+    "static/shelf.js": {
+      "overview": "管理书目展示、全库搜索、上传和续读入口，在浏览器保留用户的阅读进度与布局偏好。",
+      "sections": []
+    },
+    "static/study.js": {
+      "overview": "连接选材、段落搜索、摘录复习、专题对读和古文辨源，维护浏览器本地工作区。",
+      "sections": []
+    },
+    "static/study_experiment.js": {
+      "overview": "展示古文辨源实验结果，支持筛选案例和逐项查看候选书得分差异。",
+      "sections": []
+    },
+    "tests/answers.browser.cjs": {
+      "overview": "在临时书架中用固定模型响应验证答复渲染，测试期间隔离外部网络。",
+      "sections": []
+    },
+    "tests/archives.browser.cjs": {
+      "overview": "验证文章与笔记存档的来源、引文样式、副本提示及窄屏布局。",
+      "sections": []
+    },
+    "tests/book_titles.browser.cjs": {
+      "overview": "检查书名修改后原名检索、历史进度和续读能否继续使用。",
+      "sections": []
+    },
+    "tests/demo.browser.cjs": {
+      "overview": "在临时演示站点核对公版书原文及工作区隔离效果。",
+      "sections": []
+    },
+    "tests/learnharness_plugin.test.cjs": {
+      "overview": "用模拟宿主和临时书架检验 LearnHarness 工具注册与调用行为。",
+      "sections": []
+    },
+    "tests/reading_flow.browser.cjs": {
+      "overview": "从阅读器进入单页取材并回看上下文，断言用户确认前不会请求正文。",
+      "sections": []
+    },
+    "tests/run_answers_browser.py": {
+      "overview": "创建临时书架和模拟回答分片，供浏览器核对 Markdown 渲染。",
+      "sections": []
+    },
+    "tests/run_archive_browser.py": {
+      "overview": "在隔离书架中验证链接迁移、笔记副本及本地预览。",
+      "sections": []
+    },
+    "tests/run_demo_browser.py": {
+      "overview": "以独立进程执行解压后的演示启动命令，测试结束后清理临时数据。",
+      "sections": []
+    },
+    "tests/run_study_browser.py": {
+      "overview": "为浏览器测试启动临时书架或独立研读台服务。",
+      "sections": []
+    },
+    "tests/study_compare.browser.cjs": {
+      "overview": "通过 Playwright 驱动研读台，检查专题对读界面与临时书架联动。",
+      "sections": []
+    },
+    "tests/study_experiment.browser.cjs": {
+      "overview": "通过 Playwright 检查研读台实验页面在浏览器中的实际交互。",
+      "sections": []
+    },
+    "tests/test_faiss_unicode.py": {
+      "overview": "验证 FAISS 中文路径读写、流式内存使用和数据目录切换。",
+      "sections": []
+    },
+    "tests/test_lightweight.py": {
+      "overview": "验证轻量模式的服务端点和远程向量接口处理。",
+      "sections": []
+    }
+  }
+}

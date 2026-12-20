@@ -1,0 +1,158 @@
+.zhishu-lh-root {
+  color: var(--foreground, inherit);
+  font-size: 14px;
+  line-height: 1.55;
+}
+.zhishu-lh-view {
+  max-width: 760px;
+  padding: 16px;
+  margin: 0 auto;
+}
+.zhishu-lh-header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+.zhishu-lh-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 650;
+}
+.zhishu-lh-badge {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--border, #8885);
+  border-radius: 999px;
+  padding: 2px 9px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted-foreground, #888);
+}
+.zhishu-lh-badge-ok {
+  color: #15803d;
+  border-color: #86efac;
+  background: rgba(34, 197, 94, 0.1);
+}
+.zhishu-lh-badge-off {
+  color: #b91c1c;
+  border-color: #fca5a5;
+  background: rgba(239, 68, 68, 0.1);
+}
+.zhishu-lh-muted {
+  color: var(--muted-foreground, #888);
+  font-size: 12.5px;
+  margin: 0 0 12px;
+}
+.zhishu-lh-status {
+  margin: 10px 0 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border, #8885);
+  border-radius: 8px;
+  background: var(--background, transparent);
+  font: inherit;
+  font-size: 12.5px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.zhishu-lh-status:empty {
+  display: none;
+}
+.zhishu-lh-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+.zhishu-lh-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  padding: 6px 12px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: var(--primary, #4f46e5);
+  color: var(--primary-foreground, #fff);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.zhishu-lh-btn[hidden] {
+  display: none;
+}
+.zhishu-lh-btn:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+.zhishu-lh-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.zhishu-lh-btn-secondary {
+  background: transparent;
+  color: inherit;
+  border-color: var(--border, #8887);
+}
+.zhishu-lh-btn-secondary:hover:not(:disabled) {
+  background: var(--muted, rgba(128, 128, 128, 0.12));
+  filter: none;
+}
+.zhishu-lh-error {
+  color: var(--destructive, #dc2626);
+  font-size: 12.5px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 6px 0 0;
+}
+.zhishu-lh-error:empty {
+  display: none;
+}
+.zhishu-lh-section-title {
+  margin: 18px 0 8px;
+  font-size: 13.5px;
+  font-weight: 650;
+}
+.zhishu-lh-list {
+  margin: 0 0 10px;
+  padding-left: 20px;
+  font-size: 13px;
+}
+.zhishu-lh-list li {
+  margin: 4px 0;
+}
+.zhishu-lh-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--muted, rgba(128, 128, 128, 0.14));
+}
+.zhishu-lh-settings {
+  max-width: 720px;
+}
+.zhishu-lh-label {
+  display: block;
+  margin: 0 0 12px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.zhishu-lh-input {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 5px;
+  padding: 8px 10px;
+  border: 1px solid var(--border, #8886);
+  border-radius: 7px;
+  background: var(--background, transparent);
+  color: inherit;
+  font: inherit;
+  font-weight: 400;
+}
+.zhishu-lh-input:focus {
+  outline: 2px solid var(--ring, var(--primary, #4f46e5));
+  outline-offset: 1px;
+}

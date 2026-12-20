@@ -66,7 +66,7 @@ function apply(next) {
 function addDoc(title,pages,iid) {
   if (!title.trim() || !pages.length || !pages.some(p=>p.text.trim())) throw Error('请填写标题与正文。');
   if (pages.reduce((n,p)=>n+p.text.length,0)>500000) throw Error('单份正文最多 50 万字。');
-  const old = state.docs.find(d=>d.title===title && JSON.stringify(d.pages)===JSON.stringify(pages));
+  const old = state.docs.find(d=>d.iid===iid && d.title===title && JSON.stringify(d.pages)===JSON.stringify(pages));
   if (old) return old.id;
   const doc={title,pages,iid,id:uid()};
   commit({...state,docs:[doc,...state.docs]});
@@ -193,7 +193,9 @@ function render() {
   $('scope').replaceChildren(new Option('全部材料（'+state.docs.length+'）',''));
   for(const d of state.docs) {
     $('scope').add(new Option(d.title,d.id));
-    const row=node('div'), label=node('span',d.title);
+    const first=d.pages[0].page, last=d.pages.at(-1).page;
+    const range=first?' · 第 '+first+(last>first?'–'+last:'')+' 页':'';
+    const row=node('div'), label=node('span',d.title+range);
     label.title=d.title;
     const del=action('移除',()=>{
       if(confirm('移除材料「'+d.title+'」？已保存的摘录、专题引文会保留。'))
@@ -241,11 +243,96 @@ function loadSamples(query=''){
 }
 $('sample').onclick=()=>loadSamples();
 $('restore-button').onclick=()=>$('restore').click();
-$('add').onclick=()=>{$('source-error').textContent='';$('composer').showModal();};
-$('shelf').onchange=()=>{
+const integrated = document.body.dataset.integrated==='True';
+const shelfBatch = 40;
+let shelfOffset=0, pendingCatalog, filterTimer, selectedImport;
+function updateShelfChoice() {
   const manual=!$('shelf').value;
   $('manual').hidden=!manual;
   $('title').required=$('body').required=manual;
+  $('shelf-privacy').hidden=manual;
+  const pdf=$('shelf').selectedOptions[0]?.dataset.fmt==='pdf';
+  $('pdf-range').hidden=!pdf;
+  $('page-start').disabled=$('page-end').disabled=!pdf;
+  $('page-start').value=$('page-end').value='';
+  $('source-error').textContent='';
+}
+async function loadCatalog(offset=0,preselect=null) {
+  pendingCatalog?.abort();
+  const request=pendingCatalog=new AbortController();
+  const params=new URLSearchParams({limit:shelfBatch,offset,q:$('shelf-filter').value.trim()});
+  if(preselect)params.set('id',preselect.get('item'));
+  const select=$('shelf');
+  select.disabled=true;
+  $('shelf-total').textContent='正在查找书目…';
+  $('shelf-all').hidden=!(preselect || params.get('q'));
+  $('shelf-back').hidden=$('shelf-next').hidden=true;
+  try{
+    const response=await fetch('/api/study/items?'+params,{signal:request.signal});
+    if(!response.ok)throw Error();
+    const {items,total}=await response.json();
+    if(request.signal.aborted)return;
+    shelfOffset=offset;
+    select.replaceChildren(new Option('自行输入或选择文本文件',''));
+    for(const item of items){
+      const option=new Option((item.title||'未命名')+' · '+item.fmt.toUpperCase(),item.id);
+      option.dataset.fmt=item.fmt;
+      select.add(option);
+    }
+    $('shelf-back').hidden=!offset;
+    $('shelf-next').hidden=offset+items.length>=total;
+    $('shelf-total').textContent=preselect ? '已从阅读页选取，输入关键词可改选。' :
+      items.length?'第 '+(offset+1)+'–'+(offset+items.length)+' 条，共 '+total+' 条':
+        offset?'本批已无材料，请返回上一批。':'未找到可选材料，可手动添加。';
+    if(preselect && items.length)select.value=preselect.get('item');
+    updateShelfChoice();
+    if(preselect && !items.length)$('shelf-total').textContent='条目已移除或没有正文，请查找其他材料。';
+    if(preselect && !$('pdf-range').hidden){
+      $('page-start').value=preselect.get('start')||'';
+      $('page-end').value=preselect.get('end')||'';
+    }
+  }catch(err){
+    if(request.signal.aborted)return;
+    select.replaceChildren(new Option('自行输入或选择文本文件',''));
+    updateShelfChoice();
+    $('shelf-total').textContent='书架暂时无法加载，可手动添加或重新搜索。';
+  }finally{
+    if(!request.signal.aborted)select.disabled=false;
+  }
+}
+function openComposer(preselect=null) {
+  $('source-error').textContent='';
+  $('library').hidden=!integrated;
+  $('composer').showModal();
+  if(integrated){
+    $('shelf-filter').value='';
+    loadCatalog(0,preselect);
+  }
+}
+$('add').onclick=()=>openComposer();
+$('composer').addEventListener('close',()=>{
+  clearTimeout(filterTimer);
+  pendingCatalog?.abort();
+  selectedImport?.abort();
+});
+$('shelf-filter').oninput=()=>{
+  pendingCatalog?.abort();
+  clearTimeout(filterTimer);
+  $('shelf').disabled=true;
+  filterTimer=setTimeout(()=>loadCatalog(),180);
+};
+$('shelf-filter').onkeydown=e=>{if(e.key==='Enter' && !e.isComposing){
+  e.preventDefault();clearTimeout(filterTimer);loadCatalog();
+}};
+$('shelf-back').onclick=()=>loadCatalog(Math.max(0,shelfOffset-shelfBatch));
+$('shelf-all').onclick=()=>{
+  clearTimeout(filterTimer);
+  $('shelf-filter').value='';
+  loadCatalog();
+};
+$('shelf-next').onclick=()=>loadCatalog(shelfOffset+shelfBatch);
+$('shelf').onchange=()=>{
+  updateShelfChoice();
 };
 $('file').onchange=async()=>{
   const f=$('file').files[0];
@@ -260,21 +347,44 @@ $('file').onchange=async()=>{
 $('save').onsubmit=async e=>{
   e.preventDefault();
   const submit=$('save').querySelector('.primary');
+  if(submit.disabled || $('shelf').disabled)return;
   submit.disabled=true;
+  const request=selectedImport=new AbortController();
   try {
     const iid=$('shelf').value;
-    let id;
+    let id, copy=false;
     if(iid) {
-      const res=await fetch('/api/study/item/'+encodeURIComponent(iid));
+      const params=new URLSearchParams();
+      if(!$('pdf-range').hidden){
+        const start=$('page-start').value,end=$('page-end').value;
+        if(end && (!start || Number(end)<Number(start)))throw Error('请检查起止页码和顺序。');
+        if(start)params.set('start',start);
+        if(end)params.set('end',end);
+      }
+      submit.textContent='正在读取…';
+      $('library').inert=true;
+      $('library').setAttribute('aria-busy','true');
+      $('source-error').textContent='';
+      const res=await fetch('/api/study/item/'+encodeURIComponent(iid)+(params.size?'?'+params:''),{signal:request.signal});
       const d=await res.json();
+      if(request.signal.aborted)return;
       if(!res.ok)throw Error(d.error);
-      id=addDoc(d.title||'未命名',d.pages,d.id);
+      if(iid!==$('shelf').value || $('shelf').disabled)throw Error('选项已变更，请核对后重新加入。');
+      copy=d.source==='saved' && ['link','note'].includes(d.kind);
+      id=addDoc((d.title||'未命名')+(copy?'（库内副本）':''),d.pages,d.id);
     } else id=addDoc($('title').value.trim(),[{text:$('body').value.trim(),page:0}]);
     $('scope').value=id;
     $('query').value='';
     $('composer').close();$('save').reset();$('shelf').onchange();tab('find');search();
-  }catch(err){$('source-error').textContent=err.message;}
-  finally{submit.disabled=false;}
+    if(copy)notice('未找到完整存档，已使用库内副本，内容可能不完整。');
+  }catch(err){if(!request.signal.aborted)$('source-error').textContent=
+    err instanceof TypeError || err instanceof SyntaxError ? '未能读取正文，请检查书架服务后重试。' : err.message;}
+  finally{
+    $('library').inert=false;
+    $('library').removeAttribute('aria-busy');
+    submit.disabled=false;
+    submit.textContent='加入研读台';
+  }
 };
 $('make').onsubmit=e=>{
   e.preventDefault();
@@ -317,7 +427,7 @@ function savedContext(clip) {
   details.append(node('summary','查看摘录时的上下文'), citedPassage(clip));
   return details;
 }
-function originalCard(book, hits, rank) {
+function originalCard(book, hits, rank, selected) {
   const card=node('section',undefined,'citation');
   let pos=0;
   function draw() {
@@ -325,6 +435,7 @@ function originalCard(book, hits, rank) {
     const line='第 '+h.line+(h.end_line===h.line?'':'–'+h.end_line)+' 行';
     const source='《'+book+'》 · 随包 TXT '+line;
     const clip={source,text:h.quote,before:h.before,after:h.after};
+    selected.set(book,clip);
     const title=node('div',undefined,'row');
     title.append(node('h3','《'+book+'》'),node('small',rank ? '模型第 '+rank+' 名':'未进模型前三'));
     const pager=node('div',undefined,'actions');
@@ -360,17 +471,25 @@ function showResult(data,text) {
   const box=$('candidates'), books=data.exact_books;
   const n=books.reduce((sum,b)=>sum+data.matches[b].length,0);
   const title=books.length?'在 '+books.length+' 本书中找到 '+n+' 处原文':'13 本书中未找到完整原句';
-  const hint=books.length>1?'多本书收录了相同文字。比较上下文后，选择一处保存高亮引文。':
+  const hint=books.length>1?'这句话见于多本书。可分别保存高亮引文，也可将每本书当前显示的一处加入同一专题。':
     n>1?'同一句出现了多次。逐处比较后，可保存高亮引文。':
     n?'高亮部分将随书名和行号一起保存。':'请核对用字或缩短引文。相似段落只能提供查找线索。';
   box.replaceChildren(node('h2',title),node('p',hint,'hint'));
   if(n) {
+    const selected=new Map();
     const grid=node('div',undefined,'originals'+(books.length>1?' pair':''));
     for(const book of books) {
       const rank=data.candidates.findIndex(r=>r.book===book)+1;
-      grid.append(originalCard(book,data.matches[book],rank));
+      grid.append(originalCard(book,data.matches[book],rank,selected));
     }
     box.append(grid);
+    if(books.length>1){
+      const join=action('对读这 '+books.length+' 处引文 →',()=>comparison.compareOriginals([...selected.values()]));
+      join.id='compare-originals';
+      join.className='primary';
+      join.title='每本书收录当前显示的一处引文，保留行号与上下文';
+      box.append(join);
+    }
   }
   box.append(node('h2','模型候选'),node('p',data.warning+'。分数只表示相对偏好。','hint'));
   for(const [i,r] of data.candidates.entries()) {
@@ -431,10 +550,18 @@ try {
 }catch {unreadable=true;notice('未能读取本地数据。请检查浏览器存储权限或恢复备份。');}
 render();
 const initialPage=Array.from(document.querySelectorAll('[data-view]')).find(b=>'#'+b.dataset.view===location.hash);
-if(!unreadable)tab(initialPage?.dataset.view||'find');
-fetch('/api/study/items').then(r=>r.json()).then(items=>{
-  $('home').hidden=document.body.dataset.integrated!=='True';
-  $('library').hidden=!items.length;
-  items.forEach(it=>$('shelf').add(new Option(it.title+' · '+it.fmt,it.id)));
-}).catch(()=>notice('无法加载书架，可直接添加文本。'));
+if(!unreadable && location.hash.startsWith('#lab?')){
+  const phrase=new URLSearchParams(location.hash.slice(5)).get('q')?.slice(0,2000);
+  tab('lab');
+  if(phrase){
+    $('quote').value=phrase;
+    if(phrase.length>=4)$('classify').requestSubmit();
+  }
+}else if(!unreadable)tab(initialPage?.dataset.view||'find');
+$('home').hidden=!integrated;
+const selection=new URLSearchParams(location.search);
+if(integrated && !unreadable && /^[1-9]\d{0,17}$/.test(selection.get('item')||'')){
+  history.replaceState(null,'',location.pathname+location.hash);
+  openComposer(selection);
+}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden && !$('review').hidden)review();});

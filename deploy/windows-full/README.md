@@ -12,13 +12,14 @@ python -m venv venv
 .\venv\Scripts\python.exe run_local.py
 ```
 
-也可以双击仓库根目录的 Windows 启动器：
+课程包可直接使用以下 Windows 入口。
 
-- `start.bat`：普通启动入口；
-- `start-ailib.bat` / `start-ailib.ps1`：静默/后台启动个人书库；
-- `stop-ailib.bat` / `stop-ailib.ps1`：停止后台服务；
-- `allow-lan.ps1`、`开放局域网.bat`：局域网访问；
-- `启动离线研读台.bat`、`复现实验.bat`：离线研读台与课程复现。
+在完整个人环境可运行 `python -B -X utf8 selfcheck.py` 核查依赖、运行目录和端口。已有本机书库且健康接口正常时可继续使用原窗口。仅想试课堂演示时，按以下入口选择。
+
+- `答辩自检.bat`、`启动离线研读台.bat`、`复现实验.bat` 使用 Python 3.12 标准库。
+- `启动演示书架.bat` 需先装 `requirements-library.txt`，使用临时的公版书库。
+- `start-ailib.bat` 或 `start-ailib.ps1` 启动个人书库。默认绑定回环地址 5077，按需加载索引。按 Ctrl+C 停止。
+- `start-all.ps1` 可在另备 LearnHarness 后联动启动，详见 [集成说明](../../docs/LearnHarness集成说明.md)。
 
 ## 完整版可选组件
 

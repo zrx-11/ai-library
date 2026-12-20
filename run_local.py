@@ -25,8 +25,10 @@ def main():
             # 独立站点端口可避免临时条目和常用书架共用浏览器的阅读进度。
             temp = stack.enter_context(TemporaryDirectory(prefix="library-demo-"))
             os.environ.update(AILIB_DATA=temp, AILIB_BOOK_DIR=str(Path(temp) / "library"),
-                              AILIB_PASSWORD="")
+                              AILIB_OBSIDIAN_DIR=str(Path(temp) / "notes"),
+                              AILIB_LIGHTWEIGHT="1", AILIB_PASSWORD="", AILIB_REQUIRE_PASSWORD="0")
         os.environ["AILIB_WARMUP"] = "0"
+        os.environ["AILIB_HOST"] = "127.0.0.1"
         try:
             from werkzeug.serving import make_server
             import app
@@ -38,6 +40,7 @@ def main():
         if args.demo:
             import provenance
             from shutil import copyfile
+            app.app.config["DEMO_MODE"] = True
             library = Path(temp) / "library"
             library.mkdir(exist_ok=True)
             for title in provenance.BOOKS:

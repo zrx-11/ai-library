@@ -1,0 +1,1642 @@
+{
+  "contentDigest": "de68c9736655403b9ff80c065d12511bb3ea6ff7e7361ab6cfbc3aae8aaf6e42",
+  "excludePatterns": [],
+  "excludeAnalysisData": true,
+  "files": [
+    {
+      "path": ".dockerignore",
+      "language": "unknown",
+      "sizeLines": 16,
+      "fileCategory": "infra"
+    },
+    {
+      "path": "README.md",
+      "language": "markdown",
+      "sizeLines": 114,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "agent.py",
+      "language": "python",
+      "sizeLines": 320,
+      "fileCategory": "code"
+    },
+    {
+      "path": "agent_dt.py",
+      "language": "python",
+      "sizeLines": 160,
+      "fileCategory": "code"
+    },
+    {
+      "path": "app.py",
+      "language": "python",
+      "sizeLines": 2203,
+      "fileCategory": "code"
+    },
+    {
+      "path": "book_files.py",
+      "language": "python",
+      "sizeLines": 236,
+      "fileCategory": "code"
+    },
+    {
+      "path": "book_titles.py",
+      "language": "python",
+      "sizeLines": 210,
+      "fileCategory": "code"
+    },
+    {
+      "path": "books.py",
+      "language": "python",
+      "sizeLines": 298,
+      "fileCategory": "code"
+    },
+    {
+      "path": "classics/DATA_SOURCE.md",
+      "language": "markdown",
+      "sizeLines": 9,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "classics/README.md",
+      "language": "markdown",
+      "sizeLines": 77,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "corpus_shelf.py",
+      "language": "python",
+      "sizeLines": 106,
+      "fileCategory": "code"
+    },
+    {
+      "path": "db.py",
+      "language": "python",
+      "sizeLines": 240,
+      "fileCategory": "code"
+    },
+    {
+      "path": "dedupe.py",
+      "language": "python",
+      "sizeLines": 316,
+      "fileCategory": "code"
+    },
+    {
+      "path": "deploy/lightweight/Caddyfile.example",
+      "language": "example",
+      "sizeLines": 11,
+      "fileCategory": "code"
+    },
+    {
+      "path": "deploy/lightweight/Dockerfile",
+      "language": "dockerfile",
+      "sizeLines": 35,
+      "fileCategory": "infra"
+    },
+    {
+      "path": "deploy/lightweight/README.md",
+      "language": "markdown",
+      "sizeLines": 28,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "deploy/lightweight/ai-library.service",
+      "language": "service",
+      "sizeLines": 23,
+      "fileCategory": "code"
+    },
+    {
+      "path": "deploy/lightweight/configure_deeptutor_embedding.py",
+      "language": "python",
+      "sizeLines": 149,
+      "fileCategory": "code"
+    },
+    {
+      "path": "deploy/lightweight/docker-compose.yml",
+      "language": "yaml",
+      "sizeLines": 20,
+      "fileCategory": "infra"
+    },
+    {
+      "path": "deploy/lightweight/install.sh",
+      "language": "shell",
+      "sizeLines": 50,
+      "fileCategory": "script"
+    },
+    {
+      "path": "deploy/lightweight/migrate_paths.py",
+      "language": "python",
+      "sizeLines": 127,
+      "fileCategory": "code"
+    },
+    {
+      "path": "deploy/windows-full/README.md",
+      "language": "markdown",
+      "sizeLines": 37,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "docs/AI-Library底层逻辑与算法原理.md",
+      "language": "markdown",
+      "sizeLines": 2146,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "docs/LearnHarness集成说明.md",
+      "language": "markdown",
+      "sizeLines": 146,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "docs/专题对读实验.md",
+      "language": "markdown",
+      "sizeLines": 52,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "docs/市场需求与应用场景.md",
+      "language": "markdown",
+      "sizeLines": 61,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "docs/轻量版部署.md",
+      "language": "markdown",
+      "sizeLines": 231,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "dt_notes.py",
+      "language": "python",
+      "sizeLines": 257,
+      "fileCategory": "code"
+    },
+    {
+      "path": "dt_sidecar.py",
+      "language": "python",
+      "sizeLines": 136,
+      "fileCategory": "code"
+    },
+    {
+      "path": "fanqie.py",
+      "language": "python",
+      "sizeLines": 158,
+      "fileCategory": "code"
+    },
+    {
+      "path": "integrations/learnharness-plugin/README.md",
+      "language": "markdown",
+      "sizeLines": 61,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "integrations/learnharness-plugin/dist/backend.cjs",
+      "language": "javascript",
+      "sizeLines": 577,
+      "fileCategory": "code"
+    },
+    {
+      "path": "integrations/learnharness-plugin/dist/main.js",
+      "language": "javascript",
+      "sizeLines": 401,
+      "fileCategory": "code"
+    },
+    {
+      "path": "integrations/learnharness-plugin/dist/manifest.json",
+      "language": "json",
+      "sizeLines": 12,
+      "fileCategory": "config"
+    },
+    {
+      "path": "integrations/learnharness-plugin/dist/styles.css",
+      "language": "css",
+      "sizeLines": 157,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "lightweight.py",
+      "language": "python",
+      "sizeLines": 87,
+      "fileCategory": "code"
+    },
+    {
+      "path": "links.py",
+      "language": "python",
+      "sizeLines": 608,
+      "fileCategory": "code"
+    },
+    {
+      "path": "obsidian-plugin/main.js",
+      "language": "javascript",
+      "sizeLines": 539,
+      "fileCategory": "code"
+    },
+    {
+      "path": "obsidian-plugin/manifest.json",
+      "language": "json",
+      "sizeLines": 9,
+      "fileCategory": "config"
+    },
+    {
+      "path": "obsidian-plugin/styles.css",
+      "language": "css",
+      "sizeLines": 183,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "ocr_vlm.py",
+      "language": "python",
+      "sizeLines": 316,
+      "fileCategory": "code"
+    },
+    {
+      "path": "ocr_xiaomi.py",
+      "language": "python",
+      "sizeLines": 230,
+      "fileCategory": "code"
+    },
+    {
+      "path": "page_align.py",
+      "language": "python",
+      "sizeLines": 264,
+      "fileCategory": "code"
+    },
+    {
+      "path": "page_locate.py",
+      "language": "python",
+      "sizeLines": 149,
+      "fileCategory": "code"
+    },
+    {
+      "path": "paths.py",
+      "language": "python",
+      "sizeLines": 20,
+      "fileCategory": "code"
+    },
+    {
+      "path": "problems.py",
+      "language": "python",
+      "sizeLines": 190,
+      "fileCategory": "code"
+    },
+    {
+      "path": "provenance.py",
+      "language": "python",
+      "sizeLines": 385,
+      "fileCategory": "code"
+    },
+    {
+      "path": "rag/__init__.py",
+      "language": "python",
+      "sizeLines": 1,
+      "fileCategory": "code"
+    },
+    {
+      "path": "rag/bm25_eval.py",
+      "language": "python",
+      "sizeLines": 148,
+      "fileCategory": "code"
+    },
+    {
+      "path": "rag/bm25_index.py",
+      "language": "python",
+      "sizeLines": 107,
+      "fileCategory": "code"
+    },
+    {
+      "path": "rag/book_dedup.py",
+      "language": "python",
+      "sizeLines": 112,
+      "fileCategory": "code"
+    },
+    {
+      "path": "rag/book_near_dup.py",
+      "language": "python",
+      "sizeLines": 91,
+      "fileCategory": "code"
+    },
+    {
+      "path": "rag/book_router.py",
+      "language": "python",
+      "sizeLines": 89,
+      "fileCategory": "code"
+    },
+    {
+      "path": "rag/book_router_v2.py",
+      "language": "python",
+      "sizeLines": 101,
+      "fileCategory": "code"
+    },
+    {
+      "path": "rag/book_versions.py",
+      "language": "python",
+      "sizeLines": 119,
+      "fileCategory": "code"
+    },
+    {
+      "path": "rag/build_chapter_index.py",
+      "language": "python",
+      "sizeLines": 109,
+      "fileCategory": "code"
+    },
+    {
+      "path": "rag/build_index.py",
+      "language": "python",
+      "sizeLines": 72,
+      "fileCategory": "code"
+    },
+    {
+      "path": "rag/build_index_v2.py",
+      "language": "python",
+      "sizeLines": 81,
+      "fileCategory": "code"
+    },
+    {
+      "path": "rag/build_margin_data.py",
+      "language": "python",
+      "sizeLines": 103,
+      "fileCategory": "code"
+    },
+    {
+      "path": "rag/check_leak.py",
+      "language": "python",
+      "sizeLines": 109,
+      "fileCategory": "code"
+    },
+    {
+      "path": "rag/chunk_dedup.py",
+      "language": "python",
+      "sizeLines": 123,
+      "fileCategory": "code"
+    },
+    {
+      "path": "rag/chunk_dedup_detail.py",
+      "language": "python",
+      "sizeLines": 122,
+      "fileCategory": "code"
+    },
+    {
+      "path": "rag/config.py",
+      "language": "python",
+      "sizeLines": 28,
+      "fileCategory": "code"
+    },
+    {
+      "path": "rag/distill_margin.py",
+      "language": "python",
+      "sizeLines": 78,
+      "fileCategory": "code"
+    },
+    {
+      "path": "rag/embedder.py",
+      "language": "python",
+      "sizeLines": 73,
+      "fileCategory": "code"
+    },
+    {
+      "path": "rag/eval_set.py",
+      "language": "python",
+      "sizeLines": 88,
+      "fileCategory": "code"
+    },
+    {
+      "path": "rag/eval_set_v2.py",
+      "language": "python",
+      "sizeLines": 95,
+      "fileCategory": "code"
+    },
+    {
+      "path": "rag/evaluate.py",
+      "language": "python",
+      "sizeLines": 83,
+      "fileCategory": "code"
+    },
+    {
+      "path": "rag/evaluate_bm25_adv.py",
+      "language": "python",
+      "sizeLines": 157,
+      "fileCategory": "code"
+    },
+    {
+      "path": "rag/evaluate_bookroute.py",
+      "language": "python",
+      "sizeLines": 151,
+      "fileCategory": "code"
+    },
+    {
+      "path": "rag/evaluate_chunkdedup.py",
+      "language": "python",
+      "sizeLines": 215,
+      "fileCategory": "code"
+    },
+    {
+      "path": "rag/evaluate_context.py",
+      "language": "python",
+      "sizeLines": 121,
+      "fileCategory": "code"
+    },
+    {
+      "path": "rag/evaluate_dedup.py",
+      "language": "python",
+      "sizeLines": 175,
+      "fileCategory": "code"
+    },
+    {
+      "path": "rag/evaluate_dedup_category.py",
+      "language": "python",
+      "sizeLines": 223,
+      "fileCategory": "code"
+    },
+    {
+      "path": "rag/evaluate_dedup_ctrl.py",
+      "language": "python",
+      "sizeLines": 179,
+      "fileCategory": "code"
+    },
+    {
+      "path": "rag/evaluate_dedup_stack.py",
+      "language": "python",
+      "sizeLines": 215,
+      "fileCategory": "code"
+    },
+    {
+      "path": "rag/evaluate_hier.py",
+      "language": "python",
+      "sizeLines": 132,
+      "fileCategory": "code"
+    },
+    {
+      "path": "rag/evaluate_lora.py",
+      "language": "python",
+      "sizeLines": 57,
+      "fileCategory": "code"
+    },
+    {
+      "path": "rag/evaluate_margin.py",
+      "language": "python",
+      "sizeLines": 108,
+      "fileCategory": "code"
+    },
+    {
+      "path": "rag/evaluate_oracle_weight.py",
+      "language": "python",
+      "sizeLines": 191,
+      "fileCategory": "code"
+    },
+    {
+      "path": "rag/evaluate_rerank.py",
+      "language": "python",
+      "sizeLines": 46,
+      "fileCategory": "code"
+    },
+    {
+      "path": "rag/evaluate_rerank_weight.py",
+      "language": "python",
+      "sizeLines": 148,
+      "fileCategory": "code"
+    },
+    {
+      "path": "rag/evaluate_v2.py",
+      "language": "python",
+      "sizeLines": 75,
+      "fileCategory": "code"
+    },
+    {
+      "path": "rag/evaluate_v2_adv.py",
+      "language": "python",
+      "sizeLines": 191,
+      "fileCategory": "code"
+    },
+    {
+      "path": "rag/evaluate_v3.py",
+      "language": "python",
+      "sizeLines": 172,
+      "fileCategory": "code"
+    },
+    {
+      "path": "rag/evaluate_v3_bm25.py",
+      "language": "python",
+      "sizeLines": 118,
+      "fileCategory": "code"
+    },
+    {
+      "path": "rag/evaluate_versions.py",
+      "language": "python",
+      "sizeLines": 176,
+      "fileCategory": "code"
+    },
+    {
+      "path": "rag/extract.py",
+      "language": "python",
+      "sizeLines": 103,
+      "fileCategory": "code"
+    },
+    {
+      "path": "rag/extract_probe.py",
+      "language": "python",
+      "sizeLines": 123,
+      "fileCategory": "code"
+    },
+    {
+      "path": "rag/faiss_io.py",
+      "language": "python",
+      "sizeLines": 82,
+      "fileCategory": "code"
+    },
+    {
+      "path": "rag/finetune.py",
+      "language": "python",
+      "sizeLines": 118,
+      "fileCategory": "code"
+    },
+    {
+      "path": "rag/finetune_rerank.py",
+      "language": "python",
+      "sizeLines": 166,
+      "fileCategory": "code"
+    },
+    {
+      "path": "rag/hotindex.py",
+      "language": "python",
+      "sizeLines": 260,
+      "fileCategory": "code"
+    },
+    {
+      "path": "rag/hotindex_http_probe.py",
+      "language": "python",
+      "sizeLines": 184,
+      "fileCategory": "code"
+    },
+    {
+      "path": "rag/hotindex_probe.py",
+      "language": "python",
+      "sizeLines": 127,
+      "fileCategory": "code"
+    },
+    {
+      "path": "rag/incremental.py",
+      "language": "python",
+      "sizeLines": 529,
+      "fileCategory": "code"
+    },
+    {
+      "path": "rag/incremental_probe.py",
+      "language": "python",
+      "sizeLines": 76,
+      "fileCategory": "code"
+    },
+    {
+      "path": "rag/inner_reclass.py",
+      "language": "python",
+      "sizeLines": 88,
+      "fileCategory": "code"
+    },
+    {
+      "path": "rag/inner_struct.py",
+      "language": "python",
+      "sizeLines": 103,
+      "fileCategory": "code"
+    },
+    {
+      "path": "rag/late_chunk_pilot.py",
+      "language": "python",
+      "sizeLines": 214,
+      "fileCategory": "code"
+    },
+    {
+      "path": "rag/meta_probe.py",
+      "language": "python",
+      "sizeLines": 64,
+      "fileCategory": "code"
+    },
+    {
+      "path": "rag/patch_meta_cat.py",
+      "language": "python",
+      "sizeLines": 58,
+      "fileCategory": "code"
+    },
+    {
+      "path": "rag/rerank.py",
+      "language": "python",
+      "sizeLines": 28,
+      "fileCategory": "code"
+    },
+    {
+      "path": "rag/search.py",
+      "language": "python",
+      "sizeLines": 267,
+      "fileCategory": "code"
+    },
+    {
+      "path": "rag/split_books.py",
+      "language": "python",
+      "sizeLines": 77,
+      "fileCategory": "code"
+    },
+    {
+      "path": "reading.py",
+      "language": "python",
+      "sizeLines": 183,
+      "fileCategory": "code"
+    },
+    {
+      "path": "reproduce.py",
+      "language": "python",
+      "sizeLines": 56,
+      "fileCategory": "code"
+    },
+    {
+      "path": "requirements-check.txt",
+      "language": "txt",
+      "sizeLines": 6,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "requirements-course-lock.txt",
+      "language": "txt",
+      "sizeLines": 55,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "requirements-deploy.txt",
+      "language": "txt",
+      "sizeLines": 4,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "requirements-dev.txt",
+      "language": "txt",
+      "sizeLines": 1,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "requirements-library.txt",
+      "language": "txt",
+      "sizeLines": 14,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "requirements.txt",
+      "language": "txt",
+      "sizeLines": 36,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "run_local.py",
+      "language": "python",
+      "sizeLines": 77,
+      "fileCategory": "code"
+    },
+    {
+      "path": "scripts/audit_positions.py",
+      "language": "python",
+      "sizeLines": 119,
+      "fileCategory": "code"
+    },
+    {
+      "path": "scripts/audit_sources.py",
+      "language": "python",
+      "sizeLines": 64,
+      "fileCategory": "code"
+    },
+    {
+      "path": "scripts/course.cmd",
+      "language": "batch",
+      "sizeLines": 21,
+      "fileCategory": "script"
+    },
+    {
+      "path": "scripts/download_ocr_model.py",
+      "language": "python",
+      "sizeLines": 137,
+      "fileCategory": "code"
+    },
+    {
+      "path": "scripts/eval_study_compare.cjs",
+      "language": "javascript",
+      "sizeLines": 68,
+      "fileCategory": "code"
+    },
+    {
+      "path": "scripts/fetch_arxiv.py",
+      "language": "python",
+      "sizeLines": 97,
+      "fileCategory": "code"
+    },
+    {
+      "path": "scripts/install_learnharness_plugin.ps1",
+      "language": "powershell",
+      "sizeLines": 57,
+      "fileCategory": "script"
+    },
+    {
+      "path": "selfcheck.py",
+      "language": "python",
+      "sizeLines": 194,
+      "fileCategory": "code"
+    },
+    {
+      "path": "start-ailib.bat",
+      "language": "batch",
+      "sizeLines": 2,
+      "fileCategory": "script"
+    },
+    {
+      "path": "start-ailib.ps1",
+      "language": "powershell",
+      "sizeLines": 62,
+      "fileCategory": "script"
+    },
+    {
+      "path": "start-all.ps1",
+      "language": "powershell",
+      "sizeLines": 10,
+      "fileCategory": "script"
+    },
+    {
+      "path": "start-learnharness.ps1",
+      "language": "powershell",
+      "sizeLines": 166,
+      "fileCategory": "script"
+    },
+    {
+      "path": "static/answers.css",
+      "language": "css",
+      "sizeLines": 60,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "static/answers.js",
+      "language": "javascript",
+      "sizeLines": 221,
+      "fileCategory": "code"
+    },
+    {
+      "path": "static/reader.css",
+      "language": "css",
+      "sizeLines": 226,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "static/reader_sources.js",
+      "language": "javascript",
+      "sizeLines": 58,
+      "fileCategory": "code"
+    },
+    {
+      "path": "static/shelf.css",
+      "language": "css",
+      "sizeLines": 343,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "static/shelf.js",
+      "language": "javascript",
+      "sizeLines": 518,
+      "fileCategory": "code"
+    },
+    {
+      "path": "static/study.css",
+      "language": "css",
+      "sizeLines": 241,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "static/study.js",
+      "language": "javascript",
+      "sizeLines": 567,
+      "fileCategory": "code"
+    },
+    {
+      "path": "static/study_compare.js",
+      "language": "javascript",
+      "sizeLines": 312,
+      "fileCategory": "code"
+    },
+    {
+      "path": "static/study_experiment.css",
+      "language": "css",
+      "sizeLines": 199,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "static/study_experiment.js",
+      "language": "javascript",
+      "sizeLines": 281,
+      "fileCategory": "code"
+    },
+    {
+      "path": "static/study_search.js",
+      "language": "javascript",
+      "sizeLines": 92,
+      "fileCategory": "code"
+    },
+    {
+      "path": "static/study_topics.js",
+      "language": "javascript",
+      "sizeLines": 100,
+      "fileCategory": "code"
+    },
+    {
+      "path": "study.py",
+      "language": "python",
+      "sizeLines": 245,
+      "fileCategory": "code"
+    },
+    {
+      "path": "templates/_answer_assets.html",
+      "language": "html",
+      "sizeLines": 5,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "templates/index.html",
+      "language": "html",
+      "sizeLines": 1234,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "templates/lan.html",
+      "language": "html",
+      "sizeLines": 119,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "templates/rag_search.html",
+      "language": "html",
+      "sizeLines": 859,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "templates/reader.html",
+      "language": "html",
+      "sizeLines": 902,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "templates/study.html",
+      "language": "html",
+      "sizeLines": 178,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "tests/answers.browser.cjs",
+      "language": "javascript",
+      "sizeLines": 167,
+      "fileCategory": "code"
+    },
+    {
+      "path": "tests/archives.browser.cjs",
+      "language": "javascript",
+      "sizeLines": 45,
+      "fileCategory": "code"
+    },
+    {
+      "path": "tests/book_titles.browser.cjs",
+      "language": "javascript",
+      "sizeLines": 63,
+      "fileCategory": "code"
+    },
+    {
+      "path": "tests/demo.browser.cjs",
+      "language": "javascript",
+      "sizeLines": 65,
+      "fileCategory": "code"
+    },
+    {
+      "path": "tests/learnharness_plugin.test.cjs",
+      "language": "javascript",
+      "sizeLines": 222,
+      "fileCategory": "code"
+    },
+    {
+      "path": "tests/reading_flow.browser.cjs",
+      "language": "javascript",
+      "sizeLines": 116,
+      "fileCategory": "code"
+    },
+    {
+      "path": "tests/run_answers_browser.py",
+      "language": "python",
+      "sizeLines": 45,
+      "fileCategory": "code"
+    },
+    {
+      "path": "tests/run_archive_browser.py",
+      "language": "python",
+      "sizeLines": 63,
+      "fileCategory": "code"
+    },
+    {
+      "path": "tests/run_demo_browser.py",
+      "language": "python",
+      "sizeLines": 31,
+      "fileCategory": "code"
+    },
+    {
+      "path": "tests/run_study_browser.py",
+      "language": "python",
+      "sizeLines": 94,
+      "fileCategory": "code"
+    },
+    {
+      "path": "tests/study_compare.browser.cjs",
+      "language": "javascript",
+      "sizeLines": 205,
+      "fileCategory": "code"
+    },
+    {
+      "path": "tests/study_experiment.browser.cjs",
+      "language": "javascript",
+      "sizeLines": 149,
+      "fileCategory": "code"
+    },
+    {
+      "path": "tests/study_topics.test.cjs",
+      "language": "javascript",
+      "sizeLines": 108,
+      "fileCategory": "code"
+    },
+    {
+      "path": "tests/test_answer_format.py",
+      "language": "python",
+      "sizeLines": 37,
+      "fileCategory": "code"
+    },
+    {
+      "path": "tests/test_api.py",
+      "language": "python",
+      "sizeLines": 234,
+      "fileCategory": "code"
+    },
+    {
+      "path": "tests/test_book_files.py",
+      "language": "python",
+      "sizeLines": 102,
+      "fileCategory": "code"
+    },
+    {
+      "path": "tests/test_classroom.py",
+      "language": "python",
+      "sizeLines": 92,
+      "fileCategory": "code"
+    },
+    {
+      "path": "tests/test_corpus_shelf.py",
+      "language": "python",
+      "sizeLines": 178,
+      "fileCategory": "code"
+    },
+    {
+      "path": "tests/test_dedupe.py",
+      "language": "python",
+      "sizeLines": 150,
+      "fileCategory": "code"
+    },
+    {
+      "path": "tests/test_dt_notes.py",
+      "language": "python",
+      "sizeLines": 249,
+      "fileCategory": "code"
+    },
+    {
+      "path": "tests/test_extract.py",
+      "language": "python",
+      "sizeLines": 63,
+      "fileCategory": "code"
+    },
+    {
+      "path": "tests/test_faiss_unicode.py",
+      "language": "python",
+      "sizeLines": 59,
+      "fileCategory": "code"
+    },
+    {
+      "path": "tests/test_hotindex.py",
+      "language": "python",
+      "sizeLines": 74,
+      "fileCategory": "code"
+    },
+    {
+      "path": "tests/test_incremental.py",
+      "language": "python",
+      "sizeLines": 200,
+      "fileCategory": "code"
+    },
+    {
+      "path": "tests/test_learnharness.py",
+      "language": "python",
+      "sizeLines": 127,
+      "fileCategory": "code"
+    },
+    {
+      "path": "tests/test_lightweight.py",
+      "language": "python",
+      "sizeLines": 92,
+      "fileCategory": "code"
+    },
+    {
+      "path": "tests/test_page_align.py",
+      "language": "python",
+      "sizeLines": 164,
+      "fileCategory": "code"
+    },
+    {
+      "path": "tests/test_provenance.py",
+      "language": "python",
+      "sizeLines": 60,
+      "fileCategory": "code"
+    },
+    {
+      "path": "tests/test_quote_evidence.py",
+      "language": "python",
+      "sizeLines": 91,
+      "fileCategory": "code"
+    },
+    {
+      "path": "tests/test_reading_flow.py",
+      "language": "python",
+      "sizeLines": 239,
+      "fileCategory": "code"
+    },
+    {
+      "path": "tests/test_result_policy.py",
+      "language": "python",
+      "sizeLines": 70,
+      "fileCategory": "code"
+    },
+    {
+      "path": "tests/test_shelf_reader.py",
+      "language": "python",
+      "sizeLines": 132,
+      "fileCategory": "code"
+    },
+    {
+      "path": "tests/test_study.py",
+      "language": "python",
+      "sizeLines": 54,
+      "fileCategory": "code"
+    },
+    {
+      "path": "tests/test_upload_integrity.py",
+      "language": "python",
+      "sizeLines": 144,
+      "fileCategory": "code"
+    },
+    {
+      "path": "weread.py",
+      "language": "python",
+      "sizeLines": 170,
+      "fileCategory": "code"
+    },
+    {
+      "path": "启动演示书架.bat",
+      "language": "batch",
+      "sizeLines": 4,
+      "fileCategory": "script"
+    },
+    {
+      "path": "启动离线研读台.bat",
+      "language": "batch",
+      "sizeLines": 4,
+      "fileCategory": "script"
+    },
+    {
+      "path": "复现实验.bat",
+      "language": "batch",
+      "sizeLines": 4,
+      "fileCategory": "script"
+    },
+    {
+      "path": "数据集说明.md",
+      "language": "markdown",
+      "sizeLines": 14,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "环境与依赖说明.md",
+      "language": "markdown",
+      "sizeLines": 48,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "研读台与复现.md",
+      "language": "markdown",
+      "sizeLines": 57,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "答辩自检.bat",
+      "language": "batch",
+      "sizeLines": 6,
+      "fileCategory": "script"
+    },
+    {
+      "path": "资料与引用.md",
+      "language": "markdown",
+      "sizeLines": 38,
+      "fileCategory": "docs"
+    }
+  ],
+  "totalFiles": 189,
+  "filteredByIgnore": 0,
+  "estimatedComplexity": "large",
+  "failures": [],
+  "name": "知枢 · 个人书库 AI-Library",
+  "description": "将本地书架与离线研读台连在一起，支持古文辨源、原句核验、专题对读与全文检索。阅读器可把引文和笔记带回书架，辅助追溯答案依据。",
+  "languages": [
+    "batch",
+    "css",
+    "dockerfile",
+    "example",
+    "html",
+    "javascript",
+    "json",
+    "markdown",
+    "powershell",
+    "python",
+    "service",
+    "shell",
+    "txt",
+    "unknown",
+    "yaml"
+  ],
+  "frameworks": [
+    "Flask",
+    "Docker",
+    "Docker Compose",
+    "pytest"
+  ],
+  "importMap": {
+    ".dockerignore": [],
+    "README.md": [],
+    "agent.py": [
+      "db.py",
+      "lightweight.py"
+    ],
+    "agent_dt.py": [],
+    "app.py": [
+      "agent.py",
+      "book_files.py",
+      "books.py",
+      "db.py",
+      "dedupe.py",
+      "dt_notes.py",
+      "fanqie.py",
+      "lightweight.py",
+      "links.py",
+      "page_align.py",
+      "page_locate.py",
+      "paths.py",
+      "problems.py",
+      "reading.py",
+      "study.py",
+      "weread.py"
+    ],
+    "book_files.py": [
+      "paths.py"
+    ],
+    "book_titles.py": [],
+    "books.py": [
+      "paths.py"
+    ],
+    "classics/DATA_SOURCE.md": [],
+    "classics/README.md": [],
+    "corpus_shelf.py": [
+      "book_files.py",
+      "book_titles.py",
+      "db.py"
+    ],
+    "db.py": [
+      "paths.py"
+    ],
+    "dedupe.py": [
+      "db.py",
+      "paths.py"
+    ],
+    "deploy/lightweight/Caddyfile.example": [],
+    "deploy/lightweight/Dockerfile": [],
+    "deploy/lightweight/README.md": [],
+    "deploy/lightweight/ai-library.service": [],
+    "deploy/lightweight/configure_deeptutor_embedding.py": [],
+    "deploy/lightweight/docker-compose.yml": [],
+    "deploy/lightweight/install.sh": [],
+    "deploy/lightweight/migrate_paths.py": [],
+    "deploy/windows-full/README.md": [],
+    "docs/AI-Library底层逻辑与算法原理.md": [],
+    "docs/LearnHarness集成说明.md": [],
+    "docs/专题对读实验.md": [],
+    "docs/市场需求与应用场景.md": [],
+    "docs/轻量版部署.md": [],
+    "dt_notes.py": [
+      "db.py",
+      "paths.py"
+    ],
+    "dt_sidecar.py": [],
+    "fanqie.py": [
+      "paths.py"
+    ],
+    "integrations/learnharness-plugin/README.md": [],
+    "integrations/learnharness-plugin/dist/backend.cjs": [],
+    "integrations/learnharness-plugin/dist/main.js": [],
+    "integrations/learnharness-plugin/dist/manifest.json": [],
+    "integrations/learnharness-plugin/dist/styles.css": [],
+    "lightweight.py": [],
+    "links.py": [
+      "paths.py"
+    ],
+    "obsidian-plugin/main.js": [],
+    "obsidian-plugin/manifest.json": [],
+    "obsidian-plugin/styles.css": [],
+    "ocr_vlm.py": [],
+    "ocr_xiaomi.py": [],
+    "page_align.py": [
+      "paths.py"
+    ],
+    "page_locate.py": [],
+    "paths.py": [],
+    "problems.py": [
+      "lightweight.py"
+    ],
+    "provenance.py": [],
+    "rag/__init__.py": [],
+    "rag/bm25_eval.py": [],
+    "rag/bm25_index.py": [
+      "rag/config.py"
+    ],
+    "rag/book_dedup.py": [],
+    "rag/book_near_dup.py": [
+      "rag/config.py"
+    ],
+    "rag/book_router.py": [],
+    "rag/book_router_v2.py": [
+      "rag/rerank.py"
+    ],
+    "rag/book_versions.py": [
+      "rag/config.py"
+    ],
+    "rag/build_chapter_index.py": [
+      "rag/embedder.py"
+    ],
+    "rag/build_index.py": [
+      "rag/config.py",
+      "rag/embedder.py",
+      "rag/faiss_io.py"
+    ],
+    "rag/build_index_v2.py": [
+      "rag/config.py",
+      "rag/embedder.py",
+      "rag/faiss_io.py"
+    ],
+    "rag/build_margin_data.py": [
+      "rag/embedder.py",
+      "rag/faiss_io.py",
+      "rag/rerank.py"
+    ],
+    "rag/check_leak.py": [],
+    "rag/chunk_dedup.py": [],
+    "rag/chunk_dedup_detail.py": [],
+    "rag/config.py": [],
+    "rag/distill_margin.py": [
+      "rag/config.py",
+      "rag/finetune.py"
+    ],
+    "rag/embedder.py": [
+      "rag/config.py"
+    ],
+    "rag/eval_set.py": [
+      "rag/config.py"
+    ],
+    "rag/eval_set_v2.py": [],
+    "rag/evaluate.py": [
+      "rag/config.py",
+      "rag/embedder.py",
+      "rag/search.py"
+    ],
+    "rag/evaluate_bm25_adv.py": [
+      "rag/bm25_eval.py",
+      "rag/faiss_io.py"
+    ],
+    "rag/evaluate_bookroute.py": [
+      "rag/embedder.py",
+      "rag/evaluate_v3_bm25.py",
+      "rag/rerank.py",
+      "rag/search.py"
+    ],
+    "rag/evaluate_chunkdedup.py": [
+      "rag/embedder.py",
+      "rag/evaluate_v3_bm25.py",
+      "rag/rerank.py",
+      "rag/search.py"
+    ],
+    "rag/evaluate_context.py": [
+      "rag/embedder.py",
+      "rag/evaluate_v3_bm25.py",
+      "rag/rerank.py",
+      "rag/search.py"
+    ],
+    "rag/evaluate_dedup.py": [
+      "rag/embedder.py",
+      "rag/evaluate_v3_bm25.py",
+      "rag/rerank.py",
+      "rag/search.py"
+    ],
+    "rag/evaluate_dedup_category.py": [
+      "rag/embedder.py",
+      "rag/evaluate_v3_bm25.py",
+      "rag/rerank.py",
+      "rag/search.py"
+    ],
+    "rag/evaluate_dedup_ctrl.py": [
+      "rag/embedder.py",
+      "rag/evaluate_v3_bm25.py",
+      "rag/rerank.py",
+      "rag/search.py"
+    ],
+    "rag/evaluate_dedup_stack.py": [
+      "rag/embedder.py",
+      "rag/evaluate_v3_bm25.py",
+      "rag/rerank.py",
+      "rag/search.py"
+    ],
+    "rag/evaluate_hier.py": [
+      "rag/embedder.py",
+      "rag/evaluate_v3_bm25.py",
+      "rag/faiss_io.py",
+      "rag/rerank.py",
+      "rag/search.py"
+    ],
+    "rag/evaluate_lora.py": [
+      "rag/__init__.py",
+      "rag/config.py",
+      "rag/embedder.py",
+      "rag/evaluate.py",
+      "rag/rerank.py",
+      "rag/search.py"
+    ],
+    "rag/evaluate_margin.py": [
+      "rag/embedder.py"
+    ],
+    "rag/evaluate_oracle_weight.py": [
+      "rag/config.py",
+      "rag/embedder.py",
+      "rag/evaluate_v3_bm25.py",
+      "rag/search.py"
+    ],
+    "rag/evaluate_rerank.py": [
+      "rag/config.py",
+      "rag/embedder.py",
+      "rag/evaluate.py",
+      "rag/rerank.py",
+      "rag/search.py"
+    ],
+    "rag/evaluate_rerank_weight.py": [
+      "rag/config.py",
+      "rag/embedder.py",
+      "rag/evaluate_v3_bm25.py",
+      "rag/rerank.py",
+      "rag/search.py"
+    ],
+    "rag/evaluate_v2.py": [
+      "rag/config.py",
+      "rag/embedder.py",
+      "rag/search.py"
+    ],
+    "rag/evaluate_v2_adv.py": [
+      "rag/config.py",
+      "rag/embedder.py",
+      "rag/search.py"
+    ],
+    "rag/evaluate_v3.py": [
+      "rag/config.py",
+      "rag/embedder.py",
+      "rag/evaluate_v3_bm25.py",
+      "rag/rerank.py",
+      "rag/search.py"
+    ],
+    "rag/evaluate_v3_bm25.py": [
+      "rag/bm25_eval.py"
+    ],
+    "rag/evaluate_versions.py": [
+      "rag/embedder.py",
+      "rag/evaluate_dedup_stack.py",
+      "rag/evaluate_v3_bm25.py",
+      "rag/rerank.py",
+      "rag/search.py"
+    ],
+    "rag/extract.py": [
+      "rag/config.py"
+    ],
+    "rag/extract_probe.py": [
+      "rag/config.py",
+      "rag/extract.py",
+      "rag/incremental.py"
+    ],
+    "rag/faiss_io.py": [],
+    "rag/finetune.py": [
+      "rag/config.py"
+    ],
+    "rag/finetune_rerank.py": [
+      "rag/config.py",
+      "rag/embedder.py",
+      "rag/evaluate_v3_bm25.py",
+      "rag/faiss_io.py",
+      "rag/search.py"
+    ],
+    "rag/hotindex.py": [
+      "rag/config.py"
+    ],
+    "rag/hotindex_http_probe.py": [
+      "rag/__init__.py",
+      "rag/config.py"
+    ],
+    "rag/hotindex_probe.py": [
+      "rag/__init__.py",
+      "rag/config.py",
+      "rag/hotindex.py"
+    ],
+    "rag/incremental.py": [
+      "rag/config.py"
+    ],
+    "rag/incremental_probe.py": [
+      "rag/config.py",
+      "rag/embedder.py",
+      "rag/search.py"
+    ],
+    "rag/inner_reclass.py": [],
+    "rag/inner_struct.py": [],
+    "rag/late_chunk_pilot.py": [],
+    "rag/meta_probe.py": [],
+    "rag/patch_meta_cat.py": [],
+    "rag/rerank.py": [
+      "rag/config.py"
+    ],
+    "rag/search.py": [
+      "rag/config.py",
+      "rag/faiss_io.py"
+    ],
+    "rag/split_books.py": [],
+    "reading.py": [],
+    "reproduce.py": [
+      "provenance.py"
+    ],
+    "requirements-check.txt": [],
+    "requirements-course-lock.txt": [],
+    "requirements-deploy.txt": [],
+    "requirements-dev.txt": [],
+    "requirements-library.txt": [],
+    "requirements.txt": [],
+    "run_local.py": [],
+    "scripts/audit_positions.py": [
+      "provenance.py"
+    ],
+    "scripts/audit_sources.py": [
+      "provenance.py"
+    ],
+    "scripts/course.cmd": [],
+    "scripts/download_ocr_model.py": [],
+    "scripts/eval_study_compare.cjs": [
+      "static/study_search.js",
+      "static/study_topics.js"
+    ],
+    "scripts/fetch_arxiv.py": [],
+    "scripts/install_learnharness_plugin.ps1": [],
+    "selfcheck.py": [],
+    "start-ailib.bat": [],
+    "start-ailib.ps1": [],
+    "start-all.ps1": [],
+    "start-learnharness.ps1": [],
+    "static/answers.css": [],
+    "static/answers.js": [],
+    "static/reader.css": [],
+    "static/reader_sources.js": [],
+    "static/shelf.css": [],
+    "static/shelf.js": [],
+    "static/study.css": [],
+    "static/study.js": [],
+    "static/study_compare.js": [],
+    "static/study_experiment.css": [],
+    "static/study_experiment.js": [],
+    "static/study_search.js": [],
+    "static/study_topics.js": [],
+    "study.py": [],
+    "templates/_answer_assets.html": [],
+    "templates/index.html": [],
+    "templates/lan.html": [],
+    "templates/rag_search.html": [],
+    "templates/reader.html": [],
+    "templates/study.html": [],
+    "tests/answers.browser.cjs": [],
+    "tests/archives.browser.cjs": [],
+    "tests/book_titles.browser.cjs": [],
+    "tests/demo.browser.cjs": [],
+    "tests/learnharness_plugin.test.cjs": [],
+    "tests/reading_flow.browser.cjs": [],
+    "tests/run_answers_browser.py": [],
+    "tests/run_archive_browser.py": [],
+    "tests/run_demo_browser.py": [],
+    "tests/run_study_browser.py": [],
+    "tests/study_compare.browser.cjs": [],
+    "tests/study_experiment.browser.cjs": [],
+    "tests/study_topics.test.cjs": [
+      "static/study_search.js",
+      "static/study_topics.js"
+    ],
+    "tests/test_answer_format.py": [
+      "agent_dt.py",
+      "app.py"
+    ],
+    "tests/test_api.py": [
+      "app.py",
+      "db.py",
+      "dedupe.py"
+    ],
+    "tests/test_book_files.py": [
+      "book_files.py",
+      "db.py"
+    ],
+    "tests/test_classroom.py": [
+      "provenance.py",
+      "study.py"
+    ],
+    "tests/test_corpus_shelf.py": [
+      "app.py",
+      "book_files.py",
+      "corpus_shelf.py",
+      "db.py",
+      "paths.py"
+    ],
+    "tests/test_dedupe.py": [
+      "db.py",
+      "dedupe.py"
+    ],
+    "tests/test_dt_notes.py": [
+      "app.py",
+      "db.py",
+      "dt_notes.py",
+      "paths.py"
+    ],
+    "tests/test_extract.py": [
+      "rag/extract.py"
+    ],
+    "tests/test_faiss_unicode.py": [],
+    "tests/test_hotindex.py": [
+      "rag/hotindex.py"
+    ],
+    "tests/test_incremental.py": [
+      "rag/__init__.py",
+      "rag/incremental.py"
+    ],
+    "tests/test_learnharness.py": [
+      "app.py",
+      "db.py"
+    ],
+    "tests/test_lightweight.py": [],
+    "tests/test_page_align.py": [
+      "page_align.py"
+    ],
+    "tests/test_provenance.py": [
+      "provenance.py"
+    ],
+    "tests/test_quote_evidence.py": [
+      "provenance.py",
+      "study.py"
+    ],
+    "tests/test_reading_flow.py": [
+      "app.py",
+      "books.py",
+      "db.py",
+      "paths.py",
+      "reading.py"
+    ],
+    "tests/test_result_policy.py": [
+      "rag/search.py"
+    ],
+    "tests/test_shelf_reader.py": [
+      "app.py",
+      "books.py",
+      "db.py",
+      "paths.py"
+    ],
+    "tests/test_study.py": [
+      "app.py",
+      "db.py",
+      "study.py"
+    ],
+    "tests/test_upload_integrity.py": [
+      "db.py",
+      "dedupe.py",
+      "paths.py"
+    ],
+    "weread.py": [],
+    "启动演示书架.bat": [],
+    "启动离线研读台.bat": [],
+    "复现实验.bat": [],
+    "数据集说明.md": [],
+    "环境与依赖说明.md": [],
+    "研读台与复现.md": [],
+    "答辩自检.bat": [],
+    "资料与引用.md": []
+  },
+  "importFailures": []
+}

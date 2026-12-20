@@ -13,6 +13,11 @@
   <span class="t" title="{{ item.title or '未命名' }}">{{ item.title or '未命名' }}</span>
   <span class="tag">{{ item.fmt }}</span>
   {% if item.tags %}<span class="tag topic">{{ item.tags }}</span>{% endif %}
+  {% if readable %}
+  <a id="send-to-study" href="/study?item={{ item.id }}" title="选择需要加入研读台的材料">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4q5-2 9 1 4-3 9-1v16q-5-2-9 1-4-3-9-1zM12 5v16"/></svg>研读台
+  </a>
+  {% endif %}
   <div class="actions">
     <button id="tocbtn" class="btn ghost" style="display:none" title="目录" aria-label="目录" onclick="tocOpen()">
       <svg viewBox="0 0 24 24"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg><span>目录</span>
@@ -118,11 +123,24 @@
   {% if item.source_url and item.source_url.startswith('deeptutor://session/') %}
   <p class="hint" style="margin:0 0 8px;color:#64748b;font-size:13px">本笔记由 DeepTutor 会话自动同步；在下方继续提问会回到同一会话，回复后自动更新本笔记。</p>
   {% endif %}
+  <section class="reader-query" aria-label="查原文与提问">
   <div class="askbar">
-    <input id="q" aria-label="向学习助手提问" placeholder="向学习助手提问…">
-    <button class="btn" onclick="ask()">提问</button>
+    {% if not (item.source_url or '').startswith('deeptutor://session/') %}
+    <select id="ask-scope" aria-label="查询范围">
+      {% if readable %}
+      <option value="local">查原文</option>
+      <option value="item" {% if chat_ready %}selected{% endif %}>{{ '问当前页' if item.fmt == 'pdf' else '问本文' }}</option>
+      {% endif %}
+      <option value="all">问书架</option>
+    </select>
+    {% endif %}
+    <input id="q" aria-label="输入关键词或问题" maxlength="1000" placeholder="向学习助手提问…" aria-describedby="ask-hint">
+    <button class="btn" id="ask-send" onclick="ask()">提问</button>
   </div>
+  <p id="ask-hint" data-configured="{{ '1' if chat_ready else '0' }}"></p>
   <div class="answer" id="answer" role="status"></div>
+  <div id="reader-evidence" hidden></div>
+  </section>
 
 </div>
 
@@ -160,11 +178,12 @@
 <div id="tocmask" style="display:none;position:fixed;top:0;left:280px;right:0;bottom:0;background:rgba(15,23,42,.35);z-index:102" onclick="tocClose()"></div>
 
 {% include '_answer_assets.html' %}
+<script src="/static/reader_sources.js"></script>
 {% if item.fmt == 'epub' %}
 <script src="/static/jszip.min.js"></script>
 <script src="/static/epub.min.js"></script>
 {% endif %}
-<script src="/static/xlsx.full.min.js"></script>
+{% if item.fmt == 'xlsx' %}<script src="/static/xlsx.full.min.js"></script>{% endif %}
 <script>
 var ITEM = {{ item | tojson }};
 const progressKey = 'ailib_read_v1_' + ITEM.id;
@@ -343,6 +362,8 @@ if (ITEM.fmt === 'pdf') {
       second.style.display = pair ? 'block' : 'none';
       info.textContent = (pair ? page + '-' + (page + 1) : page) + ' / ' + total;
       window.__pdfPage = page;
+      window.__pdfEnd = pair ? page + 1 : page;
+      updateReadingScope();
       remember(page, total);
     } catch {
       if (signal.aborted) return;
@@ -375,71 +396,57 @@ if (ITEM.fmt === 'html' || ITEM.fmt === 'text') {
   document.getElementById('snapframe').src = '/api/file/' + ITEM.id;
 }
 
-function renderNoteMarkdown(md) {
-  const el = document.getElementById('mdbody');
-  if (window.markdownit) {
-    el.innerHTML = window.markdownit({ html: false, linkify: true }).render(md);
-  } else {
-    el.textContent = md;
-  }
-}
-
+// 书籍由服务端解码，文章优先使用存档。两者共用本地公式和表格排版。
 async function loadArchive() {
   const info = document.getElementById('archive-info');
   const body = document.getElementById('mdbody');
   readError.hidden = true;
   body.setAttribute('aria-busy','true');
   try {
-    const r = await fetch('/api/file/' + ITEM.id, {cache:'no-store'});
-    if (!r.ok) throw Error('存档不可用');
-    const text = await r.text();
-    if (!text.trim()) throw Error('空存档');
-    renderNoteMarkdown(text);
     const tips = [];
-    if (r.headers.get('X-Archive-Source') === 'saved') tips.push('正在显示书库保存的副本，内容可能不完整。');
-    if (ITEM.tags === '番茄小说') tips.push('已保存简介和目录。点击章节标题前往番茄阅读正文。');
+    if (ITEM.fmt === 'docx') {
+      const doc = await readJSON('/api/docx/' + ITEM.id);
+      body.innerHTML = doc.html || '<p>（空文档）</p>';
+    } else {
+      let text;
+      if (ITEM.type === 'book') {
+        text = (await readJSON('/api/text/' + ITEM.id)).text;
+      } else {
+        const r = await fetch('/api/file/' + ITEM.id, {cache:'no-store'});
+        if (!r.ok) throw Error('存档不可用');
+        text = await r.text();
+        if (r.headers.get('X-Archive-Source') === 'saved') {
+          tips.push('正在显示书库保存的副本，内容可能不完整。');
+        }
+      }
+      if (!text?.trim()) throw Error('空存档');
+      if (ITEM.fmt === 'txt') {
+        body.classList.add('raw-text');
+        body.textContent = text;
+      } else {
+        Answers.renderArticle(body, text);
+      }
+      if (ITEM.tags === '番茄小说') tips.push('已保存简介和目录。点击章节标题前往番茄阅读正文。');
+    }
     info.textContent = tips.join(' ');
     info.hidden = !tips.length;
   } catch {
     const message = body.textContent.trim() ? '本次刷新失败，仍显示上次的内容。' :
-      '暂时无法读取存档。可以重试，或通过下方的原文链接查看。';
-    showReadError(ITEM.source_url && /^https?:\/\//i.test(ITEM.source_url) ? message :
-      '暂时无法读取笔记，请检查本地存档后重试。', loadArchive);
+      /^https?:\/\//i.test(ITEM.source_url || '') ? '暂时无法读取存档。可以重试，或通过下方链接查看原文。' :
+      '暂时无法读取正文，请检查本地文件后重试。';
+    showReadError(message, loadArchive);
   } finally {
     body.removeAttribute('aria-busy');
   }
 }
 
-if (ITEM.fmt === 'markdown') {
+if (['md','markdown','txt','docx'].includes(ITEM.fmt)) {
   document.getElementById('mdpage').style.display = 'block';
   loadArchive();
   if (/^https?:\/\//i.test(ITEM.source_url || '')) {
     document.getElementById('originlink').href = ITEM.source_url;
     document.getElementById('mdend').style.display = 'flex';
   }
-}
-
-// TXT：编码探测后整本纯文本，等宽滚动阅读（不经过 Markdown 解析，避免 # 等被误渲染）
-if (ITEM.fmt === 'txt') {
-  document.getElementById('mdpage').style.display = 'block';
-  const mb = document.getElementById('mdbody');
-  mb.style.whiteSpace = 'pre-wrap';
-  mb.style.fontFamily = "ui-monospace,'Cascadia Code',Consolas,'PingFang SC','Microsoft YaHei',monospace";
-  mb.style.lineHeight = '1.75';
-  fetch('/api/text/' + ITEM.id).then(r => r.json()).then(d => {
-    mb.textContent = d.text || '';
-  });
-}
-
-// DOCX：mammoth 转 HTML 直接渲染（图片已内嵌为 data URI）
-if (ITEM.fmt === 'docx') {
-  document.getElementById('mdpage').style.display = 'block';
-  fetch('/api/docx/' + ITEM.id).then(r => r.json()).then(d => {
-    const el = document.getElementById('mdbody');
-    el.innerHTML = d.html || '<p>（空文档）</p>';
-    // 文档内图片保持原有尺寸，避免溢出
-    el.querySelectorAll('img').forEach(im => { im.style.maxWidth = '100%'; im.style.height = 'auto'; });
-  });
 }
 
 // CBZ 漫画：图片序列翻页，交互与 PDF 一致
@@ -561,39 +568,77 @@ if (ITEM.type === 'problem') {
   } else { box.textContent = ITEM.content || '（无识别结果）'; }
 }
 
-// 提问（上下文 = 当前内容）
-let contextText = ITEM.content || '';
-if (ITEM.fmt === 'html' && ITEM.content) contextText = ITEM.content;
-if (ITEM.type === 'problem') contextText = '题目 LaTeX：' + (ITEM.content || '');
-
-document.getElementById('q').addEventListener('keydown', e => {
+// 查原文与提问沿用同一条目编号。PDF 使用最后一张解码成功的实际页。
+const askScope = document.getElementById('ask-scope');
+const askInput = document.getElementById('q');
+const askSend = document.getElementById('ask-send');
+const askHint = document.getElementById('ask-hint');
+const readerEvidence = document.getElementById('reader-evidence');
+const DT_SESSION = (ITEM.source_url || '').startsWith('deeptutor://session/');
+function updateReadingScope() {
+  const toStudy = document.getElementById('send-to-study');
+  const start = window.__pdfPage, end = window.__pdfEnd;
+  const range = start && start !== end ? start + '–' + end : start;
+  const label = ITEM.fmt === 'pdf' ? range ? '第 ' + range + ' 页' : '当前页' : '当前材料';
+  if (toStudy && start) {
+    toStudy.href = '/study?item=' + ITEM.id + '&start=' + start + '&end=' + end;
+    toStudy.title = '在研读台中选取' + label;
+  }
+  const mode = askScope?.value;
+  const local = mode === 'local';
+  askInput.placeholder = DT_SESSION ? '继续这个 DeepTutor 会话…' :
+    local ? '输入原文里的词句' : mode === 'item' ? '针对' + label + '提问…' : '向书架提问…';
+  askSend.textContent = local ? '查找' : '提问';
+  const ready = askHint.dataset.configured === '1';
+  askHint.textContent = DT_SESSION ? '将问题交给原会话，答复后更新笔记。' :
+    local ? '只查' + label + '，在本机显示原文片段。' :
+    mode === 'all' ? (ready ? '将问题和书架检索片段发送给已配置的模型。' : '问书架需要在设置中配置问答模型。') :
+    ready ? '将问题和' + label + '的相关片段发送给已配置的模型。' :
+    '未配置模型，仅在本机查找' + label + '中的原文。';
+  if (!DT_SESSION && mode !== 'all' && Array.from(askInput.value.trim()).length > 200) {
+    askHint.textContent += ' 用前 200 字查找片段。';
+  }
+}
+askScope?.addEventListener('change', updateReadingScope);
+askInput.addEventListener('input', updateReadingScope);
+askInput.addEventListener('keydown', e => {
   if (e.key === 'Enter' && !e.isComposing) ask();
 });
-const DT_SESSION = (() => {
-  const u = ITEM.source_url || '';
-  return u.startsWith('deeptutor://session/') ? u.slice('deeptutor://session/'.length) : '';
-})();
-if (DT_SESSION) document.getElementById('q').placeholder = '继续这个 DeepTutor 会话…';
+updateReadingScope();
+
 async function ask() {
-  const input = document.getElementById('q');
-  const q = input.value.trim();
-  if (!q) return;
+  const q = askInput.value.trim();
+  if (!q || askSend.disabled) return;
   const box = document.getElementById('answer');
-  const button = document.querySelector('.askbar button');
-  if (button.disabled) return;
-  button.disabled = true;
+  const payload = {question: q};
+  if (askScope && askScope.value !== 'all') {
+    Object.assign(payload, {item_id: ITEM.id, local_only: askScope.value === 'local'});
+    if (ITEM.fmt === 'pdf') {
+      if (!window.__pdfPage || document.getElementById('pdfinfo').hasAttribute('aria-busy')) {
+        return Answers.plain(box, '请等页面载入后再试。');
+      }
+      Object.assign(payload, {page: window.__pdfPage, end_page: window.__pdfEnd});
+    }
+  }
+  readerEvidence.replaceChildren();
+  readerEvidence.hidden = true;
+  askSend.disabled = true;
+  if (askScope) askScope.disabled = true;
   try {
     if (DT_SESSION) {
       const result = await Answers.chatWith('/api/deeptutor/session_stream', box, {item_id: ITEM.id, q});
       if (result) {
-        input.value = '';
+        askInput.value = '';
         await loadArchive();
       }
     } else {
-      await Answers.chat(box, {question: q, context: contextText});
+      await Answers.chat(box, payload, null, undefined, (rows, local) => {
+        ReaderSources.render(readerEvidence, rows, q, local);
+      });
     }
   } finally {
-    button.disabled = false;
+    askSend.disabled = false;
+    if (askScope) askScope.disabled = false;
   }
 }
 

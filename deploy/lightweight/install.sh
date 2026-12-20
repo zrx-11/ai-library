@@ -34,7 +34,7 @@ mkdir -p "$REPO_DIR/data" "$REPO_DIR/data/books" "$REPO_DIR/data/problems" \
 
 echo "[4/4] 准备环境变量文件..."
 if [ ! -f "$REPO_DIR/.env" ]; then
-  cp "$REPO_DIR/deploy/lightweight/.env.example" "$REPO_DIR/.env"
+  cp "$REPO_DIR/deploy/lightweight/systemd.env.example" "$REPO_DIR/.env"
   chmod 600 "$REPO_DIR/.env"
   echo "已生成 $REPO_DIR/.env：请编辑 AILIB_PASSWORD 后再启动服务。" >&2
 else

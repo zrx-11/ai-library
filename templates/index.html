@@ -258,10 +258,16 @@
   .wr-bar-fill { height: 100%; background: linear-gradient(90deg, #6366f1, #4f46e5); border-radius: 99px; transition: width .4s; }
   .wr-pct { font-size: 11px; color: var(--muted); font-weight: 600; flex: none; }
   .wr-notes { font-size: 11px; color: #d97706; font-weight: 600; flex: none; }
+  /* LearnHarness 本地工作台入口 */
+  .lh-badge { font-size: 11.5px; padding: 2px 9px; border-radius: 999px; background: #e2e8f0; color: #475569; font-weight: 600; white-space: nowrap; }
+  .lh-badge.on { background: #dcfce7; color: #166534; }
+  .lh-badge.off { background: #fee2e2; color: #991b1b; }
+  .lh-panel .btn { display: inline-flex; align-items: center; text-decoration: none; }
+  .lh-panel .btn[hidden] { display: none; }
 </style>
 <link rel="stylesheet" href="/static/shelf.css?v=archives1">
 </head>
-<body>
+<body{% if demo %} class="demo-mode"{% endif %}>
 <div class="flex min-h-screen" style="background:var(--bg)">
 
   <!-- 左侧边栏（Kavita 风书库导航） -->
@@ -273,7 +279,7 @@
       <button class="navitem" data-tab="tab-links" onclick="showTab('tab-links')"><span class="ic" data-icon="links"></span><span class="lbl">链接与笔记</span></button>
       <button class="navitem" data-tab="tab-weread" onclick="showTab('tab-weread')"><span class="ic" data-icon="weread"></span><span class="lbl">微信读书</span></button>
       <button class="navitem" data-tab="tab-problems" onclick="showTab('tab-problems')"><span class="ic" data-icon="problems"></span><span class="lbl">题目</span></button>
-      <div style="font-size:10px;color:#475569;padding:14px 10px 6px;letter-spacing:1.5px">工具</div>
+      {% if demo %}<p class="demo-label">临时演示书架<br>13 本公版古籍 · 本机运行</p>{% else %}<div style="font-size:10px;color:#475569;padding:14px 10px 6px;letter-spacing:1.5px">工具</div>{% endif %}
       <button class="navitem" data-tab="tab-agent" onclick="showTab('tab-agent')"><span class="ic" data-icon="agent"></span><span class="lbl">学习助手</span></button>
       <button class="navitem" data-tab="tab-settings" onclick="showTab('tab-settings')"><span class="ic" data-icon="settings"></span><span class="lbl">设置</span></button>
     </nav>
@@ -294,8 +300,14 @@
           <kbd>/</kbd>
         </label>
         <a class="tool-link" id="study-link" href="/study"><span data-icon="books"></span>研读台</a>
+        {% if demo %}
+        <a class="tool-link" id="deep-search" data-demo="1" href="/study#lab?q=温故而知新"><span data-icon="spark"></span>古文辨源</a>
+        <a class="tool-link" href="/study#compare"><span data-icon="links"></span>专题对读</a>
+        {% else %}
         <a class="tool-link" id="deep-search" href="/rag"><span data-icon="spark"></span>正文检索</a>
+        <a class="tool-link" id="learnharness-link" href="#lh-panel" title="查看学习工作台状态" onclick="openLearnHarness(event)"><span data-icon="learn"></span>LearnHarness</a>
         <a class="tool-link phone-link" href="/lan" aria-label="手机访问" title="手机扫码访问"><span data-icon="phone"></span><span>手机访问</span></a>
+        {% endif %}
       </div>
       <section id="results" hidden aria-label="全库搜索结果">
         <div class="section-row"><h2>全库搜索 <small id="hit-count" role="status"></small></h2>
@@ -317,8 +329,12 @@
     <div class="section-row">
       <h2>我的书架 <small id="book-count" role="status"></small></h2>
       <div class="row-actions">
+        {% if demo %}
+        <button class="quiet" onclick="showTab('tab-links');document.getElementById('note_body').focus()"><span data-icon="links"></span>写笔记</button>
+        {% else %}
         <button class="quiet" id="sync-corpus" onclick="importCorpus()" title="把 语料库/书库 的电子书与论文登记到书架（引用式，不复制文件）"><span data-icon="library"></span>同步语料库</button>
         <button class="quiet" onclick="showTab('tab-links');document.getElementById('linkurl').focus()"><span data-icon="links"></span>收藏链接</button>
+        {% endif %}
         <button class="btn" id="add-books" aria-expanded="false" aria-controls="dropzone"><span data-icon="plus"></span>导入书籍</button>
       </div>
     </div>
@@ -367,7 +383,7 @@
   <!-- 链接 -->
   <section id="tab-links" class="tab">
     <h2>链接与笔记</h2>
-    <div class="linkbar"><input id="linkurl" placeholder="粘贴文章链接或分享文字" aria-label="收藏链接">
+    <div class="linkbar"{% if demo %} hidden{% endif %}><input id="linkurl" placeholder="粘贴文章链接或分享文字" aria-label="收藏链接">
       <button class="btn" onclick="addLink()">收藏</button></div>
     <div id="linkmsg" class="msg" role="status"></div>
     <div class="upload">
@@ -375,7 +391,7 @@
       <button class="btn" onclick="addNote()">保存 Markdown 笔记</button>
     </div>
     <textarea id="note_body" rows="4" placeholder="写你自己的 Markdown 笔记（支持 # 标题、**加粗**、列表、代码块、图片链接等语法），保存后就像文章一样排版阅读"></textarea>
-    <div class="upload">
+    <div class="upload"{% if demo %} hidden{% endif %}>
       <span class="hint">DeepTutor 学习助手的会话会自动导出为 Markdown 笔记放在这里；也可以一次导入历史会话。</span>
       <button class="btn ghost" onclick="importDtSessions()">导入 DeepTutor 历史会话</button>
     </div>
@@ -420,6 +436,16 @@
 
   <!-- Agent -->
   <section id="tab-agent" class="tab">
+    <div class="lh-panel" id="lh-panel" tabindex="-1">
+      <div class="dt-heading"><b>LearnHarness 学习工作台</b><span class="lh-badge" id="lh-badge">检测中…</span></div>
+      <p class="hint" style="margin:6px 0 10px">可选的本机扩展。启用「知枢书库」插件后，学习工作台可以查书目、读笔记和 PDF 页，并使用已加载的全文索引。</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <a class="btn" id="lh-open" hidden href="{{ learnharness_url }}" target="_blank" rel="noopener">打开 LearnHarness</a>
+        <button class="btn ghost" onclick="refreshLearnHarness()">重新检测</button>
+        <button class="btn ghost" id="lh-rag" onclick="warmupRag()" hidden>启动全文索引</button>
+        <span class="hint" id="lh-msg" role="status"></span>
+      </div>
+    </div>
     <div class="dt-panel">
       <div class="dt-heading"><b>DeepTutor 深度解题</b><span>多智能体</span></div>
       <div class="dt-row" style="display:flex;gap:8px;margin-top:6px">
@@ -512,9 +538,111 @@
 <script>
 const ITEMS = {{ items | tojson }};
 
+const isDemo = document.body.classList.contains('demo-mode');
+let lhRagTimer = null, lhRequest = null;
+function openLearnHarness(event) {
+  // 先展示状态，避免服务未启动时把读者带到无法连接的页面。
+  if (event.currentTarget.getAttribute('href') === '#lh-panel') {
+    event.preventDefault();
+    showTab('tab-agent');
+    document.getElementById('lh-panel').focus();
+  }
+}
+
+function describeRagState(rag) {
+  const r = rag || {};
+  const state = r.state || '未知';
+  if (state === 'ready') return r.note ? `知枢索引已就绪，插件可直接检索书架（${r.note}）。` : '知枢索引已就绪，插件可直接检索书架。';
+  if (state === 'loading') return '知枢全文索引正在加载，首次可能需要 1–3 分钟…';
+  if (state === 'idle') return '知枢全文索引尚未加载：插件目前可浏览书目、读笔记与 PDF 页文本；全文检索需先点击「启动全文索引」。';
+  if (state === 'error') return '知枢全文索引加载失败' + (r.error ? '：' + r.error : '。');
+  if (state === 'disabled') return '轻量模式已关闭知枢全文索引；插件仍可浏览书目、读笔记与 PDF 页文本。';
+  return `知枢索引状态：${state}。`;
+}
+
+function applyRagUi(rag, running) {
+  const btn = document.getElementById('lh-rag');
+  if (!btn) return;
+  const state = running && rag ? (rag.state || 'unknown') : '';
+  if (!running || state === 'ready' || state === 'disabled' || state === '未知') {
+    btn.hidden = true;
+    return;
+  }
+  btn.hidden = false;
+  btn.disabled = state === 'loading';
+  btn.textContent = state === 'loading' ? '索引加载中…' : (state === 'error' ? '重试加载全文索引' : '启动全文索引');
+}
+
+async function refreshLearnHarness() {
+  const badge = document.getElementById('lh-badge');
+  const msg = document.getElementById('lh-msg');
+  const open = document.getElementById('lh-open');
+  const bar = document.getElementById('learnharness-link');
+  if (!badge || isDemo) return;
+  lhRequest?.abort();
+  const current = lhRequest = new AbortController();
+  if (lhRagTimer) { clearTimeout(lhRagTimer); lhRagTimer = null; }
+  badge.className = 'lh-badge';
+  badge.textContent = '检测中…';
+  if (msg) msg.textContent = '';
+  try {
+    const res = await fetch('/api/learnharness/status', {signal:current.signal});
+    if(!res.ok) throw Error('HTTP ' + res.status);
+    const d = await res.json();
+    if(current.signal.aborted)return;
+    const url = d.url;
+    if (open) { open.href = url; open.hidden = !d.running; }
+    if (bar) {
+      bar.href = d.running ? url : '#lh-panel';
+      bar.target = d.running ? '_blank' : '_self';
+      bar.rel = 'noopener noreferrer';
+    }
+    if (d.running) {
+      badge.className = 'lh-badge on';
+      badge.textContent = '端口可连接';
+      if (msg) msg.textContent = describeRagState(d.rag);
+      applyRagUi(d.rag, true);
+      if (d.rag && d.rag.state === 'loading' && document.getElementById('tab-agent').classList.contains('active')) {
+        lhRagTimer = setTimeout(() => { lhRagTimer = null; refreshLearnHarness(); }, 2500);
+      }
+    } else {
+      badge.className = 'lh-badge off';
+      badge.textContent = '未运行';
+      applyRagUi(null, false);
+      if (msg) msg.textContent = '未检测到 LearnHarness（' + url + '）。在 ai-library 目录运行 start-learnharness.ps1 后重试。';
+    }
+  } catch (e) {
+    if(current.signal.aborted)return;
+    if(open)open.hidden=true;
+    if(bar)bar.href='#lh-panel';
+    badge.className = 'lh-badge off';
+    badge.textContent = '检测失败';
+    applyRagUi(null, false);
+    if (msg) msg.textContent = '无法读取状态：' + (e && e.message ? e.message : e);
+  }
+}
+
+async function warmupRag() {
+  const btn = document.getElementById('lh-rag');
+  const msg = document.getElementById('lh-msg');
+  if (btn) { btn.disabled = true; btn.textContent = '正在启动…'; }
+  try {
+    const res = await fetch('/api/rag_warmup', { method: 'POST' });
+    const d = await res.json();
+    if (!res.ok) throw new Error(d.error || d.msg || ('HTTP ' + res.status));
+    if (d.state === 'disabled') { if (msg) msg.textContent = d.note || '轻量模式已关闭全文索引。'; }
+  } catch (e) {
+    if (msg) msg.textContent = '启动全文索引失败：' + (e && e.message ? e.message : e);
+  }
+  await refreshLearnHarness();
+}
+
 function showTab(id) {
   if (document.getElementById('find').value) clearSearch();
+  if (isDemo && !['tab-books','tab-links','tab-problems'].includes(id)) id='tab-books';
   if (id === 'tab-weread') renderWeread();
+  if (id === 'tab-agent') refreshLearnHarness();
+  else if (lhRagTimer) { clearTimeout(lhRagTimer); lhRagTimer = null; }
 
 
   document.querySelectorAll('nav button').forEach(b => {
@@ -1089,8 +1217,7 @@ async function syncWeread() {
 document.getElementById('linkurl').addEventListener('keydown', e => { if (e.key === 'Enter') addLink(); });
 initShelf();
 renderGrids();
-loadSettings();
-loadMounts();
+if (!isDemo) { loadSettings(); loadMounts(); }
 loadCats();
 // 恢复上次所在标签页和滚动位置（导入/阅读后返回不再跳回书架第一页）
 try {

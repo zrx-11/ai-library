@@ -103,6 +103,22 @@ def test_append_keeps_five_artifacts_aligned(fake_index):
     assert st["batches"][-1]["chunks"] == len(NEW_ROWS)
 
 
+def test_online_hybrid_matches_without_loading_redundant_files(fake_index):
+    from rag.search import Searcher
+    idx, _ = fake_index
+    full = Searcher(index_dir=idx, load_bm25=True)
+    vec = _unit(1, seed=17)[0]
+    def retrieve(engine):
+        return engine.search(vec.copy(), {}, k=5, qtext=BASE_TEXTS[1], mode="hybrid")
+    expected = retrieve(full)
+    # 同一个小索引，故意拿走非必需文件以确保没有额外读入。
+    (idx / "dense.npy").rename(idx / "held-matrix.npy")
+    (idx / "lexical.pkl").rename(idx / "held-sparse.pkl")
+    online = Searcher(index_dir=idx, load_bm25=True, keep_dense=False, load_sparse=False)
+    assert online.dense is online.lex is online.postings is None
+    assert expected and retrieve(online) == expected
+
+
 def test_new_chunk_is_retrievable_by_dense_and_bm25(fake_index):
     idx, corpus = fake_index
     vecs = _unit(len(NEW_ROWS), seed=2)

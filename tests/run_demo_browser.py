@@ -18,6 +18,8 @@ if __name__ == "__main__":
                 for line in server.stdout:
                     match = re.search(r"http://127\.0\.0\.1:\d+", line)
                     if match:
+                        subprocess.run(["node", "--test", str(source / "tests" / "learnharness_plugin.test.cjs")],
+                                       env=dict(env, AILIB_TEST_URL=match.group()), check=True, timeout=45)
                         subprocess.run(["node", str(source / "tests" / "demo.browser.cjs"),
                                         match.group()], check=True, timeout=90)
                         break

@@ -12,6 +12,7 @@ const glyphs = {
   plus: 'M5 12h14M12 5v14',
   phone: 'M7 2h10q2 0 2 2v16q0 2-2 2H7q-2 0-2-2V4q0-2 2-2M11 18h2',
   spark: 'M10 3q0 10 9 10-9 0-9 9 0-9-9-9 9 0 9-10zM19 2v6M16 5h6',
+  learn: 'M12 3 2 8l10 5 10-5-10-5zM6 11v5c3 2 9 2 12 0v-5M22 8v6',
 };
 function icon(key) {
   return '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="' + glyphs[key] + '"/></svg>';
@@ -143,7 +144,9 @@ function searchCatalog() {
   const isOpen = !!query;
   el('results').hidden = !isOpen;
   el('library-tabs').hidden = isOpen;
-  el('deep-search').href = isOpen ? '/rag?q=' + encodeURIComponent(query) : '/rag';
+  const demo = el('deep-search').dataset.demo === '1';
+  el('deep-search').href = demo ? '/study#lab?q=' + encodeURIComponent(query || '温故而知新') :
+    isOpen ? '/rag?q=' + encodeURIComponent(query) : '/rag';
   try { sessionStorage.setItem('ailib_search', JSON.stringify({query,scope,limit})); } catch {}
   if (!isOpen) return;
   const terms = norm(query).split(/\s+/);
@@ -160,7 +163,7 @@ function searchCatalog() {
     escapeHtml(item.title || '未命名') + '</strong><small>' +
     escapeHtml([item.fmt?.toUpperCase(),item.tags,(item.created_at || '').slice(0,10),item.exists === false ? '文件缺失' : ''].filter(Boolean).join(' · ')) +
     '</small></div><span>→</span></a>').join('') ||
-    '<div class="shelf-empty">没有匹配项。试试其他关键词，或使用上方的「正文检索」。</div>';
+    '<div class="shelf-empty">没有匹配项。试试其他关键词，或使用上方的「'+(demo?'古文辨源':'正文检索')+'」。</div>';
   el('more-hits').hidden = results.length <= limit;
 }
 function clearSearch() {
@@ -345,6 +348,7 @@ function catalogEntry(item) {
     text.push(item.file_title + '.' + item.fmt, item.file_title.replace(/[_-]+/g, ' '));
   }
   if (['note','problem'].includes(kind)) text.push(item.content);
+  if (kind === 'link') text.push(item.excerpt);
   if (kind === 'weread' && item.content?.startsWith('{')) {
     try { text.push(JSON.parse(item.content).author); } catch {}
   }

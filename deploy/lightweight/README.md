@@ -9,7 +9,7 @@
 | 文件 | 用途 |
 | --- | --- |
 | `install.sh` | Linux 原生安装：创建 venv、安装 `requirements-deploy.txt`、建数据目录、生成 `.env` |
-| `.env.example` | 原生 / systemd 部署环境变量示例 |
+| `systemd.env.example` | 原生 / systemd 部署环境变量示例 |
 | `ai-library.service` | systemd 单元（单 worker 多线程、内存限制） |
 | `Caddyfile.example` | Caddy HTTPS 反向代理示例 |
 | `Dockerfile` / `docker-compose.yml` | 仅部署书库的轻量容器（不含 DeepTutor） |

@@ -14,6 +14,7 @@ import time
 from pathlib import Path
 
 import faiss
+from . import faiss_io
 import numpy as np
 
 from .embedder import BGE
@@ -38,7 +39,7 @@ def main():
     qs = [json.loads(l) for l in io.open(DATA / "corpus" / "eval_queries_v2.jsonl", encoding="utf-8")]
     meta = [json.loads(l) for l in io.open(IDX / "meta.jsonl", encoding="utf-8")]
     texts = pickle.load(open(DATA / "corpus" / "chunk_texts.pkl", "rb"))
-    index = faiss.read_index(str(IDX / "dense.faiss"))
+    index = faiss_io.read_index(str(IDX / "dense.faiss"))
 
     emb = BGE(device="cuda")
     dvs, _ = emb.encode([q["q"] for q in qs], batch_size=16, max_length=128)

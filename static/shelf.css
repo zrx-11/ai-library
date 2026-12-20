@@ -325,3 +325,19 @@ h2 small {display:inline-block;vertical-align:middle;font:500 13px "Segoe UI","M
 @media(prefers-reduced-motion:reduce){
   .jacket:hover .binding,.volume:focus-within .binding,.btn:hover,.btn:active{transform:none}
 }
+
+/* 课程演示不需要账号或本机扩展，个人模式在学习助手内检查服务状态。 */
+.demo-mode [data-tab="tab-settings"],.demo-mode [data-tab="tab-agent"],.demo-mode [data-tab="tab-weread"] {display:none!important}
+.demo-label {font-size:12px;color:#ceddd2;line-height:1.7;padding:20px 12px;margin:20px 0 0;border-top:1px solid #ffffff26}
+.lh-panel {border-bottom:1px solid var(--border);padding-bottom:16px;margin:0 0 18px;overflow-wrap:anywhere}
+.lh-panel .dt-heading {margin:0}
+.lh-panel .dt-heading b {font-size:18px}
+.lh-panel .lh-badge.off {background:#eeeae1;color:#6a5846}
+.lh-panel .hint {font-size:13px}
+.lh-panel #lh-msg {flex:1 1 250px}
+@media(max-width:1100px) {
+ .command {gap:12px}
+ #learnharness-link {display:none}
+}
+@media(max-width:960px){.demo-label {display:none}}
+@media(max-width:620px){.demo-mode .mobile-tabbar {grid-template-columns:repeat(3,minmax(0,1fr))}}

@@ -97,10 +97,11 @@ def main():
     np.save(OUTDIR / "chapter_dense.npy", vecs.astype("float32"))
 
     import faiss
+    from . import faiss_io
     faiss.normalize_L2(vecs)
     index = faiss.IndexFlatIP(vecs.shape[1])
     index.add(vecs.astype("float32"))
-    faiss.write_index(index, str(OUTDIR / "chapter_faiss"))
+    faiss_io.write_index(index, str(OUTDIR / "chapter_faiss"))
     print("[done] vecs=%s  %.0fs" % (vecs.shape, time.time() - t0), flush=True)
 
 

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>书库检索 · 33.7 万块</title>
+<title>书库检索 · 知枢</title>
 <style>
   :root {
     --bg: #fafaf8; --card: #ffffff; --line: #e4e2dd; --ink: #1f2328;
@@ -183,7 +183,7 @@
 <body>
 <div class="wrap">
   <h1>书库检索</h1>
-  <div class="sub">33.7 万块统一索引 · bge-m3 三表征 · BM25 + dense 6:4 · 交叉编码器重排 · 已去重 84 本 / 8,775 块 · <a href="/lan" style="color:inherit">手机访问</a></div>
+  <div class="sub"><span id="index-info">本地全文索引</span> · <a href="/">回书架</a> · <a href="/study">去研读台</a> · <a href="/lan">手机访问</a></div>
 
   <div class="panel searchbar">
     <input id="q" type="text" placeholder="输入书名、章节名，或者正文里的一句话" autocomplete="off">
@@ -204,7 +204,8 @@
   </div>
   <div id="scope" class="scope"></div>
 
-  <div id="status" class="status">正在加载索引，首次需要 1–2 分钟……</div>
+  <div id="status" class="status" role="status">正在检查本地索引…</div>
+  <button type="button" class="ghost" id="retry" hidden>重新加载索引</button>
 
   <div id="askBar" class="askbar" style="display:none">
     <button id="askGo" class="ghost">让 DeepTutor 解读这几条</button>
@@ -276,6 +277,10 @@ async function poll() {
     const s = await r.json();
     ready = s.state === 'ready';
     if (ready) {
+      $('index-info').textContent = Number(s.chunks).toLocaleString('zh-CN') + ' 个索引块（过滤前） · BM25 与向量混合检索' +
+        (s.rerank ? ' · 支持重排' : '');
+      $('rerank').disabled = !s.rerank;
+      if (!s.rerank) $('rerank').checked = false;
       $('go').disabled = false;
       $('status').className = 'status';
       $('status').textContent = '索引就绪' + (s.note ? '（' + s.note + '）' : '');
@@ -285,6 +290,7 @@ async function poll() {
     } else if (s.state === 'error') {
       $('status').className = 'status err';
       $('status').textContent = '索引加载失败：' + (s.error || '未知错误');
+      $('retry').hidden = false;
       $('go').disabled = true;
     } else if (s.state === 'disabled') {
       $('status').className = 'status err';
@@ -296,7 +302,8 @@ async function poll() {
     }
   } catch (e) {
     $('status').className = 'status err';
-    $('status').textContent = '无法连接服务：' + e;
+    $('status').textContent = '无法获取本地索引状态，请检查书架服务。';
+    $('retry').hidden = false;
   }
 }
 
@@ -831,7 +838,22 @@ $('q').onkeydown = (e) => { if (e.key === 'Enter') search(); };
 $('bookPick').oninput = () => { if (!SCOPE) return; if ($('bookPick').value.trim() !== SCOPE.book) clearScope(); };
 $('bookPick').onchange = pickBook;
 $('clearBook').onclick = clearScope;
-fetch('/api/rag_warmup', { method: 'POST' }).then(poll);
+async function startIndex() {
+  $('retry').hidden = true;
+  $('status').className = 'status';
+  $('status').textContent = '正在检查本地索引…';
+  try {
+    const response = await fetch('/api/rag_warmup', {method:'POST'});
+    if (!response.ok) throw Error();
+    await poll();
+  } catch {
+    $('status').className = 'status err';
+    $('status').textContent = '无法启动索引，请确认书架服务可用。';
+    $('retry').hidden = false;
+  }
+}
+$('retry').onclick = startIndex;
+startIndex();
 </script>
 </body>
 </html>

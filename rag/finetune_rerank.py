@@ -15,6 +15,7 @@ from collections import defaultdict
 from pathlib import Path
 
 import faiss
+from . import faiss_io
 import numpy as np
 import torch
 import torch.nn.functional as F
@@ -103,7 +104,7 @@ def main(epochs=4, batch=8, lr=1e-4):
     # ---- 评测 ----
     qs = [json.loads(l) for l in io.open(DATA / "corpus" / "eval_queries_v3.jsonl", encoding="utf-8")]
     meta = [json.loads(l) for l in io.open(IDX / "meta.jsonl", encoding="utf-8")]
-    index = faiss.read_index(str(IDX / "dense.faiss"))
+    index = faiss_io.read_index(str(IDX / "dense.faiss"))
 
     emb = BGE(device="cuda")
     dvs, _ = emb.encode([q["q"] for q in qs], batch_size=16, max_length=128)
