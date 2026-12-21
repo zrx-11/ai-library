@@ -1,4 +1,5 @@
 name: Deploy knowledge graph viewer to GitHub Pages
+# Deploys the static Understand Anything viewer from .ua data and repository sources.
 
 on:
   push:
