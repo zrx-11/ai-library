@@ -1,0 +1,85 @@
+name: Deploy knowledge graph viewer to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout AI-Library
+        uses: actions/checkout@v4
+
+      - name: Configure Pages
+        id: pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+
+      - name: Checkout Understand Anything 2.10.8 (pinned)
+        uses: actions/checkout@v4
+        with:
+          repository: KnowifyLab/Understand-Anything
+          ref: 964fd1f5ff5f825c3200d4c3826258c5fe23df89
+          path: _ua
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.6.2
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: _ua/pnpm-lock.yaml
+
+      - name: Install build dependencies
+        working-directory: _ua
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Build core types
+        working-directory: _ua
+        run: pnpm --filter @understand-anything/core build
+
+      - name: Patch dashboard for static source viewing
+        run: python3 "$GITHUB_WORKSPACE/.github/pages/patch_dashboard.py" "$GITHUB_WORKSPACE/_ua"
+
+      - name: Build static dashboard
+        working-directory: _ua/understand-anything-plugin/packages/dashboard
+        run: pnpm exec vite build --base ./ --outDir dist-pages --emptyOutDir
+
+      - name: Assemble site with graph, lessons and source files
+        run: |
+          python3 "$GITHUB_WORKSPACE/.github/pages/build_site.py" \
+            --repo-root "$GITHUB_WORKSPACE" \
+            --dist-dir "$GITHUB_WORKSPACE/_ua/understand-anything-plugin/packages/dashboard/dist-pages" \
+            --out-dir "$GITHUB_WORKSPACE/_site"
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
