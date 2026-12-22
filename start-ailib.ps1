@@ -35,7 +35,8 @@ if ($old) {
 }
 
 $env:PORT = "$port"
-if (-not $env:AILIB_HOST) { $env:AILIB_HOST = '127.0.0.1' }
+# 默认对局域网开放，手机与电脑在同一网络即可访问；只想本机访问时先设 AILIB_HOST=127.0.0.1
+if (-not $env:AILIB_HOST) { $env:AILIB_HOST = '0.0.0.0' }
 if (-not $env:AILIB_WARMUP) { $env:AILIB_WARMUP = '0' }
 $env:PYTHONIOENCODING = 'utf-8'
 $env:AILIB_OPEN_BROWSER = '1'
@@ -51,7 +52,23 @@ $env:DEEPTUTOR_LLM_IDLE_TIMEOUT = '20'
 
 Say '============================================' 'Cyan'
 Say ' 个人书库'
-Say "  http://127.0.0.1:$port/" 'White'
+Say "  本机访问：http://127.0.0.1:$port/" 'White'
+if ($env:AILIB_HOST -notin @('127.0.0.1', 'localhost', '::1')) {
+    $lanIp = ''
+    try {
+        $udp = New-Object System.Net.Sockets.UdpClient
+        $udp.Connect('8.8.8.8', 80)
+        $lanIp = $udp.Client.LocalEndPoint.Address.ToString()
+        $udp.Close()
+    } catch {}
+    if ($lanIp -and $lanIp -notlike '127.*') {
+        Say "  局域网访问：http://${lanIp}:$port/  （手机连同一网络可直接打开）" 'White'
+        Say "  手机扫码页：http://127.0.0.1:$port/lan"
+    }
+    if (-not $env:AILIB_PASSWORD) {
+        Say '  [提示] 未设置 AILIB_PASSWORD，同局域网设备可直接进入；请只在可信网络使用。' 'Yellow'
+    }
+}
 Say ' 浏览器几秒后自动打开，关掉本窗口即退出'
 Say '============================================' 'Cyan'
 Say ''

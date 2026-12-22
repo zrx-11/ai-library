@@ -103,7 +103,7 @@ def _auth_guard():
     if request.path == "/api/health":
         return None
     if app.config.get("DEMO_MODE") and (
-        request.path.startswith(("/api/deeptutor", "/api/weread", "/api/ask", "/api/proxy_video"))
+        request.path.startswith(("/api/deeptutor", "/api/weread", "/api/ask", "/api/proxy_video", "/api/lh/"))
         or request.method == "POST" and request.path in {
             "/api/scan_folders", "/api/mount_folders", "/api/settings", "/api/agent_reindex",
             "/api/add_link", "/api/save_note", "/api/import_corpus"
@@ -122,6 +122,8 @@ def _auth_guard():
 
 db.init_db()
 study.register(app)
+import learnharness_builtin
+learnharness_builtin.register(app)
 UPLOAD_BOOKS.mkdir(parents=True, exist_ok=True)
 UPLOAD_PROBLEMS.mkdir(parents=True, exist_ok=True)
 COVERS.mkdir(parents=True, exist_ok=True)
@@ -158,7 +160,11 @@ def _like_pattern(q: str) -> str:
 
 @app.get("/api/learnharness/status")
 def api_learnharness_status():
-    """给知枢页面与 LearnHarness 插件用的连通状态。"""
+    """给知枢页面与 LearnHarness 插件用的连通状态。
+
+    优先检测本机 3000 端口的完整版 LearnHarness；没有运行时回退到
+    learnharness_builtin.py 提供的「内置 API 版」学习工作台（便携包默认）。
+    """
     url = _learnharness_url()
     running, status_code, error = False, None, ""
     try:
@@ -187,11 +193,26 @@ def api_learnharness_status():
                   c.execute("SELECT type, COUNT(*) AS n FROM items GROUP BY type")}
     finally:
         c.close()
+    library = {"books": counts.get("book", 0), "notes": counts.get("note", 0),
+               "links": counts.get("link", 0), "problems": counts.get("problem", 0)}
+    builtin_ok = False
+    if not running:
+        try:
+            builtin_ok = learnharness_builtin.enabled()
+        except Exception:
+            builtin_ok = False
+    if builtin_ok:
+        return jsonify(
+            ok=True, url="/learnharness", running=True, builtin=True, mode="builtin",
+            status_code=200, error="", library=library, rag=_rag_summary(),
+            plugin={"id": "zhishu-library", "tools": [
+                "zhishu_list_books", "zhishu_search_library",
+                "zhishu_get_page_text", "zhishu_read_item",
+            ]},
+        )
     return jsonify(
-        ok=True, url=url, running=running, status_code=status_code, error=error,
-        library={"books": counts.get("book", 0), "notes": counts.get("note", 0),
-                 "links": counts.get("link", 0), "problems": counts.get("problem", 0)},
-        rag=_rag_summary(),
+        ok=True, url=url, running=running, builtin=False, mode="external" if running else "offline",
+        status_code=status_code, error=error, library=library, rag=_rag_summary(),
         plugin={"id": "zhishu-library", "tools": [
             "zhishu_list_books", "zhishu_search_library",
             "zhishu_get_page_text", "zhishu_read_item",
@@ -719,13 +740,16 @@ def api_deeptutor():
         extra = {"kb": kb} if kb else None
         r = agent_dt.dt_run(cap, msg, extra=extra)
         note = None
-        if r.get("ok") and r.get("session"):
+        if r.get("ok") and r.get("note_id"):
+            note = {"id": r.get("note_id"), "title": r.get("note_title") or "DeepTutor 笔记"}
+        elif r.get("ok") and r.get("session"):
             try:
                 note = dt_notes.sync_session(r["session"])
             except Exception:
                 note = None
         return jsonify(ok=r["ok"], text=r["text"], capability=cap, kb=kb or None,
                        session=r.get("session") or None,
+                       engine=r.get("mode") or "cli",
                        note_id=(note or {}).get("id"),
                        note_title=(note or {}).get("title"))
     except Exception as e:

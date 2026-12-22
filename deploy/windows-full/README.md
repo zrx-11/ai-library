@@ -18,7 +18,7 @@ python -m venv venv
 
 - `答辩自检.bat`、`启动离线研读台.bat`、`复现实验.bat` 使用 Python 3.12 标准库。
 - `启动演示书架.bat` 需先装 `requirements-library.txt`，使用临时的公版书库。
-- `start-ailib.bat` 或 `start-ailib.ps1` 启动个人书库。默认绑定回环地址 5077，按需加载索引。按 Ctrl+C 停止。
+- `start-ailib.bat` 或 `start-ailib.ps1` 启动个人书库。未指定 `AILIB_HOST` 时，这两个入口默认在 `0.0.0.0:5077` 监听。未设访问密码时，能连通此端口的设备可能直接访问个人书库。仅本机演示请用 `python run_local.py --demo` 或离线研读台。仅本机使用个人书架可运行 `python run_local.py`，或先将 `AILIB_HOST` 设为 `127.0.0.1` 再运行启动脚本。按 Ctrl+C 停止。
 - `start-all.ps1` 可在另备 LearnHarness 后联动启动，详见 [集成说明](../../docs/LearnHarness集成说明.md)。
 
 ## 完整版可选组件

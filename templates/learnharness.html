@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LearnHarness 学习工作台 · 知枢书库</title>
+{% include '_answer_assets.html' %}
+<style>
+  :root {
+    --bg: #f1f5f9; --card: #ffffff; --soft: #f8fafc;
+    --primary: #1f5c4a; --primary-2: #174b3c; --primary-soft: #e6f1ec;
+    --text: #1e293b; --muted: #64748b; --border: #dbe4df;
+    --shadow: 0 1px 3px rgba(15,23,42,.06), 0 4px 14px rgba(15,23,42,.05);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Inter", system-ui, -apple-system, "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", sans-serif;
+    background: linear-gradient(180deg, #f4f7f5 0%, #eef3f0 100%);
+    color: var(--text); font-size: 14px; line-height: 1.6; -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--primary); }
+  header {
+    position: sticky; top: 0; z-index: 20; background: rgba(255,255,255,.94);
+    backdrop-filter: blur(10px); border-bottom: 1px solid var(--border);
+  }
+  .header-inner {
+    max-width: 960px; margin: 0 auto; padding: 12px 16px;
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  }
+  .back { text-decoration: none; font-weight: 600; white-space: nowrap; }
+  .head-title { flex: 1; min-width: 160px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .head-title b { font-size: 16px; }
+  .badge {
+    font-size: 11.5px; padding: 2px 9px; border-radius: 999px;
+    background: #dcfce7; color: #166534; font-weight: 600; white-space: nowrap;
+  }
+  .quiet-link { color: var(--muted); text-decoration: none; font-size: 13px; white-space: nowrap; }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 16px 16px 48px; }
+  .warn {
+    background: #fff7ed; border: 1px solid #fed7aa; color: #9a3412;
+    border-radius: 12px; padding: 10px 14px; margin-bottom: 14px; font-size: 13.5px;
+  }
+  .warn a { font-weight: 600; }
+  .tabs {
+    display: flex; gap: 6px; background: #e2ebe6; padding: 4px; border-radius: 12px;
+    margin-bottom: 16px; overflow-x: auto;
+  }
+  .tabs button {
+    flex: 1; min-width: 96px; border: 0; background: transparent; color: #475569;
+    font-size: 14px; font-weight: 600; padding: 9px 12px; border-radius: 9px; cursor: pointer;
+    white-space: nowrap;
+  }
+  .tabs button.active { background: #fff; color: var(--primary); box-shadow: 0 1px 3px rgba(15,23,42,.1); }
+  .pane { display: none; }
+  .pane.active { display: block; animation: fade .18s ease; }
+  @keyframes fade { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+  .row > input, .row > select, .row > textarea {
+    flex: 1; min-width: 160px; padding: 10px 12px; font-size: 14px;
+    border: 1.5px solid var(--border); border-radius: 11px; background: var(--soft); color: var(--text);
+  }
+  .row > select { flex: 0 1 230px; min-width: 150px; }
+  .row > input:focus, .row > textarea:focus, .row > select:focus {
+    outline: none; border-color: var(--primary); background: #fff;
+    box-shadow: 0 0 0 3px rgba(31,92,74,.12);
+  }
+  .btn {
+    border: 0; border-radius: 11px; padding: 10px 16px; font-size: 14px; font-weight: 600;
+    background: linear-gradient(135deg, #2b7560, var(--primary)); color: #fff; cursor: pointer;
+    white-space: nowrap; box-shadow: 0 3px 8px rgba(31,92,74,.22);
+  }
+  .btn:hover { filter: brightness(1.05); }
+  .btn:disabled { opacity: .55; cursor: not-allowed; }
+  .btn.ghost {
+    background: #fff; color: var(--text); border: 1.5px solid var(--border);
+    box-shadow: none; font-weight: 500;
+  }
+  .hint { color: var(--muted); font-size: 12.5px; margin-bottom: 10px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 13px;
+    padding: 13px 14px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 6px;
+  }
+  .card .t { font-size: 14px; font-weight: 700; line-height: 1.45; word-break: break-all; }
+  .card .meta { font-size: 11.5px; color: var(--muted); display: flex; gap: 6px; flex-wrap: wrap; }
+  .tag { background: var(--primary-soft); color: var(--primary); border-radius: 999px; padding: 1px 8px; font-weight: 600; }
+  .card .excerpt {
+    color: var(--muted); font-size: 12.5px; line-height: 1.55;
+    display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .card .actions { display: flex; gap: 8px; margin-top: 2px; flex-wrap: wrap; }
+  .card .actions .btn { padding: 6px 11px; font-size: 12.5px; }
+  .card .actions a.btn { text-decoration: none; display: inline-flex; align-items: center; }
+  .chat {
+    background: var(--card); border: 1px solid var(--border); border-radius: 13px;
+    padding: 14px; min-height: 150px; max-height: 52vh; overflow-y: auto;
+    display: flex; flex-direction: column; gap: 10px; box-shadow: var(--shadow); margin-bottom: 10px;
+  }
+  .chat:empty::before { content: '选择整座书库或某本书，输入问题开始学习。'; color: var(--muted); font-size: 13px; }
+  .bubble {
+    max-width: 90%; padding: 9px 13px; border-radius: 13px; font-size: 13.5px;
+    line-height: 1.7; white-space: pre-wrap; word-break: break-word; overflow-wrap: anywhere;
+  }
+  .bubble.user { align-self: flex-end; background: linear-gradient(135deg, #2b7560, var(--primary)); color: #fff; border-bottom-right-radius: 4px; }
+  .bubble.ai { align-self: flex-start; background: var(--soft); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
+  .sources { font-size: 12px; color: var(--primary); background: var(--primary-soft); border-radius: 9px; padding: 5px 10px; align-self: flex-start; max-width: 100%; }
+  .answer-box {
+    background: var(--card); border: 1px solid var(--border); border-radius: 13px;
+    padding: 15px 17px; min-height: 90px; box-shadow: var(--shadow); line-height: 1.8; font-size: 14px;
+  }
+  .answer-box:empty::before { content: '练习会显示在这里。'; color: var(--muted); font-size: 13px; }
+  .answer-box:not(.answer-md) { color: var(--muted); white-space: pre-wrap; }
+  .toast {
+    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
+    background: #1e293b; color: #fff; padding: 9px 15px; border-radius: 999px;
+    font-size: 13px; box-shadow: 0 8px 24px rgba(15,23,42,.28); z-index: 50; max-width: 90vw;
+  }
+  .toast a { color: #93c5fd; font-weight: 600; }
+  @media (max-width: 640px) {
+    .wrap { padding: 12px 12px 40px; }
+    .row > select { flex: 1 1 100%; }
+    .row > .btn { flex: 1 1 auto; }
+    .card .actions .btn { flex: 1; justify-content: center; }
+    .chat { max-height: 46vh; }
+    .bubble { max-width: 94%; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="header-inner">
+    <a class="back" href="/">← 知枢书库</a>
+    <div class="head-title">
+      <b>LearnHarness 学习工作台</b>
+      <span class="badge">内置 API 版</span>
+    </div>
+    <a class="quiet-link" href="/study">研读台 →</a>
+  </div>
+</header>
+<main class="wrap">
+  {% if not api_configured %}
+  <div class="warn">尚未配置模型 API。请先回知枢首页的 <a href="/">「设置」</a> 填写 Base URL、API Key 和模型名，保存后刷新本页。</div>
+  {% endif %}
+
+  <div class="tabs" role="tablist">
+    <button class="active" data-pane="pane-lib" onclick="switchPane('pane-lib', this)">书架检索</button>
+    <button data-pane="pane-qa" onclick="switchPane('pane-qa', this)">学习问答</button>
+    <button data-pane="pane-quiz" onclick="switchPane('pane-quiz', this)">出题自测</button>
+  </div>
+
+  <section id="pane-lib" class="pane active">
+    <div class="row">
+      <input id="lib-q" type="search" placeholder="搜索书名、笔记、题目或标签" onkeydown="if(event.key==='Enter')loadCatalog()">
+      <select id="lib-type" onchange="loadCatalog()">
+        <option value="all">全部类型</option>
+        <option value="book">书籍</option>
+        <option value="note">笔记</option>
+        <option value="problem">题目</option>
+        <option value="link">链接</option>
+      </select>
+      <button class="btn" onclick="loadCatalog()">搜索</button>
+    </div>
+    <div id="lib-count" class="hint">正在读取书架…</div>
+    <div id="lib-list" class="cards"></div>
+  </section>
+
+  <section id="pane-qa" class="pane">
+    <div class="row">
+      <select id="qa-scope" aria-label="问答范围">
+        <option value="">整座书库（RAG 检索）</option>
+      </select>
+      <button class="btn ghost" onclick="clearChat()">清空对话</button>
+    </div>
+    <div id="qa-box" class="chat"></div>
+    <textarea id="qa-input" rows="2" placeholder="输入问题，如「总结这本书的核心观点」「解释这道题的思路」" style="width:100%;padding:10px 12px;border:1.5px solid var(--border);border-radius:11px;font-size:14px;background:var(--soft);margin-bottom:10px"></textarea>
+    <div class="row">
+      <button class="btn" id="qa-send" onclick="askQa()">发送</button>
+      <button class="btn ghost" onclick="saveAnswer('qa')">保存回答为笔记</button>
+    </div>
+  </section>
+
+  <section id="pane-quiz" class="pane">
+    <div class="row">
+      <input id="quiz-topic" placeholder="出题主题，如「定积分换元法」；留空则用选中的书">
+      <select id="quiz-item" aria-label="出题材料">
+        <option value="">不指定书目（按主题检索书库）</option>
+      </select>
+    </div>
+    <div class="row">
+      <select id="quiz-count" aria-label="题目数量">
+        <option value="3">3 题</option>
+        <option value="5" selected>5 题</option>
+        <option value="8">8 题</option>
+      </select>
+      <button class="btn" id="quiz-btn" onclick="makeQuiz()">生成练习</button>
+      <button class="btn ghost" onclick="saveAnswer('quiz')">保存练习为笔记</button>
+    </div>
+    <div id="quiz-out" class="answer-box"></div>
+  </section>
+
+  <div id="toast" class="toast" hidden></div>
+</main>
+<script>
+let CATALOG = [];
+let QA_HISTORY = [];
+let LAST_QA = {question: '', answer: ''};
+let LAST_QUIZ = '';
+let QUIZ_TOPIC = '';
+let qaBusy = false;
+
+const TYPE_LABEL = {book: '书籍', note: '笔记', problem: '题目', link: '链接'};
+
+function switchPane(id, btn) {
+  document.querySelectorAll('.pane').forEach(p => p.classList.toggle('active', p.id === id));
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('active', b === btn));
+}
+
+function toast(html) {
+  const el = document.getElementById('toast');
+  el.innerHTML = html;
+  el.hidden = false;
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => { el.hidden = true; }, 5000);
+}
+
+function typeLabel(t) { return TYPE_LABEL[t] || t || '条目'; }
+
+function fillSelect(sel, firstLabel, items) {
+  const cur = sel.value;
+  sel.replaceChildren();
+  const first = document.createElement('option');
+  first.value = '';
+  first.textContent = firstLabel;
+  sel.append(first);
+  for (const it of items) {
+    const opt = document.createElement('option');
+    opt.value = String(it.id);
+    opt.textContent = '《' + (it.title || '未命名') + '》· ' + typeLabel(it.type);
+    sel.append(opt);
+  }
+  if ([...sel.options].some(o => o.value === cur)) sel.value = cur;
+}
+
+function applyCatalog(items) {
+  const oldQA = QA_HISTORY;
+  fillSelect(document.getElementById('qa-scope'), '整座书库（RAG 检索）', items);
+  fillSelect(document.getElementById('quiz-item'), '不指定书目（按主题检索书库）', items);
+  QA_HISTORY = oldQA;
+}
+
+async function loadCatalog() {
+  const q = document.getElementById('lib-q').value.trim();
+  const type = document.getElementById('lib-type').value;
+  const list = document.getElementById('lib-list');
+  const count = document.getElementById('lib-count');
+  count.textContent = '正在搜索…';
+  try {
+    const res = await fetch('/api/learnharness/catalog?type=' + encodeURIComponent(type) +
+      '&q=' + encodeURIComponent(q) + '&limit=100');
+    const d = await res.json();
+    if (!res.ok || !d.ok) throw Error(d.msg || ('HTTP ' + res.status));
+    const items = d.items || [];
+    count.textContent = '共 ' + (d.total ?? items.length) + ' 条结果' + (q ? '（关键词：' + q + '）' : '');
+    if (!q && type === 'all') { CATALOG = items; applyCatalog(items); }
+    list.replaceChildren();
+    for (const it of items) {
+      const card = document.createElement('article');
+      card.className = 'card';
+      const title = document.createElement('div');
+      title.className = 't';
+      title.textContent = it.title || '未命名';
+      const meta = document.createElement('div');
+      meta.className = 'meta';
+      const tag = document.createElement('span');
+      tag.className = 'tag';
+      tag.textContent = typeLabel(it.type);
+      meta.append(tag);
+      if (it.tags) {
+        const tags = document.createElement('span');
+        tags.textContent = it.tags;
+        meta.append(tags);
+      }
+      card.append(title, meta);
+      if (it.excerpt) {
+        const ex = document.createElement('div');
+        ex.className = 'excerpt';
+        ex.textContent = it.excerpt;
+        card.append(ex);
+      }
+      const actions = document.createElement('div');
+      actions.className = 'actions';
+      const ask = document.createElement('button');
+      ask.className = 'btn';
+      ask.textContent = '以此问答';
+      ask.onclick = () => {
+        document.getElementById('qa-scope').value = String(it.id);
+        switchPane('pane-qa', document.querySelector('.tabs button[data-pane="pane-qa"]'));
+        document.getElementById('qa-input').focus();
+      };
+      const quiz = document.createElement('button');
+      quiz.className = 'btn ghost';
+      quiz.textContent = '出题';
+      quiz.onclick = () => {
+        document.getElementById('quiz-item').value = String(it.id);
+        switchPane('pane-quiz', document.querySelector('.tabs button[data-pane="pane-quiz"]'));
+        document.getElementById('quiz-topic').focus();
+      };
+      const read = document.createElement('a');
+      read.className = 'btn ghost';
+      read.href = '/read/' + it.id;
+      read.textContent = '打开阅读';
+      actions.append(ask, quiz, read);
+      card.append(actions);
+      list.append(card);
+    }
+    if (!items.length) {
+      const empty = document.createElement('p');
+      empty.className = 'hint';
+      empty.textContent = '没有找到匹配的条目。';
+      list.append(empty);
+    }
+  } catch (e) {
+    count.textContent = '读取书架失败：' + (e && e.message ? e.message : e);
+  }
+}
+
+function clearChat() {
+  QA_HISTORY = [];
+  LAST_QA = {question: '', answer: ''};
+  document.getElementById('qa-box').replaceChildren();
+}
+
+function addBubble(who, text) {
+  const box = document.getElementById('qa-box');
+  const b = document.createElement('div');
+  b.className = 'bubble ' + who;
+  b.textContent = text;
+  box.append(b);
+  box.scrollTop = box.scrollHeight;
+  return b;
+}
+
+function addSources(meta) {
+  if (!Array.isArray(meta) || !meta.length) return;
+  const box = document.getElementById('qa-box');
+  const titles = meta.map(m => '《' + (m.title || '未命名') + '》').join('、');
+  const s = document.createElement('div');
+  s.className = 'sources';
+  s.textContent = '检索命中：' + titles;
+  box.append(s);
+  box.scrollTop = box.scrollHeight;
+}
+
+async function askQa() {
+  if (qaBusy) return;
+  const input = document.getElementById('qa-input');
+  const q = input.value.trim();
+  if (!q) { input.focus(); return; }
+  const scope = document.getElementById('qa-scope').value;
+  const send = document.getElementById('qa-send');
+  qaBusy = true;
+  send.disabled = true;
+  addBubble('user', q);
+  input.value = '';
+  const reply = addBubble('ai', '思考中…');
+  const box = document.getElementById('qa-box');
+  const scroll = () => { box.scrollTop = box.scrollHeight; };
+  const payload = scope ? {question: q, item_id: Number(scope), local_only: false} : {question: q, history: QA_HISTORY};
+  try {
+    const result = await Answers.chatWith('/api/chat', reply, payload, scroll, undefined, addSources);
+    if (result && result.answer) {
+      LAST_QA = {question: q, answer: result.answer};
+      if (!scope) {
+        QA_HISTORY.push({role: 'user', content: q}, {role: 'assistant', content: result.answer});
+        if (QA_HISTORY.length > 16) QA_HISTORY = QA_HISTORY.slice(-16);
+      }
+    }
+  } finally {
+    qaBusy = false;
+    send.disabled = false;
+    scroll();
+  }
+}
+
+async function makeQuiz() {
+  const btn = document.getElementById('quiz-btn');
+  const out = document.getElementById('quiz-out');
+  const topic = document.getElementById('quiz-topic').value.trim();
+  const itemId = document.getElementById('quiz-item').value;
+  if (!topic && !itemId) {
+    toast('请输入主题，或选择一本书。');
+    document.getElementById('quiz-topic').focus();
+    return;
+  }
+  btn.disabled = true;
+  out.classList.remove('answer-md');
+  out.textContent = '正在生成练习，请稍候…';
+  LAST_QUIZ = '';
+  try {
+    const res = await fetch('/api/lh/quiz', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        topic: topic,
+        item_id: itemId ? Number(itemId) : null,
+        count: Number(document.getElementById('quiz-count').value || 5)
+      })
+    });
+    const d = await res.json();
+    if (!res.ok || !d.ok) throw Error(d.msg || ('HTTP ' + res.status));
+    LAST_QUIZ = d.quiz || '';
+    QUIZ_TOPIC = d.topic || topic || '练习';
+    Answers.render(out, LAST_QUIZ);
+  } catch (e) {
+    out.classList.remove('answer-md');
+    out.textContent = '生成失败：' + (e && e.message ? e.message : e);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function saveAnswer(kind) {
+  let title = '', body = '';
+  if (kind === 'qa') {
+    if (!LAST_QA.answer) { toast('还没有可保存的回答。'); return; }
+    title = '问答 · ' + LAST_QA.question.slice(0, 40);
+    body = '## 提问\n\n' + LAST_QA.question + '\n\n## 回答\n\n' + LAST_QA.answer;
+  } else {
+    if (!LAST_QUIZ) { toast('还没有可保存的练习。'); return; }
+    title = '练习 · ' + (QUIZ_TOPIC || '学习练习');
+    body = LAST_QUIZ;
+  }
+  try {
+    const res = await fetch('/api/lh/note', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({title: title, content: body})
+    });
+    const d = await res.json();
+    if (!res.ok || !d.ok) throw Error(d.msg || ('HTTP ' + res.status));
+    toast('已保存到书架笔记：<a href="/read/' + d.id + '">《' + escapeTitle(d.title) + '》</a>');
+  } catch (e) {
+    toast('保存失败：' + escapeTitle(e && e.message ? e.message : String(e)));
+  }
+}
+
+function escapeTitle(s) {
+  return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+loadCatalog();
+</script>
+</body>
+</html>

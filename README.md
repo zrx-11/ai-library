@@ -85,7 +85,7 @@ python -m venv .venv
 .\start-all.ps1
 ```
 
-`start-all.ps1` 会分别打开知枢（<http://127.0.0.1:5077>）与 LearnHarness（<http://localhost:3000>）两个窗口；`start-learnharness.ps1` 优先使用同级 `tools\node-v24.18.0-win-x64` 便携版 Node（也可用 `LEARNHARNESS_NODE` 指定），首次运行会自动执行 `npm ci` 与 `npm run plugins:setup`。需 Node.js 24+ 与网络（Windows 上 Node 22.23.2 构建内置插件会崩溃）。内置插件已构建过时脚本会跳过重复构建，更新 LearnHarness 插件源码后加 `-RebuildPlugins` 重建。LearnHarness 启动后，侧栏点击「打开知枢书库桥接」即可打开插件页；首次需到 **Settings → Community plugins** 退出 Restricted mode、Refresh 并启用「知枢书库」。
+双击根目录的 `启动全部.bat`（或运行 `.\start-all.ps1`）会分别打开知枢（<http://127.0.0.1:5077>）与 LearnHarness（<http://localhost:3000>）两个窗口，已在运行的服务会自动跳过；`start-learnharness.ps1` 优先使用同级 `tools\node-v24.18.0-win-x64` 便携版 Node（也可用 `LEARNHARNESS_NODE` 指定），首次运行会自动执行 `npm ci` 与 `npm run plugins:setup`。需 Node.js 24+ 与网络（Windows 上 Node 22.23.2 构建内置插件会崩溃）。内置插件已构建过时脚本会跳过重复构建，更新 LearnHarness 插件源码后加 `-RebuildPlugins` 重建。LearnHarness 启动后，侧栏点击「打开知枢书库桥接」即可打开插件页；首次需到 **Settings → Community plugins** 退出 Restricted mode、Refresh 并启用「知枢书库」。
 
 个人版可在准备好本机索引和模型后手动启动全文索引。端口可达只表明有进程监听，需在插件页实际查到书目才能确认已连接。轻量模式与临时演示关闭本地大库检索，书目浏览、条目阅读与研读台仍可独立使用。课程包不含 LearnHarness 主程序、个人索引或模型。
 

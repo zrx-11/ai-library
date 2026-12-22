@@ -438,7 +438,7 @@
   <section id="tab-agent" class="tab">
     <div class="lh-panel" id="lh-panel" tabindex="-1">
       <div class="dt-heading"><b>LearnHarness 学习工作台</b><span class="lh-badge" id="lh-badge">检测中…</span></div>
-      <p class="hint" style="margin:6px 0 10px">可选的本机扩展。启用「知枢书库」插件后，学习工作台可以查书目、读笔记和 PDF 页，并使用已加载的全文索引。</p>
+      <p class="hint" style="margin:6px 0 10px">已内置轻量 API 版：无需安装 Node，也不用开 3000 端口，可直接检索书架、基于书库问答和生成练习。</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
         <a class="btn" id="lh-open" hidden href="{{ learnharness_url }}" target="_blank" rel="noopener">打开 LearnHarness</a>
         <button class="btn ghost" onclick="refreshLearnHarness()">重新检测</button>
@@ -462,7 +462,7 @@
       </div>
       <div id="dt_out" role="region" aria-label="DeepTutor 答复" tabindex="0" hidden></div>
       <div id="dt_note" class="hint" style="margin-top:6px"></div>
-      <span class="hint" style="display:block;margin-top:4px">需先配置 DeepTutor 和模型。答复支持 Markdown 与公式，自动保存到「链接与笔记」，打开笔记可以继续提问。</span>
+      <span class="hint" style="display:block;margin-top:4px">内置 API 直连：在「设置」填好 Base URL / API Key / 模型即可直接求解，无需另装 DeepTutor。答复支持 Markdown 与公式，自动保存到「链接与笔记」。</span>
     </div>
     <div class="dt-heading"><b>书库问答</b><a href="/study">打开研读台 →</a></div>
     <div id="chatbox"></div>
@@ -473,7 +473,7 @@
 
   <!-- 设置 -->
   <section id="tab-settings" class="tab">
-    <p class="hint">填你自己的 API Key 即可启用内嵌 Agent（兼容 DeepSeek / 通义千问 / 豆包 / 本地 Ollama）。Key 只保存在本机数据库。</p>
+    <p class="hint">填你自己的 API Key 即可启用内嵌 Agent、DeepTutor 深度解题和 LearnHarness 学习工作台（兼容 DeepSeek / 通义千问 / 豆包 / 本地 Ollama）。Key 只保存在本机数据库。</p>
     <input class="set" id="s_base" placeholder="Base URL（默认 https://api.deepseek.com）">
     <input class="set" id="s_key" type="password" autocomplete="new-password" placeholder="API Key（留空保持不变）">
     <input class="set" id="s_model" placeholder="模型名（默认 deepseek-chat）">
@@ -591,7 +591,16 @@ async function refreshLearnHarness() {
     const d = await res.json();
     if(current.signal.aborted)return;
     const url = d.url;
-    if (open) { open.href = url; open.hidden = !d.running; }
+    if (d.builtin) {
+      if (open) { open.href = url; open.hidden = false; open.target = '_self'; open.textContent = '打开 LearnHarness'; }
+      if (bar) { bar.href = url; bar.target = '_self'; bar.rel = ''; }
+      badge.className = 'lh-badge on';
+      badge.textContent = '内置 API 版';
+      applyRagUi(null, false);
+      if (msg) msg.textContent = '已内置 LearnHarness 学习工作台（API 直连，无需 Node 或 3000 端口），点击「打开 LearnHarness」即可使用。';
+      return;
+    }
+    if (open) { open.href = url; open.hidden = !d.running; open.target = '_blank'; }
     if (bar) {
       bar.href = d.running ? url : '#lh-panel';
       bar.target = d.running ? '_blank' : '_self';
@@ -1074,9 +1083,10 @@ async function askDt() {
     if (r.ok) {
       Answers.render(out, r.text);
       if (noteBox) {
+        const modeTag = r.engine === 'api' ? '内置 API 直连' : 'DeepTutor';
         noteBox.innerHTML = r.note_id
-          ? '已自动保存到书架「链接与笔记」：<a href="/read/' + r.note_id + '">' + escapeHtml(r.note_title || '打开笔记') + '</a>（在该笔记底部可继续这个会话）'
-          : '';
+          ? '（' + modeTag + '）已自动保存到书架「链接与笔记」：<a href="/read/' + r.note_id + '">' + escapeHtml(r.note_title || '打开笔记') + '</a>'
+          : '（' + modeTag + '）已完成作答。';
       }
     } else {
       if (noteBox) noteBox.innerHTML = '';
