@@ -93,6 +93,7 @@ def test_item_pdf_returns_guidance(client, tmp_path):
 def test_status_and_index_entry(client, tmp_path, monkeypatch):
     _seed(tmp_path)
     monkeypatch.setenv("LEARNHARNESS_URL", "http://127.0.0.1:39999")
+    monkeypatch.setenv("AILIB_BUILTIN_LEARNHARNESS", "0")
     monkeypatch.setitem(appmod._rag, "state", "idle")
     monkeypatch.setitem(appmod._rag, "note", "")
     monkeypatch.setitem(appmod._rag, "error", "")
@@ -118,6 +119,18 @@ def test_status_and_index_entry(client, tmp_path, monkeypatch):
     assert 'id="lh-rag"' in html
     assert "function warmupRag" in html
     assert "function describeRagState" in html
+
+
+def test_status_falls_back_to_builtin(client, tmp_path, monkeypatch):
+    _seed(tmp_path)
+    monkeypatch.setenv("LEARNHARNESS_URL", "http://127.0.0.1:39999")
+    monkeypatch.setenv("AILIB_BUILTIN_LEARNHARNESS", "1")
+    st = client.get("/api/learnharness/status").get_json()
+    assert st["ok"] is True
+    assert st["url"] == "/learnharness"
+    assert st["running"] is True
+    assert st["builtin"] is True
+    assert st["mode"] == "builtin"
 
 
 def test_status_exposes_rag_error_bounded(client, tmp_path, monkeypatch):
