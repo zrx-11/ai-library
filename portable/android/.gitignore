@@ -1,0 +1,7 @@
+# 本地产物与签名材料，不要提交
+zhishu-release.jks
+*.jks
+*.keystore
+rootfs.tar.gz
+assets/
+build_tmp/

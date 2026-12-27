@@ -25,6 +25,14 @@
 | **Windows 完整版** | 本机 Windows，保留本地 OCR、本地向量检索与 DeepTutor 完整配置 | [Windows 完整版说明](deploy/windows-full/README.md)，根目录 `start-ailib.bat` / `run_local.py` |
 | **Linux 服务器轻量版** | 2 核 4G 服务器常驻，本地模型关闭/替换为 API | [轻量版部署](docs/轻量版部署.md)，`AILIB_LIGHTWEIGHT=1` 与 `deploy/lightweight/` |
 
+## 便携版（Windows / Android）
+
+v1.1.0 提供免安装的 Windows 便携包与 Android 单 APK（内嵌 PRoot + Ubuntu 24.04 arm64 rootfs，免 root、免 Termux）。两版都内置 OpenAI 兼容 API 直连版 DeepTutor 与 LearnHarness，不需要另装 DeepTutor、Python 或 Node。
+
+- 成品下载：[v1.1.0 Release](https://github.com/zrx-11/ai-library/releases/tag/v1.1.0)（Windows ZIP / Android arm64 APK / 使用说明 / SHA256SUMS）
+- 运行源码与构建工程：[`portable/`](portable/README.md)（Windows PyInstaller spec、Android manifest/Java/`build_apk.sh`、图标与构建文档）
+- 验证与避坑：[portable/验证记录.md](portable/验证记录.md)、[portable/方案调研与避坑记录.md](portable/方案调研与避坑记录.md)
+
 ## 路径一　无需安装第三方库
 
 ```powershell

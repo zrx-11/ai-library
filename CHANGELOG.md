@@ -3,6 +3,14 @@
 按时间倒序，只记影响使用或值得回看的内容。
 
 
+## 2026-12-22 v1.1.0：内置 DeepTutor / LearnHarness API 与 Windows / Android 便携版
+
+- 新增 `portable_server.py`（便携版统一启动入口与内置 API 直连）、`learnharness_builtin.py` + `templates/learnharness.html`（内置 LearnHarness 学习工作台），并扩展 `agent_dt.py` 支持 OpenAI 兼容 API 直连 DeepTutor 全部模式。
+- 发布 Windows x64 便携 ZIP 与 Android arm64 单 APK（PRoot + Ubuntu 24.04 rootfs，免 root / 免 Termux）；修复 Android rootfs 中 13 本古籍中文文件名问题。
+- 新增 `portable/`：Windows PyInstaller spec、Android manifest / Java / `build_apk.sh`、图标、方案调研与验证记录；`AGENTS.md` 补充开发约定。
+- 2026-12-27 用户反馈已在 Android 真机安装并正常使用；问答响应偏慢待优化（当前 `dt_run_api` 为整段收流后 JSON 返回，页面无法逐字流式显示）。
+
+
 ## 2026-12-03 夜十五：接第二家 OCR（Xiaomi-OCR-0），界面可选
 
 ### 改动

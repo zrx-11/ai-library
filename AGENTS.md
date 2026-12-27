@@ -26,6 +26,7 @@
 | `tests/` | Python 回归测试；不要依赖个人模型权重或历史书库 |
 | `docs/` | 原理、部署、实验记录与集成说明 |
 | `deploy/` | Linux 轻量版部署文件与 Windows 完整版说明 |
+| `portable/` | Windows / Android 便携版构建源码与文档（PyInstaller spec、Android Java/manifest、`build_apk.sh`、验证与避坑记录） |
 | `integrations/`、`obsidian-plugin/` | LearnHarness 插件与 Obsidian 集成 |
 | `scripts/` | 初始化、审计、下载等辅助脚本 |
 
@@ -57,7 +58,7 @@
 4. **个人运行数据与依赖只读**：不要为了“清理”删改 `..\语料库\`、`..\DeepTutor\`、`..\Ollama\`、`..\LearnHarness\`、本仓库 `data\models\venv`。
 5. **Git 工作流**：新功能先开 `feat/<短名>` 分支，一次只做用户指定的一条任务；提交信息写清改了什么；推送前脱敏。本机直连 `github.com` 可能失败（hosts 被指向 127.0.0.1），此前用临时本地 CONNECT 代理推送，不要改 hosts；网络不通时先向用户说明，不要伪造推送成功。
 6. **发布规则**：更新 GitHub Release 时附件名用 ASCII，不覆盖历史发布资产；同步更新 `..\便携包\README.md`、`..\便携包\验证记录.md`。便携版只支持内置 API 直连模式，不含 OCR/本地向量模型/个人书库数据。
-7. **已知未真机验证项**：Android v1.1.0 APK 仅在 x86 PRoot + qemu-aarch64 下做过等价验证，未在 ARM64 真机/模拟器安装运行；涉及 Android 真机问题要明确写“未真机验证”。
+7. **Android 真机状态**：v1.1.0 APK 构建期只做 APK/rootfs 校验与 x86 PRoot + qemu-aarch64 等价实跑；2026-12-27 用户反馈已在 Android 真机安装并正常使用（书架可启动、问答可调用 API），但反馈问答响应偏慢。涉及未记录的机型/性能数据不要写成已验证。
 8. **交流与交付风格**：中文、客观、直接，不吹捧、不编造实测数字；交付时说明改了哪些文件、测试结果、未覆盖项和下一步。
 
 ## 文档入口
