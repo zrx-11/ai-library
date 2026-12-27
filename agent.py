@@ -258,11 +258,47 @@ def build_context(question, top_k=8):
 
 
 # ---------- LLM 调用（流式） ----------
+# 复用 OpenAI 客户端（连同底层 HTTP 连接池 / TLS 会话），避免每次问答都重新建连；
+# 设置页更换 Base URL 或 API Key 后自动命中新缓存，旧客户端按 LRU 淘汰。
+_clients = {}
+_clients_lock = threading.Lock()
+_CLIENTS_MAX = 4
+
+
 def _client():
-    from openai import OpenAI
     base = get_setting("base_url") or "https://api.deepseek.com"
     key = get_setting("api_key") or "EMPTY"
-    return OpenAI(api_key=key, base_url=base)
+    cache_key = (base, key)
+    with _clients_lock:
+        client = _clients.get(cache_key)
+        if client is None:
+            from openai import OpenAI
+            client = OpenAI(api_key=key, base_url=base)
+            while len(_clients) >= _CLIENTS_MAX:
+                _, old = _clients.pop(next(iter(_clients)))
+                try:
+                    old.close()
+                except Exception:
+                    pass
+            _clients[cache_key] = client
+        else:
+            # 触碰一次，维持 LRU 顺序（dict 保持插入顺序）。
+            _clients[cache_key] = _clients.pop(cache_key)
+        return client
+
+
+def warmup():
+    """启动阶段后台预热：提前导入 openai SDK 并建好当前配置的客户端。"""
+    try:
+        import openai  # noqa: F401
+    except Exception:
+        return False
+    try:
+        if configured():
+            _client()
+    except Exception:
+        pass
+    return True
 
 
 def configured():

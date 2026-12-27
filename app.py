@@ -737,6 +737,9 @@ def api_deeptutor():
         return jsonify(ok=False, text="问题为空")
     try:
         import agent_dt
+        want_stream = bool(d.get("stream")) or "text/event-stream" in (request.headers.get("Accept") or "")
+        if want_stream:
+            return _stream_deeptutor(agent_dt, cap, msg, kb)
         extra = {"kb": kb} if kb else None
         r = agent_dt.dt_run(cap, msg, extra=extra)
         note = None
@@ -754,6 +757,66 @@ def api_deeptutor():
                        note_title=(note or {}).get("title"))
     except Exception as e:
         return jsonify(ok=False, text=f"桥接异常：{type(e).__name__}: {e}")
+
+
+def _stream_deeptutor(agent_dt, cap: str, msg: str, kb: str):
+    """DeepTutor 问答的 SSE 流式响应。API 直连模式逐块推送，CLI 模式一次推送完整结果。"""
+    def sse(payload: dict) -> str:
+        return "data: " + json.dumps(payload, ensure_ascii=False) + "\n\n"
+
+    def gen():
+        try:
+            if agent_dt._should_use_api():
+                for ev in agent_dt.dt_run_api_stream(cap, msg, kb=kb):
+                    if ev.get("error"):
+                        yield sse({"error": ev["error"]})
+                        return
+                    if ev.get("stage"):
+                        yield sse({"stage": ev["stage"]})
+                    if ev.get("chunk"):
+                        yield sse({"chunk": ev["chunk"]})
+                    if ev.get("done"):
+                        yield sse({
+                            "done": True, "meta": [],
+                            "engine": ev.get("mode") or "api",
+                            "session": ev.get("session") or None,
+                            "note_id": ev.get("note_id"),
+                            "note_title": ev.get("note_title"),
+                        })
+                        return
+                return
+            yield sse({"stage": "正在调用本地 DeepTutor…"})
+            extra = {"kb": kb} if kb else None
+            r = agent_dt.dt_run(cap, msg, extra=extra)
+            if not r.get("ok"):
+                yield sse({"error": r.get("text") or "调用失败"})
+                return
+            if r.get("text"):
+                yield sse({"chunk": r["text"]})
+            note = None
+            if r.get("note_id"):
+                note = {"id": r.get("note_id"), "title": r.get("note_title") or "DeepTutor 笔记"}
+            elif r.get("session"):
+                try:
+                    note = dt_notes.sync_session(r["session"])
+                except Exception:
+                    note = None
+            yield sse({
+                "done": True, "meta": [],
+                "engine": r.get("mode") or "cli",
+                "session": r.get("session") or None,
+                "note_id": (note or {}).get("id"),
+                "note_title": (note or {}).get("title"),
+            })
+        except GeneratorExit:
+            raise
+        except Exception as e:
+            yield sse({"error": f"桥接异常：{type(e).__name__}: {e}"})
+
+    resp = Response(stream_with_context(gen()), mimetype="text/event-stream")
+    resp.headers["Cache-Control"] = "no-cache"
+    resp.headers["X-Accel-Buffering"] = "no"
+    return resp
 
 
 # ---------- 文件访问（按 id 查库，防任意路径） ----------
@@ -1142,6 +1205,8 @@ def save_settings():
         val = request.form.get(key)
         if val is not None and val.strip():
             db.set_setting(key, val.strip())
+    # 保存模型设置后在后台预热 openai SDK / 客户端，下一次问答无需再付冷启动开销。
+    threading.Thread(target=agent.warmup, daemon=True).start()
     return jsonify(ok=True)
 
 

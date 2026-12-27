@@ -3,6 +3,15 @@
 按时间倒序，只记影响使用或值得回看的内容。
 
 
+## 2026-12-27 便携版问答提速：SSE 流式输出 + 客户端复用 + 启动预热
+
+- `agent_dt.py` 新增 `dt_run_api_stream()`：API 直连模式边收模型分片边产出 `chunk` 事件，结束时保存笔记并返回 `done` 事件；首包前失败自动回退非流式请求。
+- `app.py` 的 `/api/deeptutor` 支持 `stream: true`（或 `Accept: text/event-stream`）返回 SSE；原有普通 JSON 请求保持兼容。保存设置后后台预热 `openai` SDK 与客户端。
+- `agent.py` 复用 OpenAI 客户端（连接池/TLS 会话，LRU 4 个配置），设置变化时自动切换；新增 `warmup()`；`portable_server.py` 启动时后台预热。
+- 前端 `templates/index.html` + `static/answers.js`：DeepTutor 面板改为流式渲染（状态提示、逐字/分段 Markdown 与公式渲染、跟随滚动），流式完成后仍显示笔记链接；`chatWith` 兼容普通 JSON 返回的 `text` 字段与附加元数据。
+- 测试新增流式分片、SSE 接口和客户端复用 3 项，pytest `153 passed`；用本地模拟 OpenAI 接口端到端验证首包 0.95s、第二问首包 0.28s（服务端每 0.25s 模拟一片；非真机/真实 API 耗时）。
+
+
 ## 2026-12-22 v1.1.0：内置 DeepTutor / LearnHarness API 与 Windows / Android 便携版
 
 - 新增 `portable_server.py`（便携版统一启动入口与内置 API 直连）、`learnharness_builtin.py` + `templates/learnharness.html`（内置 LearnHarness 学习工作台），并扩展 `agent_dt.py` 支持 OpenAI 兼容 API 直连 DeepTutor 全部模式。

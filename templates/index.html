@@ -1065,35 +1065,29 @@ async function askDt() {
   const out = document.getElementById('dt_out');
   const btn = document.querySelector('.dt-panel .btn');
   if (btn.disabled) return;
+  const noteBox = document.getElementById('dt_note');
+  noteBox.replaceChildren();
   out.hidden = false;
-  document.getElementById('dt_note').replaceChildren();
   out.setAttribute('aria-busy', 'true');
-  Answers.plain(out, 'DeepTutor 思考中…（首次调用会较慢，30-180秒）');
   btn.disabled = true;
+  let follow = true;
+  const onPaint = () => {
+    if (follow) out.scrollTop = out.scrollHeight;
+    follow = out.scrollHeight - out.scrollTop - out.clientHeight < 80;
+  };
   try {
-    const r = await fetch('/api/deeptutor', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        capability: document.getElementById('dt_cap').value,
-        message: msg,
-        kb: document.getElementById('dt_kb').checked ? '我的书库' : ''
-      })
-    }).then(x => x.json());
-    const noteBox = document.getElementById('dt_note');
-    if (r.ok) {
-      Answers.render(out, r.text);
-      if (noteBox) {
-        const modeTag = r.engine === 'api' ? '内置 API 直连' : 'DeepTutor';
-        noteBox.innerHTML = r.note_id
-          ? '（' + modeTag + '）已自动保存到书架「链接与笔记」：<a href="/read/' + r.note_id + '">' + escapeHtml(r.note_title || '打开笔记') + '</a>'
-          : '（' + modeTag + '）已完成作答。';
-      }
-    } else {
-      if (noteBox) noteBox.innerHTML = '';
-      Answers.plain(out, '调用失败：' + (r.text || r.msg || '请稍后重试。'));
+    const r = await Answers.chatWith('/api/deeptutor', out, {
+      capability: document.getElementById('dt_cap').value,
+      message: msg,
+      kb: document.getElementById('dt_kb').checked ? '我的书库' : '',
+      stream: true
+    }, onPaint);
+    if (r) {
+      const modeTag = (r.engine || r.mode) === 'api' ? '内置 API 直连' : 'DeepTutor';
+      noteBox.innerHTML = r.note_id
+        ? '（' + modeTag + '）已自动保存到书架「链接与笔记」：<a href="/read/' + r.note_id + '">' + escapeHtml(r.note_title || '打开笔记') + '</a>'
+        : '（' + modeTag + '）已完成作答。';
     }
-  } catch (e) {
-    Answers.plain(out, '请求异常：' + e);
   } finally {
     out.scrollTop = 0;
     out.removeAttribute('aria-busy');

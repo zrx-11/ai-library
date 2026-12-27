@@ -176,6 +176,16 @@ def main() -> int:
     port = server.server_port
     _write_port_file(port)
     url = f"http://127.0.0.1:{port}/"
+
+    # 后台预热 openai SDK 与已保存 API 客户端，降低首次问答的冷启动延迟。
+    def _warm():
+        try:
+            import agent
+            agent.warmup()
+        except Exception:
+            pass
+    threading.Thread(target=_warm, daemon=True).start()
+
     print("=" * 52, flush=True)
     print("知枢 · 个人书库 便携版已启动", flush=True)
     print(f"  本机访问：{url}", flush=True)

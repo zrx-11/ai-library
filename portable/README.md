@@ -15,7 +15,7 @@
 - **Windows 便携版**：PyInstaller `onedir`，免安装 Python，解压后双击 `知枢书库.exe`，数据写入 exe 同级 `data/`（不可写时回退 `%LOCALAPPDATA%\ZhishuLibrary\data`）。
 - **Android 便携版**：单 APK 内嵌 PRoot + Ubuntu 24.04 arm64 rootfs（Python 3.12 + 书库源码），免 root、免 Termux，数据在应用私有目录。
 - 两个便携版都使用**内置 API 直连模式**：
-  - 没有本机 DeepTutor 解释器时，DeepTutor 模式走 OpenAI 兼容 API（`agent_dt.py` 的 `dt_run_api`），支持 Chat 问答、Deep Solve 深度解题、出题、学习路径、课程研习；答案自动保存为书架笔记。
+  - 没有本机 DeepTutor 解释器时，DeepTutor 模式走 OpenAI 兼容 API（`agent_dt.py` 的 `dt_run_api` / 流式 `dt_run_api_stream`），支持 Chat 问答、Deep Solve 深度解题、出题、学习路径、课程研习；答案自动保存为书架笔记。2026-12-27 起问答走 SSE 流式输出并复用 OpenAI 客户端。
   - LearnHarness 走应用内 `/learnharness` 轻量 API 工作台（`learnharness_builtin.py` + `templates/learnharness.html`），不需要 Node / 3000 端口。
   - 不含完整 DeepTutor Python 依赖树（约 724 MB）、完整 LearnHarness Next.js（约 2.9 GB）、OCR 与本地向量检索（bge-m3）；这些仍在完整版配置中。
 
@@ -80,7 +80,8 @@ bash portable/android/build_apk.sh
 ## 已知限制
 
 - Android 仅支持 `arm64-v8a`、Android 11（API 30）及以上；没有 x86 模拟器包。
-- v1.1.0 的自动化验证是 APK 结构/签名校验 + x86 PRoot/qemu-aarch64 等价实跑；**2026-12-27 用户已在 Android 真机安装并实测可正常使用**（反馈问答响应偏慢，待优化；未记录具体机型和耗时数据）。
-- 问答慢的已知实现原因：`agent_dt.py` 的 `dt_run_api` 会先把流式分片在服务端全部收完，再以普通 JSON 返回给页面，前端看不到逐字流式输出；且 `agent.chat_stream` 每次新建 `OpenAI()` 客户端，未复用连接；首轮还有 Python/`openai` 冷导入与 TLS 建连开销。这与上游 DeepTutor 本身无关，属于便携版内置 API 链路的实现取舍。
+- v1.1.0 的自动化验证是 APK 结构/签名校验 + x86 PRoot/qemu-aarch64 等价实跑；**2026-12-27 用户已在 Android 真机安装并实测可正常使用**（反馈问答响应偏慢；未记录具体机型和耗时数据）。
+- 2026-12-27 源码已针对问答慢做优化：`/api/deeptutor` 支持 SSE 流式输出（前端逐块渲染并显示「正在检索书库 / 正在连接模型」状态）、`agent._client()` 复用 OpenAI 客户端连接池、便携启动和保存设置后后台预热 `openai` SDK。注意：GitHub Release 上的 v1.1.0 成品包打包于本次优化之前，要获得新行为需用本目录工程重新构建 APK/EXE。
+- 问答总耗时仍取决于模型服务商的生成速度与输出长度；本优化解决的是“页面要等整段生成完才显示”和客户端重复建连/冷启动开销，不会改变模型本身的推理速度。PRoot 主要影响启动和 Python 导入（已由后台预热缓解），不是 API 生成阶段的主因。
 - Windows 版未做代码签名，SmartScreen 可能提示“更多信息 → 仍要运行”。
 - AI 问答需要联网并填写自己的 OpenAI 兼容 API Base URL / Key / 模型名；不填不影响本地阅读、笔记和搜索。

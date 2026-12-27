@@ -165,7 +165,7 @@ const Answers = (() => {
   async function chatWith(endpoint, box, payload, onPaint, signal, onSources) {
     plain(box, '思考中…');
     box.setAttribute('aria-busy', 'true');
-    let answer = '', meta = [], finished = false;
+    let answer = '', meta = [], finished = false, extra = {};
     try {
       const res = await fetch(endpoint, {
         method: 'POST', headers: {'Content-Type': 'application/json'},
@@ -173,14 +173,19 @@ const Answers = (() => {
       });
       if (!res.ok || res.headers.get('content-type')?.includes('application/json')) {
         const data = await res.json().catch(() => ({}));
-        if (!res.ok || !data.ok) throw Error(data.msg || '请求失败 ' + res.status);
-        answer = data.answer || '';
+        if (!res.ok || !data.ok) throw Error(data.msg || data.text || '请求失败 ' + res.status);
+        answer = data.answer || data.text || '';
         meta = data.meta || [];
+        extra = data;
         onSources?.(meta, data.local === true);
         finished = true;
       } else {
         let painted = -Infinity;
         for await (const d of events(res)) {
+          if (d.stage && !answer && !d.chunk && !d.done) {
+            plain(box, d.stage);
+            continue;
+          }
           if (Array.isArray(d.meta)) {
             meta = d.meta;
             onSources?.(meta, false);
@@ -194,12 +199,16 @@ const Answers = (() => {
               painted = performance.now();
             }
           }
-          if (d.done) { finished = true; break; }
+          if (d.done) {
+            extra = {...extra, ...d};
+            finished = true;
+            break;
+          }
         }
       }
       if (!finished) throw Error('连接中断，以上为已收到的部分。');
       render(box, answer);
-      if (answer.trim()) return {answer, meta};
+      if (answer.trim()) return {answer, meta, ...extra};
     } catch (err) {
       if (signal?.aborted) return;
       if (answer) {
