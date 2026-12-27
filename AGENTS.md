@@ -6,7 +6,7 @@
 
 - 课程大作业交付已冻结，后续开发以本仓库为唯一源码仓库。
 - 分支：`main`；远端：`https://github.com/zrx-11/ai-library.git`；Git 作者：`zrx-11 <104043721@qq.com>`。
-- 最近发布：`v1.1.0`（标签 `v1.1.0`，发布基线提交 `a164c99`）；当前 HEAD 用 `git log -1 --oneline` 查看，可能包含其后的测试修复/文档提交。
+- 最近发布：`v1.1.1`（标签 `v1.1.1`，便携版流式问答优化与 Windows/Android 成品重建）；历史版本 `v1.1.0` 标签指向 `a164c99`；当前 HEAD 用 `git log -1 --oneline` 查看。
 - 技术栈：Python 3.12 + Flask + 原生 JS/HTML 模板 + 可选 RAG/OCR 模块；虚拟环境在 `venv\`，不要提交。
 - 回归基线（2026-12-26 实测）：`.\venv\Scripts\python.exe -m pytest tests -q -p no:cacheprovider` → **150 passed**（约 23 秒）。开工前先跑一遍，收尾再跑一遍。
 - 开发范围以用户当轮明确指令为准，不要自己从旧路线图挑任务开工。
@@ -58,7 +58,7 @@
 4. **个人运行数据与依赖只读**：不要为了“清理”删改 `..\语料库\`、`..\DeepTutor\`、`..\Ollama\`、`..\LearnHarness\`、本仓库 `data\models\venv`。
 5. **Git 工作流**：新功能先开 `feat/<短名>` 分支，一次只做用户指定的一条任务；提交信息写清改了什么；推送前脱敏。本机直连 `github.com` 可能失败（hosts 被指向 127.0.0.1），此前用临时本地 CONNECT 代理推送，不要改 hosts；网络不通时先向用户说明，不要伪造推送成功。
 6. **发布规则**：更新 GitHub Release 时附件名用 ASCII，不覆盖历史发布资产；同步更新 `..\便携包\README.md`、`..\便携包\验证记录.md`。便携版只支持内置 API 直连模式，不含 OCR/本地向量模型/个人书库数据。
-7. **Android 真机状态**：v1.1.0 APK 构建期只做 APK/rootfs 校验与 x86 PRoot + qemu-aarch64 等价实跑；2026-12-27 用户反馈已在 Android 真机安装并正常使用（书架可启动、问答可调用 API），但反馈问答响应偏慢。涉及未记录的机型/性能数据不要写成已验证。
+7. **Android 真机状态**：v1.1.0 APK 构建期只做 APK/rootfs 校验与 x86 PRoot + qemu-aarch64 等价实跑；2026-12-27 用户反馈已在 Android 真机安装 v1.1.0 并正常使用（书架可启动、问答可调用 API），但反馈问答响应偏慢。v1.1.1 已针对问答做 SSE 流式/客户端复用/预热优化并重建 Windows EXE 与 Android APK（versionCode 3、rootfs v3），但 v1.1.1 尚未在真机复测；涉及未记录的机型/性能数据不要写成已验证。
 8. **交流与交付风格**：中文、客观、直接，不吹捧、不编造实测数字；交付时说明改了哪些文件、测试结果、未覆盖项和下一步。
 
 ## 文档入口

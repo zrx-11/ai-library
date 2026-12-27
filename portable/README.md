@@ -1,14 +1,15 @@
 # 知枢书库 · 便携版源码与构建说明（Windows / Android）
 
-本目录开源的是 v1.1.0 便携版的**运行源码与构建工程**（Python/Java/manifest/spec/脚本）。  
+本目录开源的是 v1.1.1 便携版的**运行源码与构建工程**（Python/Java/manifest/spec/脚本）。  
 可直接下载的成品包在 GitHub Release：
 
-- [v1.1.0 Release](https://github.com/zrx-11/ai-library/releases/tag/v1.1.0)
-  - `zhishu-windows-portable-v1.1.0.zip`（Windows x64，约 64.5 MB）
-  - `zhishu-android-arm64-v1.1.0.apk`（Android 11+ arm64，约 82.9 MB）
-  - `android-usage-zh-v1.1.0.txt`、`SHA256SUMS.txt`
+- [v1.1.1 Release](https://github.com/zrx-11/ai-library/releases/tag/v1.1.1)
+  - `zhishu-windows-portable-v1.1.1.zip`（Windows x64，约 63.4 MB）
+  - `zhishu-android-arm64-v1.1.1.apk`（Android 11+ arm64，约 82.9 MB，versionCode 3）
+  - `android-usage-zh-v1.1.1.txt`、`SHA256SUMS.txt`
+- 历史版本：[v1.1.0 Release](https://github.com/zrx-11/ai-library/releases/tag/v1.1.0)
 
-> 仅仓库内源码不包含 86 MB 的 `rootfs.tar.gz` 与签名 keystore。签名 keystore 属于本机发布凭据，不应提交；要覆盖升级已安装的 v1.1.0，必须继续使用构建该 APK 时的同一把本机 keystore。
+> 仅仓库内源码不包含 86 MB 的 `rootfs.tar.gz` 与签名 keystore。签名 keystore 属于本机发布凭据，不应提交；要覆盖升级已安装的 v1.1.0，必须继续使用构建该 APK 时的同一把本机 keystore。v1.1.1 的 `ROOTFS_VERSION` 升为 `zhishu-ubuntu2404-py312-v3`，升级后会重新释放内置运行环境（约 1–3 分钟），数据目录保留。
 
 ## 版本定位
 
@@ -26,7 +27,7 @@
 ```text
 portable/
 ├── README.md                  # 本文件
-├── 验证记录.md                # v1.1.0 构建/验证记录（含 2026-12-27 真机反馈）
+├── 验证记录.md                # v1.1.0 构建/验证 + v1.1.1 流式优化与重建记录
 ├── 方案调研与避坑记录.md      # 方案取舍与踩坑记录
 ├── icon/
 │   ├── _make_icon.py          # 重新生成应用图标（需 Pillow 与中文字体）
@@ -75,13 +76,13 @@ bash portable/android/build_apk.sh
 # 产物：portable/android/build_tmp/zhishu-release.apk
 ```
 
-如果本机没有现成 keystore，脚本会用 `keytool` 生成自签名 keystore（RSA 2048，alias `zhishu`）；**已有 v1.1.0 安装要覆盖升级时必须指定原 keystore**，否则 Android 会拒绝安装。
+如果本机没有现成 keystore，脚本会用 `keytool` 生成自签名 keystore（RSA 2048，alias `zhishu`）；**已有 v1.1.0 安装要覆盖升级到 v1.1.1 时必须指定原 keystore**，否则 Android 会拒绝安装。
 
 ## 已知限制
 
 - Android 仅支持 `arm64-v8a`、Android 11（API 30）及以上；没有 x86 模拟器包。
-- v1.1.0 的自动化验证是 APK 结构/签名校验 + x86 PRoot/qemu-aarch64 等价实跑；**2026-12-27 用户已在 Android 真机安装并实测可正常使用**（反馈问答响应偏慢；未记录具体机型和耗时数据）。
-- 2026-12-27 源码已针对问答慢做优化：`/api/deeptutor` 支持 SSE 流式输出（前端逐块渲染并显示「正在检索书库 / 正在连接模型」状态）、`agent._client()` 复用 OpenAI 客户端连接池、便携启动和保存设置后后台预热 `openai` SDK。注意：GitHub Release 上的 v1.1.0 成品包打包于本次优化之前，要获得新行为需用本目录工程重新构建 APK/EXE。
+- v1.1.0 的自动化验证是 APK 结构/签名校验 + x86 PRoot/qemu-aarch64 等价实跑；**2026-12-27 用户已在 Android 真机安装 v1.1.0 并实测可正常使用**（反馈问答响应偏慢；未记录具体机型和耗时数据）。
+- 2026-12-27 v1.1.1 针对问答慢做优化：`/api/deeptutor` 支持 SSE 流式输出（前端逐块渲染并显示「正在检索书库 / 正在连接模型」状态）、`agent._client()` 复用 OpenAI 客户端连接池、便携启动和保存设置后后台预热 `openai` SDK。Windows EXE 已实跑验证流式首包；Android APK 已重建并做结构/签名/rootfs 校验，**尚未在真机复测 v1.1.1**。
 - 问答总耗时仍取决于模型服务商的生成速度与输出长度；本优化解决的是“页面要等整段生成完才显示”和客户端重复建连/冷启动开销，不会改变模型本身的推理速度。PRoot 主要影响启动和 Python 导入（已由后台预热缓解），不是 API 生成阶段的主因。
 - Windows 版未做代码签名，SmartScreen 可能提示“更多信息 → 仍要运行”。
 - AI 问答需要联网并填写自己的 OpenAI 兼容 API Base URL / Key / 模型名；不填不影响本地阅读、笔记和搜索。

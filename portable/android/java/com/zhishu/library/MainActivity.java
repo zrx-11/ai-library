@@ -56,7 +56,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  */
 public class MainActivity extends Activity {
   private static final int PORT = 5077;
-  private static final String ROOTFS_VERSION = "zhishu-ubuntu2404-py312-v2";
+  private static final String ROOTFS_VERSION = "zhishu-ubuntu2404-py312-v3";
   private static final int REQ_FILE_CHOOSER = 1001;
 
   private WebView webView;

@@ -27,9 +27,9 @@
 
 ## 便携版（Windows / Android）
 
-v1.1.0 提供免安装的 Windows 便携包与 Android 单 APK（内嵌 PRoot + Ubuntu 24.04 arm64 rootfs，免 root、免 Termux）。两版都内置 OpenAI 兼容 API 直连版 DeepTutor 与 LearnHarness，不需要另装 DeepTutor、Python 或 Node。
+v1.1.1 提供免安装的 Windows 便携包与 Android 单 APK（内嵌 PRoot + Ubuntu 24.04 arm64 rootfs，免 root、免 Termux）。两版都内置 OpenAI 兼容 API 直连版 DeepTutor 与 LearnHarness，不需要另装 DeepTutor、Python 或 Node；DeepTutor 问答采用 SSE 流式输出并复用 OpenAI 客户端连接。
 
-- 成品下载：[v1.1.0 Release](https://github.com/zrx-11/ai-library/releases/tag/v1.1.0)（Windows ZIP / Android arm64 APK / 使用说明 / SHA256SUMS）
+- 成品下载：[v1.1.1 Release](https://github.com/zrx-11/ai-library/releases/tag/v1.1.1)（Windows ZIP / Android arm64 APK / 使用说明 / SHA256SUMS）
 - 运行源码与构建工程：[`portable/`](portable/README.md)（Windows PyInstaller spec、Android manifest/Java/`build_apk.sh`、图标与构建文档）
 - 验证与避坑：[portable/验证记录.md](portable/验证记录.md)、[portable/方案调研与避坑记录.md](portable/方案调研与避坑记录.md)
 
