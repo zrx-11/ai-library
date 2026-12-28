@@ -1,124 +1,154 @@
-# 个人书库 AI-Library
+# 知枢 · 个人书库 AI-Library
 
-[底层逻辑与算法原理（完整版）](docs/AI-Library底层逻辑与算法原理.md) 从“温故而知新”讲到分类训练、原文核验、对读、全库检索与问答。第 8 章逐项拆解误判，第 18 章提供复算代码。
+知枢是一个本地优先的个人书库与研读工作台，把电子书、网页文章、笔记和题目放在同一个界面里，提供阅读、全文检索、古文出处核验、专题对读、OCR 和基于书库的问答。
 
-课程交付配套：[notebook.ipynb](notebook.ipynb)（在源码目录一键运行的辨源复现实验，含损失曲线、混淆矩阵与 076 分差拆解）；[算法原理一：古文辨源与逻辑回归](docs/算法原理_古文辨源与逻辑回归.md)；[算法原理二：专题对读与检索问答](docs/算法原理_专题对读与检索问答.md)。在线轻量版：<http://116-62-221-98.sslip.io>（启用 HTTP Basic Auth，访问口令由组员另行提供）；开源仓库：<https://github.com/zrx-11/ai-library>。
+## 云服务器版
 
-课程项目将本地书架和“知枢”研读台连在一起。用户可以查古文出处、定位原句、对照讲义、给结论保留引文，也能把文件、链接和笔记放进自己的书架。以下命令以当前源码目录为工作目录，适用于 Python 3.12。先完整解压 ZIP。
+**在线地址**：<https://116-62-221-98.sslip.io>
 
-## 第一次打开
+- 部署在 2 核 4G 的 Linux 服务器上，使用 HTTPS 和 HTTP Basic Auth，访问密码由项目维护者另行提供。
+- 可在线使用书架、阅读器、笔记、古文研读台、关键词检索和 DeepTutor 学习助手。
+- 本地向量索引、本地 OCR、本地 embedding 等重模型能力在该版本中关闭。部署与差异说明见 [Linux 轻量版部署](docs/轻量版部署.md)。
 
-| 你要做的事 | Windows 入口 | 看到什么算成功 |
-|---|---|---|
-| 答辩前检查 | [答辩自检.bat](答辩自检.bat) | 末行 PASS，临时端口已释放 |
-| 核验分类与引文 | [启动离线研读台.bat](启动离线研读台.bat) | “古文辨源”选“同句多书”，能找到两书的原句 |
-| 体验书架与阅读器 | 安装下方书架依赖后双击 [启动演示书架.bat](启动演示书架.bat) | 13 本公版书和 1 篇示例笔记，运行数据与个人库分开 |
+## 功能
 
-在 macOS、Linux 或 Windows 终端运行 `python -S -B -X utf8 study.py --check` 也能自检。它临时启动本机服务，逐项检查页面资源、13 本书、分类重训和两个出处，结束即退出。正式展示另运行 `python -S -B -X utf8 study.py`。
+### 书架与阅读
 
-## 两个版本入口
+- 支持 EPUB、PDF、TXT、DOCX、CBZ、XLSX，以及 Markdown 笔记、网页/公众号文章存档和链接卡片。
+- 书架提供分类、标签、搜索、上传去重、PDF 封面与书签目录读取。
+- 阅读器按格式渲染：EPUB 分页，PDF 逐页与单双页切换，TXT 自动识别编码，DOCX 转 HTML，CBZ 翻页，XLSX 表格展示。
+- 笔记可导出到 Obsidian 目录；仓库同时提供 Obsidian 插件，用于在笔记中检索书库、插入命中段落或对单条内容发起 DeepTutor 问答。
+- 可选接入微信读书（需自备 API Key）与番茄小说目录。
 
-同一份源码通过部署方式区分两个版本，无需维护两套代码：
+### 古文辨源与研读台
 
-| 版本 | 适用环境 | 入口 |
+- 内置 13 本公版古籍语料，对输入的摘录做出处判定和候选排序，并回到原文核对书名、行号与上下文。
+- 支持“同句多书”对读、专题材料检索与对读、引文编号收藏，以及 Markdown / JSON 导出。
+- `study.py` 是独立研读台，只依赖 Python 3.12 标准库；`reproduce.py` 可重新训练并复算分类指标。
+
+### 全库检索
+
+- 书籍和论文统一切块，块元数据保留“书名 > 章名”、页码、作者与年份。
+- 支持关键词召回、向量召回、分数融合和交叉编码器重排，结果可定位到书名、章节或页码。
+- 检索页位于 `/rag`，需要自备语料、索引和本地模型；轻量版与便携版关闭该功能。
+
+### OCR 与题目处理
+
+- 扫描件和题图支持 GLM-OCR 0.9B、Xiaomi-OCR-0 0.8B，以及纯公式场景的 pix2tex。
+- 识别结果可保存为题目或 LaTeX 文本，识别错误可手动修改。模型权重不随仓库分发。
+
+### 书库问答
+
+- 阅读页提供“查原文”“问本文 / 问当前页”“问书架”三种范围。未配置模型时退回本机字面检索，配置后由模型基于选定范围生成回答。
+- 模型接口兼容 OpenAI 协议，可填写 DeepSeek、通义千问、豆包、Ollama 或其他兼容服务。
+- DeepTutor 学习助手支持问答、深度解题、出题、学习路径和课程研习，回答自动保存为书架笔记并支持续聊。
+- 问答接口支持 SSE 流式输出，服务端复用 OpenAI 客户端连接。
+
+### 外部集成
+
+- **LearnHarness**：通过官方本地插件 API v1 注册 4 个只读工具（书目浏览、混合检索、PDF 页文本、条目正文），与 LearnHarness 独立进程并列运行。详见 [LearnHarness 集成说明](docs/LearnHarness集成说明.md)。
+- **Obsidian**：仓库附带桌面插件，可检索本机书库并把段落插入当前笔记。
+- **DeepTutor**：桌面完整版可接独立安装的 DeepTutor CLI，便携版内置 API 直连模式。详见 [DeepTutor 配置](DEEPTUTOR_SETUP.md)。
+
+## 版本与下载
+
+| 版本 | 入口 | 说明 |
 | --- | --- | --- |
-| **Windows 完整版** | 本机 Windows，保留本地 OCR、本地向量检索与 DeepTutor 完整配置 | [Windows 完整版说明](deploy/windows-full/README.md)，根目录 `start-ailib.bat` / `run_local.py` |
-| **Linux 服务器轻量版** | 2 核 4G 服务器常驻，本地模型关闭/替换为 API | [轻量版部署](docs/轻量版部署.md)，`AILIB_LIGHTWEIGHT=1` 与 `deploy/lightweight/` |
+| 云服务器轻量版 | <https://116-62-221-98.sslip.io> | 2 核 4G Linux 常驻，HTTP Basic Auth，本地重模型关闭 |
+| Windows 完整版 | [Windows 完整版说明](deploy/windows-full/README.md) | 本机运行，支持本地 OCR、向量检索、DeepTutor 与 LearnHarness |
+| Windows 便携版 | [v1.1.1 Release](https://github.com/zrx-11/ai-library/releases/tag/v1.1.1) | 免安装 ZIP，解压后运行 `知枢书库.exe`，不需要另装 Python 或 Node |
+| Android 便携版 | [v1.1.1 Release](https://github.com/zrx-11/ai-library/releases/tag/v1.1.1) | arm64 APK，Android 11 及以上，内嵌 PRoot + Ubuntu rootfs，免 root、免 Termux |
 
-## 便携版（Windows / Android）
+便携版源码与构建步骤见 [`portable/`](portable/README.md)。
 
-v1.1.1 提供免安装的 Windows 便携包与 Android 单 APK（内嵌 PRoot + Ubuntu 24.04 arm64 rootfs，免 root、免 Termux）。两版都内置 OpenAI 兼容 API 直连版 DeepTutor 与 LearnHarness，不需要另装 DeepTutor、Python 或 Node；DeepTutor 问答采用 SSE 流式输出并复用 OpenAI 客户端连接。
+## 快速开始
 
-- 成品下载：[v1.1.1 Release](https://github.com/zrx-11/ai-library/releases/tag/v1.1.1)（Windows ZIP / Android arm64 APK / 使用说明 / SHA256SUMS）
-- 运行源码与构建工程：[`portable/`](portable/README.md)（Windows PyInstaller spec、Android manifest/Java/`build_apk.sh`、图标与构建文档）
-- 验证与避坑：[portable/验证记录.md](portable/验证记录.md)、[portable/方案调研与避坑记录.md](portable/方案调研与避坑记录.md)
+### Windows 完整版
 
-## 路径一　无需安装第三方库
+需要 Python 3.12。在仓库根目录执行：
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe run_local.py
+```
+
+默认打开 <http://127.0.0.1:5077/>。首次启动为空书架，可在页面导入书籍或保存 Markdown 笔记。只体验界面和示例数据时运行 `run_local.py --demo`；换端口使用 `--port 5078`。
+
+OCR、本地向量模型、全库索引和 DeepTutor 按需安装，未配置时书架、阅读、笔记、研读台和关键词检索仍可使用。详细说明见 [Windows 完整版](deploy/windows-full/README.md) 和 [环境与依赖说明](环境与依赖说明.md)。
+
+### 独立研读台
+
+无需安装第三方库：
+
+```powershell
+python -S -B -X utf8 study.py --check
+python -S -B -X utf8 study.py
+```
+
+启动后默认为 <http://127.0.0.1:5088/study>，端口被占用时自动切换。复算分类和原文核验实验：
 
 ```powershell
 python -S -B -X utf8 reproduce.py
 python -S -B -X utf8 scripts/audit_sources.py
 python -S -B -X utf8 scripts/audit_positions.py
-python -S -B -X utf8 study.py
 ```
 
-第一条从 [13 本公开文本](classics/DATA_SOURCE.md) 重建模型，对照训练与预测结果，成功时末行以 PASS 开头。第二条输出按书统计、混淆矩阵、核查失败分布、训练顺序敏感性。第三条分别留出每本书的五段不同位置并重训，列出各书命中数、分类与原句的交叉统计、076 段全部特征。第五个位置与主实验相同。最后一条默认启动 <http://127.0.0.1:5088/study>，端口被占用时自动换用空闲端口，以终端显示的地址为准。环境里没有 `python` 时，Windows 可将其换成 `py -3.12`。端口冲突时用 `--port 5098`，不需要自动打开浏览器时加 `--no-browser`。按 Ctrl+C 退出服务。
+### 便携版
 
-- **古文辨源**　输入“温故而知新”，查看《中庸》59 行和《论语》65 行，比较前三候选。点“对读这 2 处引文”可把两段后文和行号并列保存，再写下判断。也可输入“关关雎鸠在河之洲窈窕淑女君子好逑”，检查《诗经》第 11～12 行。行号只对应随包 TXT。
-- **实验**　点击“开始实验”，等待实际重训结束。主模型 769 个训练窗，213 个测试窗，5,592 维，首选 160，前三 198，宏 F1 为 0.6372。单字对照首选 152，11 次改对、3 次改错。第 076 段展示字词分差。
-- **专题对读**　在“对读”中试读两份讲义。检索“随机划分”，比较适用条件，收下两段引文给结论加编号，选择导出范围。JSON 备份可恢复整个研读台，可能含全文与私人笔记。Markdown 适合分享选定内容。
-- **离线范围**　页面由 `study.py` 在本机提供，课程训练只读 `classics/books`。不使用个人数据库或生成服务。研读材料保存在当前浏览器、主机及端口下，换设备前请先备份。[更多操作](研读台与复现.md)
+从 [v1.1.1 Release](https://github.com/zrx-11/ai-library/releases/tag/v1.1.1) 下载对应文件：
 
-## 路径二　完整书架和独立演示书架
+- Windows：解压 `zhishu-windows-portable-v1.1.1.zip`，双击 `知枢书库.exe`。
+- Android：安装 `zhishu-android-arm64-v1.1.1.apk`，首次启动会解压内置运行环境，约需 1～3 分钟。
+- 书库问答需要在设置页填写 OpenAI 兼容 API 的 Base URL、Key 和模型名；不填写不影响本地阅读、笔记和搜索。
+- 校验和见 Release 中的 `SHA256SUMS.txt`，Android 操作见 `android-usage-zh-v1.1.1.txt`。
 
-首次安装依赖需联网。下面使用 Windows PowerShell，在当前目录新建虚拟环境。macOS 或 Linux 将 `.\.venv\Scripts\python.exe` 替换为 `.venv/bin/python`。
+### Linux 轻量版
 
-```powershell
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements-library.txt
-.\.venv\Scripts\python.exe run_local.py --demo
+适用于 2 核 4G 服务器，关闭本地 torch、transformers、chromadb、fastembed 等依赖，模型能力改用外部 API：
+
+```bash
+sudo -u ailib bash deploy/lightweight/install.sh
 ```
 
-`--demo` 自动选择空闲的本机端口，启动临时的 13 本公版书和一篇示例笔记。可打开《论语》，进入“链接与笔记”读“两处出处”，然后点“研读台”复核。真实个人数据库和书籍不参与演示。正常退出清理临时服务端数据。浏览器保存的数据独立于服务端，演示时建议使用独立浏览器窗口。
+完整步骤（含数据迁移、DeepTutor、embedding、systemd、Caddy 与 Docker 路线）见 [Linux 轻量版部署](docs/轻量版部署.md)。
 
-```powershell
-.\.venv\Scripts\python.exe run_local.py
-```
+## 数据与配置
 
-不加 `--demo` 运行个人书架，默认 <http://127.0.0.1:5077/>。可用 `--port 5078` 或 `--port 0`。初次启动为空，点击导入书籍或保存 Markdown 笔记。已存档文章可在站内阅读，丢失文件时尝试读取副本并提示。纯外链卡片须到原站，小说目录不含各章全文。疑似机器名的 PDF 尝试利用本地元信息恢复标题，用户可在书目菜单手动改名，仍可按旧文件名搜索。
+- 默认数据目录为 `data/`，包含 SQLite 数据库 `library.db`、快照、封面和上传文件；可用 `AILIB_DATA` 指定其他可写目录。
+- 挂载书库目录用 `AILIB_BOOK_DIR`，Obsidian 导出目录用 `AILIB_OBSIDIAN_DIR`。
+- 服务器部署常用环境变量：`AILIB_LIGHTWEIGHT=1`、`AILIB_WARMUP=0`、`AILIB_PASSWORD`（访问密码）、`AILIB_REQUIRE_PASSWORD=1`。
+- API Key、Cookie、`.env`、`data/`、个人书籍和模型权重均属于本机数据，不应提交到仓库。
+- 使用外部模型时，所选摘录与问题会发送到对应服务商；扫描件 OCR、向量索引等本地能力在数据不离开本机的情况下运行。
 
-- 默认数据库、快照和上传文件位于 `data/`，设置 `AILIB_DATA` 可改用其他可写目录。挂载书库通过 `AILIB_BOOK_DIR` 指定。导出笔记的目录可用 `AILIB_OBSIDIAN_DIR` 设置。请勿把运行后的数据目录重新打包。
-- 书架运行入口仅监听本机。个人 AI 问答、微信读书、第三方平台同步、某些站点的文章抓取、OCR、DeepTutor、大库向量索引等需另行配置相应服务或模型。未配置时请使用基础阅读、笔记和研读台。站点和接口可用性随平台变化。
-- 设置中填写的账号、Cookie 和 API 信息属于本机个人数据。使用外部模型时所选摘录和问题可能发送给服务商。公开演示无需填写这些信息。
+## 目录结构
 
-### 选定提问范围
+| 路径 | 内容 |
+| --- | --- |
+| `app.py`、`run_local.py`、`db.py`、`paths.py` | Flask 服务、本机启动、SQLite 数据与路径配置 |
+| `templates/`、`static/` | 书架、阅读器、研读台、检索页与前端脚本 |
+| `study.py`、`provenance.py`、`reproduce.py` | 独立研读台、古文辨源模型与复算脚本 |
+| `reading.py`、`books.py`、`book_files.py`、`links.py` | 阅读、书目、文件与文章归档 |
+| `rag/`、`page_align.py`、`page_locate.py` | 索引构建、混合检索、重排与页码对齐 |
+| `ocr_vlm.py`、`ocr_xiaomi.py`、`problems.py` | OCR 与题目处理 |
+| `agent.py`、`agent_dt.py`、`dt_sidecar.py`、`learnharness_builtin.py` | 书库问答、DeepTutor 桥接与内置工作台 |
+| `portable/`、`deploy/` | Windows / Android 便携版构建与服务器部署文件 |
+| `integrations/`、`obsidian-plugin/` | LearnHarness 插件与 Obsidian 插件 |
+| `classics/`、`tests/`、`scripts/` | 公版古籍数据、测试与复算脚本 |
 
-| 阅读页选项 | 去哪里找 | 结果与边界 |
-|---|---|---|
-| 查原文 | 只在当前材料中做字面检索。PDF 只查已载入的单页或双页 | 用问题前 200 字查找，最多展示 4 处原文。全程在本机执行 |
-| 问本文 / 问当前页 | 取同一范围的原文和问题交给已配置的模型 | 未配置时退回本机查找。没有可用材料就停在当前范围，模型失败仍可核对片段 |
-| 问书架 | 书架检索默认最多 8 条，每条至多 300 字 | 需要问答模型，可能涉及其他书、笔记或收藏。请先确认服务商和材料授权 |
+## 文档
 
-阅读 PDF 时用工具栏进入研读台，核对书名和物理起止页，再确认选材。目录每批 40 条，可按当前书名、旧文件名、标签或格式筛选。预选阶段只传目录信息，确认后才拷贝正文。扫描页没有文字层时请先做 OCR。服务凭据、个人批注、浏览器备份都不适合作为公开演示材料。
+- [项目说明](docs/项目说明.md)：模块划分、数据模型、技术选型与能力边界。
+- [底层逻辑与算法原理](docs/AI-Library底层逻辑与算法原理.md)：古文辨源、原文核验、专题对读、全库检索与问答的推导和实验。
+- [古文辨源实验](classics/README.md) 与 [专题对读实验](docs/专题对读实验.md)：训练设置、对照实验和复算方式。
+- [检索实验记录](docs/检索实验v2记录.md)：语料统计、分块、索引、评测与结果。
+- [研读台与复现](研读台与复现.md)：独立研读台操作与实验复现。
+- [数据集说明](数据集说明.md) 与 [资料与引用](资料与引用.md)：语料来源、许可与第三方代码。
+- [中文知识图谱](docs/中文知识图谱.md)：模块分层、调用关系与代码导览。
+- [轻量版部署](docs/轻量版部署.md)、[部署说明](docs/部署说明.md)：服务器部署、环境变量与反向代理。
+- [LearnHarness 集成说明](docs/LearnHarness集成说明.md)、[DeepTutor 配置](DEEPTUTOR_SETUP.md)：外部工具接入。
+- [更新记录](CHANGELOG.md)：版本变更。
 
-未抓取正文的外链只能回原站。已归档文章优先读快照，文件迁移后会核对同名文件的内容，最后才使用数据库中可能不完整的副本。阅读页会标明来源。站外图片提供手动链接。
+## 许可
 
-## 可选集成　LearnHarness 本地学习工作台
-
-[LearnHarness](https://github.com/amosblomqvist/learnharness) 是独立运行的自适应学习桌面应用（Next.js + Electron，AGPL-3.0）。本项目不合并其源码，而是在同级目录并列运行，并通过官方本地插件 API v1 注册只读工具，让 LearnHarness 的教师、出题与练习 Agent 可以检索知枢书架。
-
-```powershell
-# LearnHarness 源码放在 ..\LearnHarness（或用 LEARNHARNESS_ROOT 指定）
-.\scripts\install_learnharness_plugin.ps1
-.\start-all.ps1
-```
-
-双击根目录的 `启动全部.bat`（或运行 `.\start-all.ps1`）会分别打开知枢（<http://127.0.0.1:5077>）与 LearnHarness（<http://localhost:3000>）两个窗口，已在运行的服务会自动跳过；`start-learnharness.ps1` 优先使用同级 `tools\node-v24.18.0-win-x64` 便携版 Node（也可用 `LEARNHARNESS_NODE` 指定），首次运行会自动执行 `npm ci` 与 `npm run plugins:setup`。需 Node.js 24+ 与网络（Windows 上 Node 22.23.2 构建内置插件会崩溃）。内置插件已构建过时脚本会跳过重复构建，更新 LearnHarness 插件源码后加 `-RebuildPlugins` 重建。LearnHarness 启动后，侧栏点击「打开知枢书库桥接」即可打开插件页；首次需到 **Settings → Community plugins** 退出 Restricted mode、Refresh 并启用「知枢书库」。
-
-个人版可在准备好本机索引和模型后手动启动全文索引。端口可达只表明有进程监听，需在插件页实际查到书目才能确认已连接。轻量模式与临时演示关闭本地大库检索，书目浏览、条目阅读与研读台仍可独立使用。课程包不含 LearnHarness 主程序、个人索引或模型。
-
-知枢首页顶部的 **LearnHarness** 入口和「学习助手」标签页的状态卡可直接打开 LearnHarness；插件设置页可配置知枢地址与访问密码（仅回环地址，密码不回显）。详细步骤、工具清单、安全边界与排错见 [LearnHarness 集成说明](docs/LearnHarness集成说明.md)。
-
-## 测试、依赖和来源
-
-[环境与依赖说明](环境与依赖说明.md) 包含安装选择、实测版本与浏览器测试命令。[数据集说明](数据集说明.md) 说明公开语料、历史记录及获取方法。[资料与引用](资料与引用.md) 列数据与第三方代码来源。
-
-```powershell
-node scripts/eval_study_compare.cjs
-node --test tests/study_topics.test.cjs
-.\.venv\Scripts\python.exe -m pip install -r requirements-check.txt
-.\.venv\Scripts\python.exe -B -X utf8 -m pytest tests -q -p no:cacheprovider
-```
-
-Node.js 24.18.0 可直接运行前两条，免 npm 安装。对读统计的 `compare.both` 应分别为 201、193、195。`--cases` 可输出逐题结果。Python 回归需要扩展依赖。详见 [分类实验](classics/README.md)、[专题对读](docs/专题对读实验.md) 和 [需求与竞品](docs/市场需求与应用场景.md)。
-
-| 入口 | 主要职责 |
-|---|---|
-| `provenance.py`、`reproduce.py`、`scripts/audit_sources.py`、`scripts/audit_positions.py` | 训练、对照、原句和误差检查 |
-| `study.py`、`static/study*.js`、`templates/study.html` | 独立研读台及完整书架内的学习界面 |
-| `app.py`、`run_local.py`、`db.py` | Flask 服务、本机启动、数据管理 |
-| `reading.py`、`books.py`、`book_files.py`、`book_titles.py`、`links.py` | 阅读、标题和文章归档 |
-| `rag/`、`page_align.py`、`page_locate.py` | 大库检索、版本对齐和定位。重建历史大库需要自备相应授权数据与索引 |
-| `ocr_vlm.py`、`ocr_xiaomi.py`、`agent*.py` | 可选图像识别、检索增强问答与外部桥接 |
-
-项目自有代码按 [MIT 许可](LICENSE) 提供。第三方库、字体和数据各遵循其原有条款。
+项目自有代码采用 [MIT 许可](LICENSE)。第三方库、字体、模型和数据遵循各自原有许可；随仓库分发的古籍文本均为公版材料，个人语料、索引和模型权重不在仓库内。
